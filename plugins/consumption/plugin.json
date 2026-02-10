@@ -1,0 +1,22 @@
+{
+  "name": "fabric-consumption",
+  "displayName": "Microsoft Fabric Consumption Skills",
+  "description": "Consumer skills for interactive Microsoft Fabric operations - queries, exploration, monitoring",
+  "publisher": "microsoft",
+  "version": "0.1.5",
+  "skills": [
+    "../../skills/check-updates",
+    "../../skills/sqldw-consumption-cli",
+    "../../skills/spark-consumption-cli"
+  ],
+  "mcpServers": {},
+  "repository": "https://github.com/bocrivat_microsoft/FabricSkills",
+  "keywords": [
+    "fabric",
+    "microsoft-fabric",
+    "consumption",
+    "query",
+    "exploration"
+  ],
+  "license": "MIT"
+}
