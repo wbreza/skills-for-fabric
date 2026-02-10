@@ -330,3 +330,4 @@ class TestTriggerExtraction:
             
             triggers = extract_triggers(skill_data["description"])
             assert len(triggers) > 0, f"{skill_name} should have triggers in description"
+

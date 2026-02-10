@@ -131,3 +131,4 @@ def test_my_sql_query(fabric_config, sqlcmd_available, az_authenticated):
 - Integration tests that create resources (tables, lakehouses) clean up after themselves
 - Use a **dedicated test workspace** for integration tests
 - Tests are idempotent and can be run multiple times
+

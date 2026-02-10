@@ -168,3 +168,4 @@ success "Fabric MCP server '$SERVER_NAME' registered successfully!"
 echo ""
 echo "To verify, run in Copilot CLI:"
 echo "  /mcp list"
+

@@ -137,3 +137,4 @@ Write-Success "Fabric MCP server '$ServerName' registered successfully!"
 Write-Host ""
 Write-Host "To verify, run in Copilot CLI:" -ForegroundColor White
 Write-Host "  /mcp list" -ForegroundColor Gray
+

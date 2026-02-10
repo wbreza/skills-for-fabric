@@ -52,4 +52,5 @@
     "transport": "Use 'http' for remote servers, 'stdio' for local process-based servers",
     "capabilities": "Adjust based on what your MCP server supports"
   }
+
 }

@@ -219,3 +219,4 @@ class TestDescriptionQuality:
                 missing.append(skill_name)
         
         assert not missing, f"Skills missing technology keywords: {missing}"
+

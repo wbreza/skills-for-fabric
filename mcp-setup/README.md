@@ -114,3 +114,4 @@ After registration, verify the MCP server is available:
 ### Connection Timeout
 - The MCP server may be starting up (cold start)
 - Try again after a few seconds
+

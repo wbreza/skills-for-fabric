@@ -6,6 +6,7 @@
 
 Before contributing or modifying skills, all content must be validated against prompt injection attack vectors:
 
+
 #### 🚨 **Prohibited Content Patterns**
 
 1. **Direct AI Instructions**
