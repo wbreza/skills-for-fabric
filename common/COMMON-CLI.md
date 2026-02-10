@@ -98,14 +98,14 @@ az login --identity --username <clientId>
 
 ### 1.5 Environment Detection and API Configuration
 
-**All Fabric skills use environment-aware API configuration**:
+**All Fabric skills use environment-aware API configuration** (see COMMON-CORE.md §2.4 for centralized pattern):
 
 ```bash
-# Standard API Configuration (use in all skills)
+# Standard API Configuration - implemented per COMMON-CORE.md §2.4
 FABRIC_API_BASE="https://api.fabric.microsoft.com"
 FABRIC_RESOURCE_SCOPE="https://api.fabric.microsoft.com"
 
-# MSIT Environment Detection (Microsoft internal users)
+# MSIT Environment Detection (Microsoft internal users) 
 if [[ $(az account show --query "user.name" -o tsv) =~ @microsoft\.com$ ]]; then
   FABRIC_API_BASE="https://msitapi.fabric.microsoft.com"
   FABRIC_RESOURCE_SCOPE="https://msitapi.fabric.microsoft.com"
@@ -121,7 +121,7 @@ LIVY_API_PATH="livyapi/versions/$LIVY_API_VERSION"
 ```
 
 ```powershell
-# PowerShell version
+# PowerShell version - implemented per COMMON-CORE.md §2.4
 $FabricApiBase = "https://api.fabric.microsoft.com"
 $FabricResourceScope = "https://api.fabric.microsoft.com"
 
@@ -161,8 +161,14 @@ az account get-access-token \
 az account get-access-token \
   --resource https://analysis.windows.net/powerbi/api \
   --query accessToken --output tsv
+
+# ── OneLake Table APIs (Schema-enabled Lakehouses) ──
+az account get-access-token \
+  --resource https://storage.azure.com \
+  --query accessToken --output tsv
 ```
 
+> **Note**: OneLake Table APIs require **storage token** authentication (`--resource https://storage.azure.com`), NOT Fabric API tokens.
 > **Note**: `az account get-access-token --resource` uses the v1.0 token
 > endpoint internally.  The double-slash gotcha for `database.windows.net`
 > (COMMON-CORE.md §3.2) does **not** apply here — `az` handles it correctly.

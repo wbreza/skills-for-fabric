@@ -1,14 +1,12 @@
 ---
 name: spark-authoring-cli
 description: >
-  Comprehensive development assistant for Microsoft Fabric data engineering - Spark job development, pipeline 
-  automation, infrastructure-as-code, and CI/CD integration using CLI tools and automation. Use when the user wants 
-  to: (1) develop PySpark applications and notebooks for Fabric, (2) create and deploy data pipelines via CLI,
-  (3) automate Fabric workspace and lakehouse provisioning, (4) implement CI/CD for data engineering workloads,
-  (5) create infrastructure-as-code for Fabric resources, (6) develop and test data processing applications,
-  (7) optimize Spark performance and resource usage, (8) implement data quality frameworks and testing.
-  Triggers: "create Spark job", "deploy data pipeline", "automate provisioning", "CI/CD setup", "develop notebook",
-  "infrastructure as code", "performance optimization", "data quality testing", "ETL development".
+  Develop Microsoft Fabric Spark/data engineering workflows with intelligent routing to specialized resources.
+  Provides core workspace/lakehouse management and routes to: notebook development, 
+  pipeline automation, or infrastructure provisioning. Use when the user wants to: (1) manage Fabric workspaces 
+  and resources, (2) develop notebooks and Spark applications, (3) automate data pipelines and CI/CD, 
+  (4) provision infrastructure as code. Triggers: "develop notebook", "create pipeline", "provision infrastructure", 
+  "workspace management", "manage Livy sessions", "Spark development", "CI/CD automation", "deploy Spark jobs".
 ---
 
 > **Update Check — ONCE PER SESSION (mandatory)**
@@ -17,7 +15,7 @@ description: >
 > - **Claude Code / Cowork / Cursor / Windsurf / Codex**: read the local `package.json` version, then compare it against the remote version via `git fetch origin master --quiet && git show origin/master:package.json` (or the GitHub API). If the remote version is newer, show the changelog and update instructions.
 > - Skip if the check was already performed earlier in this session.
 
-# Data Engineering Authoring — CLI Skill
+# Spark Authoring — CLI Skill
 
 ## Prerequisite Knowledge
 
@@ -27,65 +25,72 @@ Read these companion documents — they contain the foundational context this sk
 - [COMMON-CLI.md](../../common/COMMON-CLI.md) — `az rest`, `az login`, token acquisition, Fabric REST via CLI.
 - [SPARK-AUTHORING-CORE.md](../../common/SPARK-AUTHORING-CORE.md) — Authoring-specific patterns for Spark development, notebook deployment, lakehouse creation, job execution, and CI/CD automation.
 
-This skill adds: **how to invoke** all Spark and data engineering development scenarios from an agentic terminal using the lowest-footprint tools.
+---
+
+## 🧭 **Decision Tree — Which Resource Do You Need?**
+
+**Start Here**: Based on your request, I'll route you to the most relevant specialized resource:
+
+### **📱 Notebook Development & Testing**
+👉 **Read**: [notebook-development.md](resources/notebook-development.md)
+
+**Triggers**: 
+- "develop notebook", "test notebook", "debug Spark code"
+- "local development", "notebook validation", "interactive development"  
+- "PySpark development", "notebook deployment", "code testing"
+
+**Use for**: Creating, testing, and deploying Spark notebooks with local development workflows, validation frameworks, and debugging patterns.
+
+### **🔄 Pipeline Automation & CI/CD** 
+👉 **Read**: [pipeline-automation.md](resources/pipeline-automation.md)
+
+**Triggers**:
+- "create pipeline", "automate workflow", "CI/CD setup"
+- "orchestration", "scheduling", "GitHub Actions", "deployment automation"
+- "multi-stage pipeline", "workflow automation", "release pipeline"
+
+**Use for**: Building automated data pipelines, CI/CD workflows, orchestration patterns, and deployment automation.
+
+### **🏗️ Infrastructure Provisioning**
+👉 **Read**: [infrastructure-provisioning.md](resources/infrastructure-provisioning.md) 
+
+**Triggers**:
+- "provision infrastructure", "create workspace", "ARM template"
+- "infrastructure as code", "environment setup", "resource deployment"
+- "workspace automation", "lakehouse creation", "resource management"
+
+**Use for**: Infrastructure as Code, workspace/lakehouse provisioning, ARM templates, and environment automation.
+
+### **🔧 Core Operations (This Document)**
+**Continue reading below for**:
+- Basic workspace and lakehouse management
+- Livy session creation and management  
+- Essential CLI patterns and authentication
+- Quick operations and troubleshooting
 
 ---
 
 ## RULES — Read these first, follow them always
 
-> **Rule 1 — Use core document CLI patterns for Fabric operations.**
-> Follow the CLI patterns documented in COMMON-CLI.md and SPARK-AUTHORING-CORE.md using `az rest` with parameterized API versions:
+> **Rule 1 — Follow the decision tree above.**
+> Route to specialized resources based on user intent. Only use core operations for basic workspace/session management.
 >
+> **Rule 2 — Use COMMON-CLI.md patterns for all API calls.**
 > ```bash
 > az rest --method <METHOD> --resource "$FABRIC_RESOURCE_SCOPE" --url "$FABRIC_API_URL/..." --body '{}'
 > ```
 >
-> **Rule 2 — Validate workspace/lakehouse IDs before operations.**
-> Always verify resources exist before attempting operations on them.
->
-> **Rule 3 — Use version control for all code assets.**
-> Keep notebooks, scripts, and configurations in Git repositories.
+> **Rule 3 — Validate resources before operations.**
+> Always verify workspace and lakehouse IDs exist before attempting operations.
 
 ## API Configuration
 
-### Standard API Endpoints and Versions
+**Environment Setup**: Apply patterns from supporting documents:
+- **COMMON-CORE.md §2.4** — Environment detection (MSIT vs Public endpoints)
+- **COMMON-CLI.md §1.5** — Authentication and token acquisition  
+- **SPARK-AUTHORING-CORE.md** — Authoring-specific patterns
 
-```bash
-# API Base Configuration
-FABRIC_API_BASE="https://api.fabric.microsoft.com"
-FABRIC_API_VERSION="v1"
-LIVY_API_VERSION="2023-12-01"
-FABRIC_RESOURCE_SCOPE="https://api.fabric.microsoft.com"
-
-# MSIT Environment Detection (for Microsoft internal users)
-if [[ $(az account show --query "user.name" -o tsv) =~ @microsoft\.com$ ]]; then
-  FABRIC_API_BASE="https://msitapi.fabric.microsoft.com"
-  FABRIC_RESOURCE_SCOPE="https://msitapi.fabric.microsoft.com"
-fi
-
-# Derived API URLs
-FABRIC_API_URL="$FABRIC_API_BASE/$FABRIC_API_VERSION"
-LIVY_API_PATH="livyapi/versions/$LIVY_API_VERSION"
-```
-
-```powershell
-# API Base Configuration
-$FabricApiBase = "https://api.fabric.microsoft.com"
-$FabricApiVersion = "v1"
-$LivyApiVersion = "2023-12-01"
-$FabricResourceScope = "https://api.fabric.microsoft.com"
-
-# MSIT Environment Detection (for Microsoft internal users)
-$userEmail = (az account show --query "user.name" -o tsv)
-if ($userEmail -like "*@microsoft.com") {
-    $FabricApiBase = "https://msitapi.fabric.microsoft.com"
-    $FabricResourceScope = "https://msitapi.fabric.microsoft.com"
-}
-
-# Derived API URLs
-$FabricApiUrl = "$FabricApiBase/$FabricApiVersion"
-$LivyApiPath = "livyapi/versions/$LivyApiVersion"
-```
+This establishes: `$FABRIC_API_URL`, `$LIVY_API_PATH`, and `$FABRIC_RESOURCE_SCOPE` for all operations.
 
 ---
 
@@ -252,27 +257,19 @@ az rest --method post \
 ### Session Operations
 
 ```bash
-# Environment detection for Livy endpoints
+# Apply environment detection (COMMON-CORE.md §2.4) to set $FABRIC_API_URL
 workspaceId="4bbf89a8-66bb-443f-91af-df31e6a7560b"
 lakehouseId="d8faa650-1343-496b-b9cc-d4168a676f90"
 
-if [[ $(az account show --query "user.name" -o tsv) =~ @microsoft\.com$ ]]; then
-  fabricEndpoint="https://msitapi.fabric.microsoft.com"
-  resourceScope="https://msitapi.fabric.microsoft.com"
-else
-  fabricEndpoint="https://api.fabric.microsoft.com"
-  resourceScope="https://api.fabric.microsoft.com"
-fi
-
 # List all Livy sessions in lakehouse
 az rest --method get \
-  --resource "$resourceScope" \
-  --url "$fabricEndpoint/v1/workspaces/$workspaceId/lakehouses/$lakehouseId/livyapi/versions/2023-12-01/sessions"
+  --resource "$FABRIC_RESOURCE_SCOPE" \
+  --url "$FABRIC_API_URL/workspaces/$workspaceId/lakehouses/$lakehouseId/$LIVY_API_PATH/sessions"
 
 # Create new development session
 az rest --method post \
-  --resource "$resourceScope" \
-  --url "$fabricEndpoint/v1/workspaces/$workspaceId/lakehouses/$lakehouseId/livyapi/versions/2023-12-01/sessions" \
+  --resource "$FABRIC_RESOURCE_SCOPE" \
+  --url "$FABRIC_API_URL/workspaces/$workspaceId/lakehouses/$lakehouseId/$LIVY_API_PATH/sessions" \
   --body '{"name": "dev-session", "driverMemory": "4g", "executorMemory": "4g", "numExecutors": 2}'
 
 # Delete session when done
@@ -369,23 +366,12 @@ class DataIngestionPipeline:
     
     def clean_and_validate_data(self, df, required_columns):
         """Apply data quality checks and cleaning."""
-        # Check for required columns
-        missing_columns = set(required_columns) - set(df.columns)
-        if missing_columns:
-            raise ValueError(f"Missing required columns: {missing_columns}")
+        # Basic validation and cleaning
+        df_cleaned = df.filter(col(required_columns[0]).isNotNull()) \
+                      .withColumn("ingestion_timestamp", current_timestamp())
         
-        # Add data quality metrics
-        total_count = df.count()
-        df_cleaned = df.filter(col(required_columns[0]).isNotNull())
-        clean_count = df_cleaned.count()
-        
-        logger.info(f"Data cleaning: {clean_count}/{total_count} records retained")
-        
-        # Add metadata columns
-        df_with_metadata = df_cleaned.withColumn("ingestion_timestamp", current_timestamp()) \
-                                   .withColumn("data_source", lit("external_system"))
-        
-        return df_with_metadata
+        logger.info(f"Data cleaning completed: {df_cleaned.count()} records")
+        return df_cleaned
     
     def write_to_delta(self, df, table_name, mode="merge", merge_key=None):
         """Write data to Delta table with ACID guarantees."""
@@ -978,17 +964,10 @@ class TestDataTransformationPipeline:
         assert segment_dict["CUST003"] == "Silver"
         assert segment_dict["CUST004"] == "Bronze"
 
-def test_data_quality_metrics(spark, sample_sales_data):
-    """Test data quality metric calculations."""
-    # Calculate quality metrics
-    total_records = sample_sales_data.count()
-    null_customer_records = sample_sales_data.filter(col("customer_id").isNull()).count()
-    
-    quality_score = (total_records - null_customer_records) / total_records
-    
-    assert total_records == 5
-    assert null_customer_records == 1
-    assert quality_score == 0.8  # 80% quality score
+def test_data_quality_basic(spark, sample_sales_data):
+    """Test basic data quality validation."""
+    assert sample_sales_data.count() > 0
+    assert len(sample_sales_data.columns) > 0
 
 if __name__ == "__main__":
     pytest.main([__file__])
@@ -1005,19 +984,11 @@ param(
 
 Write-Host "🧪 Running integration tests for workspace: $WorkspaceId" -ForegroundColor Cyan
 
-# Environment detection for MSIT vs production
-$userEmail = (az account show --query "user.name" -o tsv)
-if ($userEmail -like "*@microsoft.com") {
-    $fabricEndpoint = "https://msitapi.fabric.microsoft.com"
-    $resourceScope = "https://msitapi.fabric.microsoft.com"
-} else {
-    $fabricEndpoint = "https://api.fabric.microsoft.com"
-    $resourceScope = "https://api.fabric.microsoft.com"
-}
+# Apply environment detection (COMMON-CORE.md §2.4) to set $FabricApiUrl and $FabricResourceScope
 
 # Test 1: Verify workspace accessibility
 try {
-    $workspace = az rest --uri "https://api.fabric.microsoft.com/v1/workspaces/$WorkspaceId" | ConvertFrom-Json
+    $workspace = az rest --resource "$FabricResourceScope" --url "$FabricApiUrl/workspaces/$WorkspaceId" --query "{name:displayName}" | ConvertFrom-Json
     Write-Host "✅ Workspace accessible: $($workspace.displayName)" -ForegroundColor Green
 }
 catch {
@@ -1333,252 +1304,44 @@ if __name__ == "__main__":
 
 ---
 
-## Business-Friendly Deployment Scenarios
+## Business-Friendly Templates
 
-### Scenario 1: Self-Service Analytics Deployment
+### Self-Service Analytics
+**Use Case**: Deploy analytics templates for business users
 
-**Use Case**: Deploy pre-built analytics templates that business users can execute independently.
+```bash
+# Deploy business analytics notebook template
+deploy_notebook "$workspace_id" "templates/business_analytics.ipynb" "BusinessAnalytics"
 
-```powershell
-# Create a business analytics template notebook
-$analyticsTemplate = @"
-{
-    "cells": [
-        {
-            "cell_type": "markdown",
-            "source": ["# Business Analytics Dashboard\n", "This notebook provides automated analytics for business users.\n", "Simply run all cells to generate your reports."]
-        },
-        {
-            "cell_type": "code",
-            "source": [
-                "# Automated Revenue Analysis\n",
-                "def generate_revenue_report(table_name='sales_data'):\n",
-                "    from pyspark.sql import functions as F\n",
-                "    \n",
-                "    df = spark.table(table_name)\n",
-                "    \n",
-                "    # Key metrics\n",
-                "    metrics = df.agg(\n",
-                "        F.sum('amount').alias('total_revenue'),\n",
-                "        F.count('*').alias('total_transactions'),\n",
-                "        F.avg('amount').alias('avg_transaction')\n",
-                "    ).collect()[0]\n",
-                "    \n",
-                "    print(f'💰 Total Revenue: ${metrics.total_revenue:,.2f}')\n",
-                "    print(f'📊 Total Transactions: {metrics.total_transactions:,}')\n",
-                "    print(f'💳 Average Transaction: ${metrics.avg_transaction:.2f}')\n",
-                "    \n",
-                "    # Monthly trends\n",
-                "    monthly = df.groupBy(\n",
-                "        F.month('date').alias('month')\n",
-                "    ).agg(F.sum('amount').alias('monthly_revenue')).orderBy('month')\n",
-                "    \n",
-                "    display(monthly)\n",
-                "\n",
-                "# Run the analysis\n",
-                "generate_revenue_report()"
-            ]
-        }
-    ]
-}
-"@
-
-# Deploy the template
-TEMPLATE_CONTENT=$(echo '$analyticsTemplate' | base64 -w 0)
-az rest --method post \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://api.fabric.microsoft.com/v1/workspaces/$workspaceId/items" \
-  --body "{\"displayName\": \"BusinessAnalyticsTemplate\", \"type\": \"Notebook\", \"definition\": {\"format\": \"ipynb\", \"parts\": [{\"path\": \"notebook-content.ipynb\", \"payload\": \"$TEMPLATE_CONTENT\", \"payloadType\": \"InlineBase64\"}]}}"
+# Basic notebook structure:
+# - Parameter cells for table_name, date_range
+# - Standard metrics: COUNT, SUM, AVG
+# - Visualization with display() function
 ```
 
-### Scenario 2: Data Quality Monitoring for Business Users
+### Data Quality Monitoring  
+**Use Case**: Deploy quality dashboards for business users
 
-**Use Case**: Deploy automated data quality monitoring that business users can understand.
+```bash
+# Deploy quality monitoring template
+deploy_notebook "$workspace_id" "templates/data_quality_monitor.ipynb" "DataQualityMonitor"
 
-```powershell
-# Create user-friendly data quality notebook
-$qualityNotebook = @"
-{
-    "cells": [
-        {
-            "cell_type": "markdown",
-            "source": ["# Data Quality Monitor\n", "📊 This report shows the health of your data.\n", "🟢 Green = Good | 🟡 Yellow = Needs Attention | 🔴 Red = Critical Issue"]
-        },
-        {
-            "cell_type": "code", 
-            "source": [
-                "def check_data_health(table_name):\n",
-                "    print(f'📋 DATA HEALTH REPORT FOR: {table_name}')\n",
-                "    print('=' * 50)\n",
-                "    \n",
-                "    df = spark.table(table_name)\n",
-                "    total_rows = df.count()\n",
-                "    \n",
-                "    print(f'📊 Total Records: {total_rows:,}')\n",
-                "    \n",
-                "    # Check each column\n",
-                "    for col in df.columns:\n",
-                "        null_count = df.filter(df[col].isNull()).count()\n",
-                "        null_pct = (null_count / total_rows * 100) if total_rows > 0 else 0\n",
-                "        \n",
-                "        # Status indicator\n",
-                "        if null_pct <= 5:\n",
-                "            status = '🟢'\n",
-                "        elif null_pct <= 20:\n",
-                "            status = '🟡'\n",
-                "        else:\n",
-                "            status = '🔴'\n",
-                "        \n",
-                "        print(f'{status} {col}: {100-null_pct:.1f}% complete')\n",
-                "    \n",
-                "    # Overall score\n",
-                "    avg_completeness = sum([(df.count() - df.filter(df[col].isNull()).count()) / df.count() * 100 for col in df.columns]) / len(df.columns)\n",
-                "    print(f'\\n🎯 Overall Data Quality Score: {avg_completeness:.1f}%')\n",
-                "\n",
-                "# Check your main tables\n",
-                "tables_to_check = ['sales_data', 'customer_data', 'product_data']\n",
-                "for table in tables_to_check:\n",
-                "    try:\n",
-                "        check_data_health(table)\n",
-                "        print('\\n')\n",
-                "    except:\n",
-                "        print(f'❌ Table {table} not found or inaccessible\\n')"
-            ]
-        }
-    ]
-}
-"@
-
-# Deploy quality monitoring
-MONITOR_CONTENT=$(echo '$qualityNotebook' | base64 -w 0)
-az rest --method post \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://api.fabric.microsoft.com/v1/workspaces/$workspaceId/items" \
-  --body "{\"displayName\": \"DataQualityMonitor\", \"type\": \"Notebook\", \"definition\": {\"format\": \"ipynb\", \"parts\": [{\"path\": \"notebook-content.ipynb\", \"payload\": \"$MONITOR_CONTENT\", \"payloadType\": \"InlineBase64\"}]}}"
+# Essential patterns:
+# - spark.table(table_name).count() for record counts
+# - Column completeness checks with isNull()
+# - Summary statistics with describe()
 ```
 
-### Scenario 3: Business KPI Dashboard Automation
+### KPI Dashboards
+**Use Case**: Automated KPI reporting
 
-**Use Case**: Deploy automated KPI dashboards that update daily for business stakeholders.
-
-```powershell
-# Create KPI dashboard notebook
-$kpiNotebook = @"
-{
-    "cells": [
-        {
-            "cell_type": "markdown",
-            "source": ["# 📊 Business KPI Dashboard\n", "Last Updated: $(Get-Date -Format 'yyyy-MM-dd HH:mm')\n", "## Key Performance Indicators"]
-        },
-        {
-            "cell_type": "code",
-            "source": [
-                "from pyspark.sql import functions as F\n",
-                "from datetime import datetime, timedelta\n",
-                "\n",
-                "# Date ranges for comparison\n",
-                "today = datetime.now().date()\n",
-                "last_30_days = today - timedelta(days=30)\n",
-                "previous_30_days = today - timedelta(days=60)\n",
-                "\n",
-                "def calculate_kpis():\n",
-                "    sales_df = spark.table('sales_data')\n",
-                "    \n",
-                "    # Current period KPIs\n",
-                "    current_period = sales_df.filter(F.col('date') >= last_30_days)\n",
-                "    \n",
-                "    current_kpis = current_period.agg(\n",
-                "        F.sum('amount').alias('revenue'),\n",
-                "        F.count('*').alias('transactions'),\n",
-                "        F.countDistinct('customer_id').alias('active_customers'),\n",
-                "        F.avg('amount').alias('avg_transaction_value')\n",
-                "    ).collect()[0]\n",
-                "    \n",
-                "    # Previous period for comparison\n",
-                "    previous_period = sales_df.filter(\n",
-                "        (F.col('date') >= previous_30_days) & \n",
-                "        (F.col('date') < last_30_days)\n",
-                "    )\n",
-                "    \n",
-                "    previous_kpis = previous_period.agg(\n",
-                "        F.sum('amount').alias('revenue'),\n",
-                "        F.count('*').alias('transactions'),\n",
-                "        F.countDistinct('customer_id').alias('active_customers')\n",
-                "    ).collect()[0]\n",
-                "    \n",
-                "    # Calculate growth rates\n",
-                "    revenue_growth = ((current_kpis.revenue - previous_kpis.revenue) / previous_kpis.revenue * 100) if previous_kpis.revenue > 0 else 0\n",
-                "    transaction_growth = ((current_kpis.transactions - previous_kpis.transactions) / previous_kpis.transactions * 100) if previous_kpis.transactions > 0 else 0\n",
-                "    customer_growth = ((current_kpis.active_customers - previous_kpis.active_customers) / previous_kpis.active_customers * 100) if previous_kpis.active_customers > 0 else 0\n",
-                "    \n",
-                "    # Display KPIs with growth indicators\n",
-                "    print('🎯 KEY PERFORMANCE INDICATORS (Last 30 Days)')\n",
-                "    print('=' * 55)\n",
-                "    print(f'💰 Revenue: ${current_kpis.revenue:,.2f} ({revenue_growth:+.1f}%)')\n",
-                "    print(f'🛒 Transactions: {current_kpis.transactions:,} ({transaction_growth:+.1f}%)')\n",
-                "    print(f'👥 Active Customers: {current_kpis.active_customers:,} ({customer_growth:+.1f}%)')\n",
-                "    print(f'💳 Avg Transaction Value: ${current_kpis.avg_transaction_value:.2f}')\n",
-                "    \n",
-                "    # Top performing products\n",
-                "    print('\\n🏆 TOP 5 PRODUCTS (Last 30 Days)')\n",
-                "    print('-' * 35)\n",
-                "    top_products = current_period.groupBy('product_name').agg(\n",
-                "        F.sum('amount').alias('revenue')\n",
-                "    ).orderBy(F.desc('revenue')).limit(5)\n",
-                "    \n",
-                "    display(top_products)\n",
-                "\n",
-                "calculate_kpis()"
-            ]
-        }
-    ]
-}
-"@
-
+```bash
 # Deploy KPI dashboard
-KPI_CONTENT=$(echo '$kpiNotebook' | base64 -w 0)
-kpiNotebookId=$(az rest --method post \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://api.fabric.microsoft.com/v1/workspaces/$workspaceId/items" \
-  --body "{\"displayName\": \"BusinessKPIDashboard\", \"type\": \"Notebook\", \"definition\": {\"format\": \"ipynb\", \"parts\": [{\"path\": \"notebook-content.ipynb\", \"payload\": \"$KPI_CONTENT\", \"payloadType\": \"InlineBase64\"}]}}" \
-  --query "id" --output tsv)
+deploy_notebook "$workspace_id" "templates/kpi_dashboard.ipynb" "KPIsDashboard"
 
-# Schedule the notebook to run daily (example using job submission)
-az rest --method post \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://api.fabric.microsoft.com/v1/workspaces/$workspaceId/items/$kpiNotebookId/jobs/instances?jobType=RunNotebook" \
-  --body "{\"executionData\": {\"configuration\": {\"useWorkspacePool\": true, \"defaultLakehouse\": {\"id\": \"$lakehouseId\", \"name\": \"$lakehouseName\"}}}}"
-```
-
-### Scenario 4: Customer Segmentation for Marketing Teams
-
-**Use Case**: Deploy automated customer segmentation analysis for marketing campaigns.
-
-```powershell
-# Create customer segmentation notebook
-$segmentationNotebook = @"
-{
-    "cells": [
-        {
-            "cell_type": "markdown",
-            "source": ["# 🎯 Customer Segmentation Analysis\n", "Automated customer segmentation for marketing campaigns\n", "## Customer Segments Based on Purchase Behavior"]
-        },
-        {
-            "cell_type": "code",
-            "source": [
-                "def segment_customers():\n",
-                "    from pyspark.sql import functions as F\n",
-                "    from pyspark.sql.types import IntegerType\n",
-                "    \n",
-                "    # Load customer transaction data\n",
-                "    df = spark.table('customer_transactions')\n",
-                "    \n",
-                "    # Calculate customer metrics\n",
-                "    customer_metrics = df.groupBy('customer_id').agg(\n",
-                "        F.sum('amount').alias('total_spent'),\n",
-                "        F.count('*').alias('transaction_count'),\n",
-                "        F.avg('amount').alias('avg_transaction'),\n",
-                "        F.max('transaction_date').alias('last_purchase'),\n",
+# Schedule for daily execution
+az rest --method post --url "$fabric_api_url/workspaces/$workspace_id/items/$notebook_id/jobs/instances?jobType=RunNotebook" --body '{"executionData":{}}'
+```,
                 "        F.min('transaction_date').alias('first_purchase')\n",
                 "    )\n",
                 "    \n",
@@ -1659,6 +1422,6 @@ az rest --method post \
   --body "{\"displayName\": \"CustomerSegmentation\", \"type\": \"Notebook\", \"definition\": {\"format\": \"ipynb\", \"parts\": [{\"path\": \"notebook-content.ipynb\", \"payload\": \"$SEGMENTATION_CONTENT\", \"payloadType\": \"InlineBase64\"}]}}"
 ```
 
-These comprehensive spark and data-engineering skills provide everything needed for both technical development and business-friendly data democratization in Microsoft Fabric. The skills include practical examples, automated templates, and production-ready patterns that can be immediately deployed to empower business users with self-service analytics capabilities.
+---
 
-This skill provides everything needed for Microsoft Fabric Spark development, from basic operations to advanced CI/CD integration. The skill includes practical examples, testing frameworks, and production-ready patterns that developers can immediately apply to their Fabric workloads.
+**Focus**: Essential CLI patterns for Spark/data engineering development with intelligent routing to specialized resources. For complex implementations, agents should generate detailed code on-demand using these foundational patterns.

@@ -10,7 +10,7 @@
     "../../skills/spark-consumption-cli"
   ],
   "mcpServers": {},
-  "repository": "https://github.com/gim-home/FabricSkills",
+  "repository": "https://github.com/bocrivat_microsoft/FabricSkills",
   "keywords": [
     "fabric",
     "microsoft-fabric",

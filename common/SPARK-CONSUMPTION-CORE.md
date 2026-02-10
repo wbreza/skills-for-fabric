@@ -40,9 +40,118 @@ Consumption and authoring workflows often overlap. This document covers what is 
 
 ---
 
-## 1. Livy Session Management
+## 1. OneLake Table APIs (Schema-enabled Lakehouses)
 
-### 1.1 Session Creation
+### 1.1 Overview
+
+OneLake Table APIs provide Unity Catalog-compatible metadata operations for **schema-enabled lakehouses**. These APIs are essential for:
+- Schema discovery in schema-enabled lakehouses
+- Table metadata retrieval (columns, data types, constraints)
+- Catalog browsing when Fabric Tables APIs return "UnsupportedOperationForSchemasEnabledLakehouse"
+
+**Base URL**: `https://onelake.table.fabric.microsoft.com`
+**API Version**: Unity Catalog API v2.1
+**Authentication**: **Storage token** with audience `https://storage.azure.com` (NOT Fabric API tokens)
+
+> **Critical**: OneLake Table APIs only work with **schema-enabled lakehouses**. For non-schema lakehouses, use Fabric Tables APIs (COMMON-CORE.md §6).
+
+### 1.2 Schema Discovery
+
+**List Schemas**:
+```
+GET https://onelake.table.fabric.microsoft.com/delta/{workspaceId}/{lakehouseId}/api/2.1/unity-catalog/schemas?catalog_name={lakehouseName}.Lakehouse
+```
+
+**Response**:
+```json
+{
+  "schemas": [
+    {
+      "name": "dbo",
+      "catalog_name": "MyLakehouse.Lakehouse",
+      "comment": "Default schema",
+      "full_name": "MyLakehouse.Lakehouse.dbo",
+      "schema_type": "MANAGED_SCHEMA"
+    }
+  ]
+}
+```
+
+### 1.3 Table Discovery
+
+**List Tables**:
+```
+GET https://onelake.table.fabric.microsoft.com/delta/{workspaceId}/{lakehouseId}/api/2.1/unity-catalog/tables?catalog_name={lakehouseName}.Lakehouse&schema_name=dbo
+```
+
+**Response**:
+```json
+{
+  "tables": [
+    {
+      "name": "sales_data",
+      "catalog_name": "MyLakehouse.Lakehouse",
+      "schema_name": "dbo",
+      "table_type": null,
+      "data_source_format": "DELTA",
+      "columns": null,
+      "storage_location": "https://onelake.dfs.fabric.microsoft.com/{workspaceId}/{lakehouseId}/Tables/dbo/sales_data",
+      "comment": null,
+      "properties": null,
+      "owner": null,
+      "created_at": null,
+      "created_by": null,
+      "updated_at": null,
+      "updated_by": null,
+      "table_id": null
+    }
+  ],
+  "next_page_token": null
+}
+```
+
+### 1.4 Table Schema Details
+
+**Get Table Schema**:
+```
+GET https://onelake.table.fabric.microsoft.com/delta/{workspaceId}/{lakehouseId}/api/2.1/unity-catalog/tables/{lakehouseName}.Lakehouse.dbo.{tableName}
+```
+
+**Response includes**:
+- Complete column metadata (types, constraints, comments)
+- Storage location and format
+- Table properties and statistics
+- Partitioning information
+
+### 1.5 Error Handling
+
+**URL Format**: Use `{workspaceId}/{lakehouseId}` in path:
+```
+https://onelake.table.fabric.microsoft.com/delta/{workspaceId}/{lakehouseId}/api/2.1/...
+```
+
+**Common HTTP Status Codes**:
+
+| HTTP Status | Error | Solution |
+|---|---|------|
+| 401 | Unauthorized | Verify workspace ID and lakehouse ID in URL path |
+| 403 | Forbidden | User needs read access to lakehouse |
+| 404 | Not Found | Check workspace ID and lakehouse ID are correct |
+| 400 | Bad Request | Lakehouse is not schema-enabled, use Fabric Tables APIs instead |
+
+**Fallback Pattern**:
+```
+1. Try OneLake Table APIs with workspace ID/lakehouse ID format
+2. If 400: Use Fabric Tables API (lakehouse not schema-enabled)
+3. If 403: Check permissions
+4. Final fallback: SQL Endpoint (TDS connection)
+```
+
+---
+
+## 2. Livy Session Management
+
+### 2.1 Session Creation
 
 **Endpoint**: `POST /workspaces/{workspaceId}/lakehouses/{lakehouseId}/sessions`
 
@@ -102,8 +211,8 @@ Consumption and authoring workflows often overlap. This document covers what is 
   "state": "idle",
   "kind": "pyspark",
   "sparkUiUrl": "https://spark-ui-url",
-  "driverMemory": "4g",
-  "executorMemory": "4g",
+  "driverMemory": "8g",
+  "executorMemory": "8g",
   "startTime": "2026-02-08T10:00:00Z",
   "lastActivity": "2026-02-08T10:30:00Z"
 }

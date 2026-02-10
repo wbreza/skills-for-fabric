@@ -1,9 +1,9 @@
 ---
 name: spark-consumption-cli
 description: >
-  Interactive data exploration using Fabric Livy sessions and REST APIs. Triggers: "explore my lakehouse with Spark", 
-  "run PySpark query", "Spark SQL query", "analyze data with Python", "show Spark tables", "data quality check with Spark", 
-  "Livy session", "Spark DataFrame", "Python data analysis", "run Spark SQL".
+  Explore and analyze data interactively using Fabric Livy sessions and REST APIs. Triggers: "explore my lakehouse with Spark", 
+  "run PySpark query on lakehouse", "run Spark SQL query", "analyze lakehouse data with Python", "show Spark tables", "data quality check with Spark", 
+  "create a Livy session", "interactive data exploration", "Spark DataFrame analysis", "Python data analysis".
 ---
 
 > **Update Check — ONCE PER SESSION (mandatory)**
@@ -43,11 +43,16 @@ description: >
 
 ## Quick Start
 
-### 1. Workspace Discovery
-```bash
-# Use API config from COMMON-CLI.md §1.5
-source ./fabric-api-config.sh
+### 1. Prerequisites
 
+**Environment Setup**: Apply environment detection from COMMON-CORE.md §2.4 to set:
+- `$FABRIC_API_BASE` and `$FABRIC_RESOURCE_SCOPE` (MSIT vs Public endpoints)
+- `$FABRIC_API_URL` and `$LIVY_API_PATH` for Livy operations
+
+**Authentication**: Use token acquisition from COMMON-CLI.md §1.5
+
+### 2. Workspace Discovery
+```bash
 # Discover and select workspace/lakehouse
 az rest --method get --resource "$FABRIC_RESOURCE_SCOPE" --url "$FABRIC_API_URL/workspaces" --query "value[].{name:displayName, id:id}" --output table
 read -p "Workspace ID: " workspaceId
@@ -56,16 +61,44 @@ az rest --method get --resource "$FABRIC_RESOURCE_SCOPE" --url "$FABRIC_API_URL/
 read -p "Lakehouse ID: " lakehouseId
 ```
 
-### 2. Session Management
+### 3. Session Management
 ```bash
 # Check for existing idle session (avoid resource waste)
 sessionId=$(az rest --method get --resource "$FABRIC_RESOURCE_SCOPE" --url "$FABRIC_API_URL/workspaces/$workspaceId/lakehouses/$lakehouseId/$LIVY_API_PATH/sessions" --query "sessions[?state=='idle'][0].id" --output tsv)
 
-# Create if none available
-[[ -z "$sessionId" ]] && sessionId=$(az rest --method post --resource "$FABRIC_RESOURCE_SCOPE" --url "$FABRIC_API_URL/workspaces/$workspaceId/lakehouses/$lakehouseId/$LIVY_API_PATH/sessions" --body '{"name":"analysis","driverMemory":"4g","numExecutors":2}' --query "id" --output tsv)
+# Create if none available - FORCE STARTER POOL USAGE
+if [[ -z "$sessionId" ]]; then
+    sessionId=$(az rest --method post --resource "$FABRIC_RESOURCE_SCOPE" --url "$FABRIC_API_URL/workspaces/$workspaceId/lakehouses/$lakehouseId/$LIVY_API_PATH/sessions" --body '{
+        "name":"analysis",
+        "driverMemory":"4g",
+        "numExecutors":2,
+        "conf": {
+            "spark.rpc.askTimeout": "300s",
+            "spark.network.timeout": "300s", 
+            "spark.sql.adaptive.enabled": "true",
+            "spark.sql.adaptive.coalescePartitions.enabled": "true", 
+            "spark.fabric.pool.enabled": "true",
+            "spark.fabric.pool.priority": "high"
+        }
+    }' --query "id" --output tsv)
+    
+    echo "⏳ Waiting for starter pool session to be ready..." 
+    # With starter pools, this should be 3-5 seconds
+    timeout=30  # Reduced from 90s since starter pools are fast
+    while [ $timeout -gt 0 ]; do
+        state=$(az rest --resource "$FABRIC_RESOURCE_SCOPE" --url "$FABRIC_API_URL/workspaces/$workspaceId/lakehouses/$lakehouseId/$LIVY_API_PATH/sessions/$sessionId" --query "state" --output tsv)
+        if [[ "$state" == "idle" ]]; then
+            echo "✅ Session ready in starter pool!"
+            break
+        fi
+        echo "   Session state: $state (${timeout}s remaining)"
+        sleep 3
+        timeout=$((timeout - 3))
+    done
+fi
 ```
 
-### 3. Data Exploration (Fabric-Specific Patterns)
+### 4. Data Exploration (Fabric-Specific Patterns)
 ```bash
 # Execute statement (LLM knows Python/Spark syntax)
 az rest --method post --resource "$FABRIC_RESOURCE_SCOPE" --url "$FABRIC_API_URL/workspaces/$workspaceId/lakehouses/$lakehouseId/$LIVY_API_PATH/sessions/$sessionId/statements" --body '{

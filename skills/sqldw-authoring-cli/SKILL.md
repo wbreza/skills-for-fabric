@@ -7,7 +7,7 @@ description: >
   (4) manage transactions or stored procedures, (5) perform schema evolution, (6) use time travel or snapshots,
   (7) generate ETL/ELT shell scripts, (8) create views/functions/procedures on Lakehouse SQLEP. Triggers:
   "create table in warehouse", "insert data via T-SQL", "load from ADLS", "COPY INTO", "run ETL with T-SQL", "alter warehouse table", "upsert with T-SQL", "merge into warehouse",
-  "create T-SQL procedure", "warehouse time travel", "recover deleted warehouse data", "warehouse schema migration", "deploy warehouse", "transaction
+  "create T-SQL procedure", "warehouse time travel", "recover deleted warehouse data", "create warehouse schema", "deploy warehouse", "transaction
   conflict", "snapshot isolation error".
 ---
 
@@ -218,7 +218,7 @@ WITH (FILE_TYPE = 'PARQUET', AUTO_CREATE_TABLE = 'TRUE')"
 # OneLake source (preview)
 $SQLCMD -Q "
 COPY INTO dbo.FactSales
-FROM 'https://onelake.dfs.fabric.microsoft.com/<wsId>/<lhId>/Files/sales/'
+FROM 'https://onelake.dfs.fabric.microsoft.com/<workspaceId>/<lakehouseId>/Files/sales/'
 WITH (FILE_TYPE = 'PARQUET')"
 ```
 

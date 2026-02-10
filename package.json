@@ -1,10 +1,10 @@
 {
-  "name": "@gim-home/fabric-skills",
+  "name": "@bocrivat_microsoft/fabric-skills",
   "version": "0.1.5",
   "description": "AI coding assistant skills for Microsoft Fabric developers and consumers",
   "repository": {
     "type": "git",
-    "url": "https://github.com/gim-home/FabricSkills.git"
+    "url": "https://github.com/bocrivat_microsoft/FabricSkills.git"
   },
   "keywords": [
     "fabric",
@@ -21,9 +21,9 @@
   "author": "Microsoft",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/gim-home/FabricSkills/issues"
+    "url": "https://github.com/bocrivat_microsoft/FabricSkills/issues"
   },
-  "homepage": "https://github.com/gim-home/FabricSkills#readme",
+  "homepage": "https://github.com/bocrivat_microsoft/FabricSkills#readme",
   "files": [
     "skills/**",
     "mcp-setup/**",

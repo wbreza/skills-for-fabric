@@ -6,31 +6,36 @@ AI coding assistant skills for Microsoft Fabric developers and consumers. Optimi
 
 ### GitHub Copilot CLI (Recommended)
 
+**ALWAYS START WITH THIS: connect to the Fabric Skills Marketplace:**
+```bash
+/plugin marketplace add bocrivat_microsoft/FabricSkills
+```
+
 **Full bundle (all skills):**
 ```bash
-/plugin install gim-home/FabricSkills
+/plugin install fabric-skills@fabric-skills-marketplace 
 ```
 
 **Install by persona:**
 ```bash
 # Developers only - SDKs, APIs, automation, CI/CD
-/plugin install gim-home/FabricSkills/authoring
+/plugin install fabric-authoring@fabric-skills-marketplace 
 
 # Consumers only - interactive queries, exploration, monitoring
-/plugin install gim-home/FabricSkills/consumption
+/plugin install fabric-consumption@fabric-skills-marketplace 
 ```
 
 **Filter by endpoint/engine (within any plugin):**
 ```bash
-/plugin install gim-home/FabricSkills --filter "sqldw-*"
-/plugin install gim-home/FabricSkills --filter "spark-*"
+/plugin install fabric-skills@fabric-skills-marketplace  --filter "sqldw-*"
+/plugin install fabric-skills@fabric-skills-marketplace  --filter "spark-*"
 ```
 
-### npm (Alternative)
+### npm (Alternative) _ NOT YET TESTED
 
 ```bash
-npm install -g @gim-home/fabric-skills
-cd $(npm root -g)/@gim-home/fabric-skills
+npm install -g @bocrivat_microsoft/fabric-skills
+cd $(npm root -g)/@bocrivat_microsoft/fabric-skills
 
 # Windows
 .\install.ps1
@@ -57,11 +62,6 @@ az login
 az account get-access-token --resource https://api.fabric.microsoft.com
 ```
 
-### Cross-Artifact Skills (End-to-End Patterns)
-
-| Skill | Description |
-|-------|-------------|
-| `e2e-medallion` | Bronze/Silver/Gold Medallion architecture patterns (TBD) |
 
 ### Developer Skills (`-authoring-`)
 
@@ -69,7 +69,8 @@ For developers writing code - uses REST APIs for management, protocol-specific c
 
 | Skill | Pattern |
 |-------|---------|
-| `sqlep-authoring-cli` | Author Warehouses, Lakehouse SQL Endpoints, and Mirrored Databases from CLI environments |
+| `sqldw-authoring-cli` | Author Warehouses, Lakehouse SQL Endpoints, and Mirrored Databases from CLI environments |
+| `spark-authoring-cli` | Develop Microsoft Fabric Spark/data engineering workflows with intelligent routing to specialized resources |
 
 ### Consumer Skills (`-consumption-`)
 
@@ -77,8 +78,8 @@ For interactive operations via MCP servers - no SDK/driver setup needed.
 
 | Skill | Description |
 |-------|-------------|
-| `sqlep-consumption-cli` | Query Warehouses, Lakehouse SQL Endpoints, and Mirrored Databases from CLI environments |
-| `spark-sql-odbc` | Query and analyze Microsoft Fabric Lakehouse tables via ODBC MCP server |
+| `sqldw-consumption-cli` | Query Warehouses, Lakehouse SQL Endpoints, and Mirrored Databases from CLI environments |
+| `spark-consumption-cli` | Query and analyze Microsoft Fabric Lakehouse tables  |
 
 ### Utility Skills
 
@@ -90,7 +91,7 @@ For interactive operations via MCP servers - no SDK/driver setup needed.
 
 FabricSkills includes automatic update checking. At the start of each session, the first skill invoked will:
 
-1. Check the [GitHub releases](https://github.com/gim-home/FabricSkills/releases) for the latest version
+1. Check the [GitHub releases](https://github.com/bocrivat_microsoft/FabricSkills/releases) for the latest version
 2. Compare against your installed version (from `package.json`)
 3. If an update is available, display the changelog and provide update commands
 
@@ -99,7 +100,7 @@ This check runs **once per session** and is non-blocking—you can continue usin
 To manually check for updates:
 ```bash
 # GitHub Copilot CLI
-/skill check-updates
+/fabric-skills:check-updates
 ```
 
 ## Cross-Tool Compatibility
