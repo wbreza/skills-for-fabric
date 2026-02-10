@@ -8,7 +8,7 @@ AI coding assistant skills for Microsoft Fabric developers and consumers. Optimi
 
 **ALWAYS START WITH THIS: connect to the Fabric Skills Marketplace:**
 ```bash
-/plugin marketplace add bocrivat_microsoft/FabricSkills
+/plugin marketplace add gim-home/FabricSkills
 ```
 
 **Full bundle (all skills):**
@@ -34,8 +34,8 @@ AI coding assistant skills for Microsoft Fabric developers and consumers. Optimi
 ### npm (Alternative) _ NOT YET TESTED
 
 ```bash
-npm install -g @bocrivat_microsoft/fabric-skills
-cd $(npm root -g)/@bocrivat_microsoft/fabric-skills
+npm install -g @gim-home/fabric-skills
+cd $(npm root -g)/@gim-home/fabric-skills
 
 # Windows
 .\install.ps1
@@ -91,7 +91,7 @@ For interactive operations via MCP servers - no SDK/driver setup needed.
 
 FabricSkills includes automatic update checking. At the start of each session, the first skill invoked will:
 
-1. Check the [GitHub releases](https://github.com/bocrivat_microsoft/FabricSkills/releases) for the latest version
+1. Check the [GitHub releases](https://github.com/gim-home/FabricSkills/releases) for the latest version
 2. Compare against your installed version (from `package.json`)
 3. If an update is available, display the changelog and provide update commands
 

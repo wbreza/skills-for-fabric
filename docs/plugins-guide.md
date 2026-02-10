@@ -38,7 +38,7 @@ plugins/
     "../../skills/spark-authoring-cli"
   ],
   "mcpServers": {},
-  "repository": "https://github.com/bocrivat_microsoft/FabricSkills",
+  "repository": "https://github.com/gim-home/FabricSkills",
   "keywords": ["fabric", "microsoft-fabric", "authoring"],
   "license": "MIT"
 }
@@ -79,16 +79,16 @@ Users can install the full bundle or individual plugins:
 
 ```bash
 # Full bundle (all skills)
-/plugin install bocrivat_microsoft/FabricSkills
+/plugin install gim-home/FabricSkills
 
 # Authoring plugin only
-/plugin install bocrivat_microsoft/FabricSkills/authoring
+/plugin install gim-home/FabricSkills/authoring
 
 # Consumption plugin only
-/plugin install bocrivat_microsoft/FabricSkills/consumption
+/plugin install gim-home/FabricSkills/consumption
 
 # Filter by endpoint
-/plugin install bocrivat_microsoft/FabricSkills --filter "sqldw-*"
+/plugin install gim-home/FabricSkills --filter "sqldw-*"
 ```
 
 ## Adding a Skill to a Plugin

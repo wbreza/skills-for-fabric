@@ -126,7 +126,7 @@ Choose the update method based on how you installed FabricSkills:
 /plugin update fabric-skills@fabric-skills-marketplace
 
 ### npm
-npm update -g @bocrivat_microsoft/fabric-skills
+npm update -g @gim-home/fabric-skills
 
 ### Manual (Git clone)
 cd /path/to/FabricSkills
@@ -183,6 +183,6 @@ Users can manually check for updates at any time:
 
 ## Reference
 
-- **GitHub Repository**: https://github.com/bocrivat_microsoft/FabricSkills
-- **Releases**: https://github.com/bocrivat_microsoft/FabricSkills/releases
+- **GitHub Repository**: https://github.com/gim-home/FabricSkills
+- **Releases**: https://github.com/gim-home/FabricSkills/releases
 - **CHANGELOG**: See `CHANGELOG.md` in repository root

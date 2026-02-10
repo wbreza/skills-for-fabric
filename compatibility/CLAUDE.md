@@ -1,6 +1,6 @@
 # Microsoft Fabric Development Instructions
 
-> **Update Check**: At session start, check for FabricSkills updates by reading the remote `package.json` version from `https://github.com/bocrivat_microsoft/FabricSkills` (via `git fetch origin master --quiet && git show origin/master:package.json` or GitHub API with authentication) and comparing with the local `package.json` version. Show changelog if update available.
+> **Update Check**: At session start, check for FabricSkills updates by reading the remote `package.json` version from `https://github.com/gim-home/FabricSkills` (via `git fetch origin master --quiet && git show origin/master:package.json` or GitHub API with authentication) and comparing with the local `package.json` version. Show changelog if update available.
 
 This project uses Microsoft Fabric for data engineering, warehousing, and analytics.
 
