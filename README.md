@@ -8,29 +8,29 @@ AI coding assistant skills for Microsoft Fabric developers and consumers. Optimi
 
 **Full bundle (all skills):**
 ```bash
-/plugin install bocrivat_microsoft/FabricSkills
+/plugin install gim-home/FabricSkills
 ```
 
 **Install by persona:**
 ```bash
 # Developers only - SDKs, APIs, automation, CI/CD
-/plugin install bocrivat_microsoft/FabricSkills/authoring
+/plugin install gim-home/FabricSkills/authoring
 
 # Consumers only - interactive queries, exploration, monitoring
-/plugin install bocrivat_microsoft/FabricSkills/consumption
+/plugin install gim-home/FabricSkills/consumption
 ```
 
 **Filter by endpoint/engine (within any plugin):**
 ```bash
-/plugin install bocrivat_microsoft/FabricSkills --filter "sqldw-*"
-/plugin install bocrivat_microsoft/FabricSkills --filter "spark-*"
+/plugin install gim-home/FabricSkills --filter "sqldw-*"
+/plugin install gim-home/FabricSkills --filter "spark-*"
 ```
 
 ### npm (Alternative)
 
 ```bash
-npm install -g @bocrivat_microsoft/fabric-skills
-cd $(npm root -g)/@bocrivat_microsoft/fabric-skills
+npm install -g @gim-home/fabric-skills
+cd $(npm root -g)/@gim-home/fabric-skills
 
 # Windows
 .\install.ps1
@@ -90,7 +90,7 @@ For interactive operations via MCP servers - no SDK/driver setup needed.
 
 FabricSkills includes automatic update checking. At the start of each session, the first skill invoked will:
 
-1. Check the [GitHub releases](https://github.com/bocrivat_microsoft/FabricSkills/releases) for the latest version
+1. Check the [GitHub releases](https://github.com/gim-home/FabricSkills/releases) for the latest version
 2. Compare against your installed version (from `package.json`)
 3. If an update is available, display the changelog and provide update commands
 
