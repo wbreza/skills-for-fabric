@@ -22,6 +22,7 @@
     .\install.ps1 -ProjectPath "C:\MyProject" -SkipCompatibility
 #>
 
+
 param(
     [string]$SkillsPath = "",
     [string]$ProjectPath = ".",

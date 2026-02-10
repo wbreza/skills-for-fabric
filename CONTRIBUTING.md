@@ -4,6 +4,7 @@ Thank you for your interest in contributing to Microsoft Fabric Skills!
 
 ## Quick Start
 
+
 1. Read the **[Skill Authoring Guide](docs/skill-authoring-guide.md)** — comprehensive how-to
 2. Review the **[Quality Requirements](docs/quality-requirements.md)** — what makes a good skill
 3. Check the **[Skill Catalog](docs/skill-catalog.md)** — see existing skills as examples
