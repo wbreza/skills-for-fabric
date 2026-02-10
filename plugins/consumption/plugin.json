@@ -3,7 +3,7 @@
   "displayName": "Microsoft Fabric Consumption Skills",
   "description": "Consumer skills for interactive Microsoft Fabric operations - queries, exploration, monitoring",
   "publisher": "microsoft",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "skills": [
     "../../skills/check-updates",
     "../../skills/sqldw-consumption-cli",

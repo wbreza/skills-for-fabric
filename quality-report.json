@@ -2,7 +2,7 @@
   "overall_status": "WARNING",
   "files_scanned": 5,
   "critical_count": 0,
-  "warning_count": 9,
+  "warning_count": 10,
   "semantic_conflicts": [],
   "duplicate_triggers": [],
   "ambiguous_triggers": [
@@ -15,7 +15,7 @@
         },
         {
           "skill": "sqldw-consumption-cli",
-          "match": "description contains \"sql query\""
+          "match": "description contains \"run sql\""
         }
       ],
       "ambiguity": "Could match 2 skills"
@@ -84,7 +84,11 @@
     },
     {
       "skill": "sqldw-authoring-cli",
-      "message": "Link may be broken (HTTP 401): https://onelake.dfs.fabric.microsoft.com/<workspaceId..."
+      "message": "Description approaching limit (904/1023 chars) - consider shortening"
+    },
+    {
+      "skill": "sqldw-consumption-cli",
+      "message": "Description approaching limit (997/1023 chars) - consider shortening"
     }
   ],
   "skills": {
@@ -157,18 +161,18 @@
         0.14,
         1.0,
         0.1,
-        0.14
+        0.13
       ],
       [
         0.1,
         0.1,
         1.0,
-        0.25
+        0.27
       ],
       [
         0.07,
-        0.14,
-        0.25,
+        0.13,
+        0.27,
         1.0
       ]
     ]

@@ -3,7 +3,7 @@
   "displayName": "Microsoft Fabric Authoring Skills",
   "description": "Developer skills for authoring Microsoft Fabric solutions - SDKs, APIs, automation scripts, CI/CD",
   "publisher": "microsoft",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "skills": [
     "../../skills/check-updates",
     "../../skills/sqldw-authoring-cli",

@@ -389,6 +389,26 @@ class QualityChecker:
         
         return checks
     
+    def check_description_length(self, description: str, skill_name: str):
+        """Check description length limits."""
+        desc_len = len(description)
+        
+        # Critical: description exceeds 1023 characters (blocks check-in)
+        if desc_len > 1023:
+            self.results['structural_issues'].append({
+                'skill': skill_name,
+                'severity': 'CRITICAL',
+                'message': f'Description exceeds 1023 characters ({desc_len} chars) - must shorten to allow check-in'
+            })
+            self.results['critical_count'] += 1
+        # Warning: description approaching limit (>= 900 characters)
+        elif desc_len >= 900:
+            self.results['content_warnings'].append({
+                'skill': skill_name,
+                'message': f'Description approaching limit ({desc_len}/1023 chars) - consider shortening'
+            })
+            self.results['warning_count'] += 1
+    
     def check_description_quality(self, description: str, skill_name: str):
         """Check description quality for discoverability."""
         issues = []
@@ -524,6 +544,7 @@ class QualityChecker:
         
         # Run description quality checks
         if description:
+            self.check_description_length(description, skill_name)
             self.check_description_quality(description, skill_name)
         
         # Run naming convention checks

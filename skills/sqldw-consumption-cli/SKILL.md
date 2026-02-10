@@ -7,9 +7,9 @@ description: >
   against Fabric SQL endpoints, (3) monitor query performance or investigate slow queries via CLI, (4) discover
   schemas, tables, columns, views, or stored procedures on a Fabric SQL endpoint, (5) export query results to
   files (CSV, TSV, JSON), (6) perform any "chat with my data" interaction against Fabric SQL endpoints from
-  GitHub Copilot CLI, GitHub Copilot, Claude Code, or Cowork. Triggers: "T-SQL query on warehouse", "explore warehouse with T-SQL",
-  "run T-SQL against Fabric warehouse", "show me warehouse tables", "what's in my SQL endpoint", "describe existing warehouse schema",
-  "generate T-SQL script", "check T-SQL query performance", "monitor warehouse performance", "export warehouse data to CSV",
+  AI Tools. Triggers: "warehouse", "explore warehouse ",
+  "run SQL against Fabric warehouse", "show me warehouse tables", "what's in my SQL endpoint", "describe existing warehouse schema",
+  "generate SQL script", "SQL query performance", "warehouse performance", "export warehouse data",
   "sqlcmd fabric warehouse", "connect to Fabric warehouse".
 ---
 

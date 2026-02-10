@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-02-10
+
+### Added
+- Skills compatibility test for validating skill routing and disambiguation
+
+### Changed
+- Updated plugins to version 0.1.6
+
 ## [0.1.5] - 2026-02-09
 
 ### Added
@@ -62,7 +70,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Installation scripts for Windows (`install.ps1`) and Unix (`install.sh`)
 - MCP server registration scripts
 
-[Unreleased]: https://github.com/gim-home/FabricSkills/compare/v0.1.5...HEAD
+[Unreleased]: https://github.com/gim-home/FabricSkills/compare/v0.1.6...HEAD
+[0.1.6]: https://github.com/gim-home/FabricSkills/compare/v0.1.5...v0.1.6
 [0.1.5]: https://github.com/gim-home/FabricSkills/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/gim-home/FabricSkills/compare/v0.1.0...v0.1.4
 [0.1.3]: https://github.com/gim-home/FabricSkills/compare/v0.1.0...v0.1.3

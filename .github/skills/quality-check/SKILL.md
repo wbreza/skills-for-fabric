@@ -79,6 +79,7 @@ The checker creates `quality-report.json` with detailed findings. Key sections:
 | Check | What It Validates |
 |-------|-------------------|
 | YAML Frontmatter | `name` and `description` fields present |
+| Description Length | Description ≤ 1023 characters |
 | Update Notice | Blockquote with update check instructions |
 | Cross-References | All `[text](path)` links resolve to existing files |
 | Trigger Uniqueness | No duplicate trigger phrases across skills |
@@ -88,6 +89,7 @@ The checker creates `quality-report.json` with detailed findings. Key sections:
 
 | Check | What It Validates |
 |-------|-------------------|
+| Description Length Warning | Description approaching limit (≥ 900 chars) |
 | Must/Prefer/Avoid | Guidance sections present |
 | Examples | Code examples or prompt/response pairs |
 | Code Block Tags | Language tags on fenced code blocks |

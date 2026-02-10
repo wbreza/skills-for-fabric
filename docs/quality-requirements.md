@@ -18,10 +18,12 @@ Every skill must pass quality checks before merging. The quality checker validat
 | Element | Required | Checked |
 |---------|----------|---------|
 | YAML frontmatter with `name` and `description` | ✅ Critical | Blocks PR |
+| Description length ≤ 1023 characters | ✅ Critical | Blocks PR |
 | Update notice blockquote | ✅ Critical (except check-updates) | Blocks PR |
 | Must/Prefer/Avoid sections | ⚠️ Warning | Review recommended |
 | Examples section | ⚠️ Warning | Review recommended |
 | Code blocks with language tags | ⚠️ Warning | Review recommended |
+| Description length ≥ 900 characters | ⚠️ Warning | Review recommended |
 
 ### YAML Frontmatter
 

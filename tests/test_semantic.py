@@ -177,6 +177,38 @@ class TestNamingConventions:
 
 
 @pytest.mark.semantic
+class TestDescriptionLength:
+    """Test that skill descriptions don't exceed length limits."""
+    
+    def test_description_length_under_limit(self, all_skills):
+        """No skill description should exceed 1023 characters."""
+        violations = []
+        
+        for skill_name, skill_data in all_skills.items():
+            desc = skill_data["description"]
+            desc_len = len(desc)
+            
+            if desc_len > 1023:
+                violations.append(f"{skill_name}: {desc_len} chars (max 1023)")
+        
+        assert not violations, f"Descriptions exceeding limit: {violations}"
+    
+    def test_description_length_warning_threshold(self, all_skills):
+        """Flag descriptions approaching the 1023 char limit (>= 900 chars)."""
+        warnings = []
+        
+        for skill_name, skill_data in all_skills.items():
+            desc = skill_data["description"]
+            desc_len = len(desc)
+            
+            if 900 <= desc_len <= 1023:
+                warnings.append(f"{skill_name}: {desc_len}/1023 chars")
+        
+        if warnings:
+            pytest.skip(f"Descriptions approaching limit: {warnings}")
+
+
+@pytest.mark.semantic
 class TestDescriptionQuality:
     """Test description quality requirements."""
     
