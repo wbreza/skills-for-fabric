@@ -9,7 +9,7 @@ Thank you for your interest in contributing to Microsoft Fabric Skills!
 2. Review the **[Quality Requirements](docs/quality-requirements.md)** — what makes a good skill
 3. Check the **[Skill Catalog](docs/skill-catalog.md)** — see existing skills as examples
 
-### EXAMPLE:  **[Create a new skill](prompt_examples/skills-creator/CreateAFabricSkill.txt** — see how to use CLI to create a skill
+### EXAMPLE:  **[Create a new skill](prompt_examples/skills-creator/CreateAFabricSkill.txt)** — see how to use CLI to create a skill
 
 
 ## Key Guidelines (Summary)
