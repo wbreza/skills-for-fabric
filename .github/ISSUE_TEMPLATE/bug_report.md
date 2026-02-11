@@ -28,7 +28,8 @@ assignees: ''
 
 - **Skill**: <!-- Which skill is affected? -->
 - **Version**: <!-- FabricSkills version or commit SHA -->
-- **Copilot CLI version**: <!-- Run `gh copilot --version` -->
+- **AI Tool**: <!-- GitHub Copilot CLI / Claude Code / Cursor / Codex/Jules / Windsurf / Other -->
+- **Tool Version**: <!-- e.g., `gh copilot --version` or Claude Desktop version -->
 - **Python version**: <!-- Run `python --version` -->
 - **OS**: <!-- Windows / macOS / Linux -->
 
