@@ -3,10 +3,10 @@
 # See docs/REPO_GUARDRAILS.md for enforcement details
 
 # Default owners for everything in the repo
-* @Bogdan.Crivat@microsoft.com @Santhosh.Ravindran@microsoft.com
+* @bocrivat_microsoft @saravi_microsoft
 
 # Critical security and governance files require extra scrutiny
-/.github/ @Bogdan.Crivat@microsoft.com @Santhosh.Ravindran@microsoft.com
-/docs/RAI_THREAT_MODEL.md @Bogdan.Crivat@microsoft.com @Santhosh.Ravindran@microsoft.com
-/docs/SECURITY_BASELINE.md @Bogdan.Crivat@microsoft.com @Santhosh.Ravindran@microsoft.com
-/SECURITY.md @Bogdan.Crivat@microsoft.com @Santhosh.Ravindran@microsoft.com
+/.github/ @bocrivat_microsoft @saravi_microsoft
+/docs/RAI_THREAT_MODEL.md @bocrivat_microsoft @saravi_microsoft
+/docs/SECURITY_BASELINE.md @bocrivat_microsoft @saravi_microsoft
+/SECURITY.md @bocrivat_microsoft @saravi_microsoft
