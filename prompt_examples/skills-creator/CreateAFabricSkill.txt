@@ -1,0 +1,4 @@
+I want to create a new Fabric skill for Eventhouse KQL consumption. 
+It should include the best practices for using the KQL language from here: https://learn.microsoft.com/en-us/kusto/query/best-practices?view=microsoft-fabric
+The skill will also follow the best practices for this repo.
+Register the new skill in the manifests: consumption plugin.json, as well as the github marketplace json
