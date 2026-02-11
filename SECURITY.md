@@ -8,7 +8,7 @@ Instead, please report security vulnerabilities responsibly:
 
 ### For Microsoft Employees
 
-- Email: **Bogdan.Crivat@microsoft.com** and **Santhosh.Ravindran@microsoft.com**
+- Email: **Bogdan.Crivat@microsoft.com**, **Santhosh.Ravindran@microsoft.com**, **Jeffrey.Wang@microsoft.com**, and **Cristian.Popa@microsoft.com**
 - Internal Teams channel: FabricSkills Security
 - Incident Response: Follow Microsoft MSRC procedures
 
@@ -103,7 +103,7 @@ All pull requests undergo:
 
 ### Access Controls
 
-- **Maintainers**: Bogdan Crivat, Santhosh Ravindran
+- **Maintainers**: Bogdan Crivat, Santhosh Ravindran, Jeffrey Wang, Cristian Popa
 - **Contributors**: Read-only, submit PRs
 - **CODEOWNERS**: Enforced approval requirements
 
@@ -170,8 +170,10 @@ All break-glass actions must be:
 
 ## Security Champions
 
-**Primary**: Bogdan Crivat (@Bogdan.Crivat@microsoft.com)
-**Secondary**: Santhosh Ravindran (@Santhosh.Ravindran@microsoft.com)
+- **Bogdan Crivat** (@Bogdan.Crivat@microsoft.com)
+- **Santhosh Ravindran** (@Santhosh.Ravindran@microsoft.com)
+- **Jeffrey Wang** (@Jeffrey.Wang@microsoft.com)
+- **Cristian Popa** (@Cristian.Popa@microsoft.com)
 
 ## Additional Resources
 

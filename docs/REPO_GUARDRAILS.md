@@ -8,9 +8,11 @@ This document provides step-by-step instructions for configuring GitHub reposito
 
 - Repository admin access
 - GitHub organization settings (if applicable)
-- Two maintainer accounts ready:
+- Four maintainer accounts ready:
   - Bogdan.Crivat@microsoft.com
   - Santhosh.Ravindran@microsoft.com
+  - Jeffrey.Wang@microsoft.com
+  - Cristian.Popa@microsoft.com
 
 ---
 
@@ -24,11 +26,13 @@ This document provides step-by-step instructions for configuring GitHub reposito
 2. **Add maintainers** with `Admin` role:
    - Add: `Bogdan.Crivat@microsoft.com` → Role: `Admin`
    - Add: `Santhosh.Ravindran@microsoft.com` → Role: `Admin`
+   - Add: `Jeffrey.Wang@microsoft.com` → Role: `Admin`
+   - Add: `Cristian.Popa@microsoft.com` → Role: `Admin`
 3. **Set base permissions** (if in organization):
    - Base permission: `Read` (public repo) or `None` (private repo)
 
 **Verification**:
-- ✅ Only 2 users have Admin access
+- ✅ Only 4 users have Admin access
 - ✅ All other contributors must use forks + PRs
 
 ---
@@ -41,6 +45,8 @@ This document provides step-by-step instructions for configuring GitHub reposito
 2. **Add members**:
    - Bogdan.Crivat@microsoft.com
    - Santhosh.Ravindran@microsoft.com
+   - Jeffrey.Wang@microsoft.com
+   - Cristian.Popa@microsoft.com
 3. **Add team to repository**:
    - Repository → Settings → Collaborators and teams
    - Add team: `fabricskills-maintainers` → Role: `Admin`
@@ -242,9 +248,9 @@ After completing all steps, verify:
 - [ ] Branch deletion disabled
 
 ### Access Control
-- [ ] Only 2 users have Admin role
+- [ ] Only 4 users have Admin role
 - [ ] Base permissions set to Read (or None)
-- [ ] CODEOWNERS file in place (`. github/CODEOWNERS`)
+- [ ] CODEOWNERS file in place (`.github/CODEOWNERS`)
 
 ### Security Features
 - [ ] CodeQL enabled and running
