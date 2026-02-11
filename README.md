@@ -2,6 +2,11 @@
 
 AI coding assistant skills for Microsoft Fabric developers and consumers. Optimized for GitHub Copilot CLI, with cross-compatibility for Claude Code, VS Code Copilot, Cursor, and other AI coding tools.
 
+
+## How you can use Fabric Skills (CLI/Claude Code/VSCode prompts)
+ - **[Analytics PDF report](prompt_examples/skills-user/NYC_AnalyzeExistingDataCreatePDF.txt** — Analyzes Fabric data and produces a PDF report
+- **[Create Fabric Project](prompt_examples/skills-user/NYC_CreateFullFabricWorkspace.txt** — Downloads a public dataset, prepares it in Spark and creates T-SQL views for consumption
+
 ## Installation
 
 ### GitHub Copilot CLI (Recommended)
@@ -50,6 +55,9 @@ cd $(npm root -g)/@gim-home/fabric-skills
 2. Run the installer for your platform:
    - Windows: `.\install.ps1`
    - macOS/Linux: `./install.sh`
+
+
+
 
 ## Skills Overview
 
