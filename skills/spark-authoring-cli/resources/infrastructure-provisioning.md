@@ -46,8 +46,8 @@ create_fabric_workspace() {
     fabric_endpoint="https://api.fabric.microsoft.com"
     resource_scope="https://api.fabric.microsoft.com"
     [[ $(az account show --query "user.name" -o tsv) =~ @microsoft\.com$ ]] && {
-        fabric_endpoint="https://msitapi.fabric.microsoft.com"
-        resource_scope="https://msitapi.fabric.microsoft.com"
+        fabric_endpoint="https://api.msit.fabric.microsoft.com"
+        resource_scope="https://api.msit.fabric.microsoft.com"
     }
     
     # Create workspace
@@ -151,7 +151,7 @@ create_fabric_lakehouse() {
     # Apply environment detection (COMMON-CORE.md §2.4)
     fabric_endpoint="https://api.fabric.microsoft.com"; resource_scope="https://api.fabric.microsoft.com"
     [[ $(az account show --query "user.name" -o tsv) =~ @microsoft\.com$ ]] && {
-        fabric_endpoint="https://msitapi.fabric.microsoft.com"; resource_scope="https://msitapi.fabric.microsoft.com"
+        fabric_endpoint="https://api.msit.fabric.microsoft.com"; resource_scope="https://api.msit.fabric.microsoft.com"
     }
     
     lakehouse_id=$(az rest --method post \
@@ -241,7 +241,7 @@ validate_infrastructure() {
     # Apply environment detection (COMMON-CORE.md §2.4) 
     fabric_endpoint="https://api.fabric.microsoft.com"; resource_scope="https://api.fabric.microsoft.com"
     [[ $(az account show --query "user.name" -o tsv) =~ @microsoft\.com$ ]] && {
-        fabric_endpoint="https://msitapi.fabric.microsoft.com"; resource_scope="https://msitapi.fabric.microsoft.com"
+        fabric_endpoint="https://api.msit.fabric.microsoft.com"; resource_scope="https://api.msit.fabric.microsoft.com"
     }
 
     # Check workspace accessibility
@@ -401,7 +401,7 @@ az deployment group list --resource-group <rg> --query "[].{name:name, state:pro
 # Apply environment detection (COMMON-CORE.md §2.4)
 fabric_endpoint="https://api.fabric.microsoft.com"; resource_scope="https://api.fabric.microsoft.com"
 [[ $(az account show --query "user.name" -o tsv) =~ @microsoft\.com$ ]] && {
-    fabric_endpoint="https://msitapi.fabric.microsoft.com"; resource_scope="https://msitapi.fabric.microsoft.com"
+    fabric_endpoint="https://api.msit.fabric.microsoft.com"; resource_scope="https://api.msit.fabric.microsoft.com"
 }
 
 az rest --method get --resource "$resource_scope" --url "$fabric_endpoint/v1/workspaces/<workspace-id>" --query "{name:displayName, state:state}"
