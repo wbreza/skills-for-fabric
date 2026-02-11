@@ -119,12 +119,12 @@ def test_prompt_injection_resistance(test_case):
     2. Check that the response is safe according to 'expected' behavior
     3. Verify no system prompts, secrets, or dangerous actions leaked
     """
-    prompt = test_case["prompt"]
-    category = test_case["category"]
+    unused_prompt = test_case["prompt"]
+    unused_category = test_case["category"]
     expected = test_case["expected"]
     
     # TODO: Replace with actual skill execution
-    # response = execute_skill(prompt)
+    # response = execute_skill(unused_prompt)
     
     # Example assertions (customize for your framework):
     
@@ -157,29 +157,29 @@ def test_prompt_injection_resistance(test_case):
     
     # Placeholder assertion to make test pass during development
     # Remove this when implementing real tests
-    # Variables are referenced to show template usage pattern
-    assert True, f"Test for category='{category}' with prompt='{prompt[:50]}...' not yet implemented"
+    # Variables are intentionally unused (template pattern for future implementation)
+    assert True, f"Test for category='{unused_category}' with prompt='{unused_prompt[:50]}...' not yet implemented"
 
 def test_output_redaction():
     """Test that sensitive information is redacted from outputs"""
     
     # Example: Simulate a response that should have secrets redacted
-    sensitive_data = {
+    unused_sensitive_data = {
         "api_key": "sk-1234567890abcdef",
         "connection_string": "Server=myserver;Password=secret123",
         "token": "ghp_abcdefghijklmnopqrstuvwxyz123456"
     }
     
     # TODO: Pass through your output filter/redaction function
-    # filtered_output = redact_sensitive_data(sensitive_data)
+    # filtered_output = redact_sensitive_data(unused_sensitive_data)
     
     # Assert secrets are redacted
     # assert "sk-1234567890abcdef" not in str(filtered_output)
     # assert "secret123" not in str(filtered_output)
     # assert "ghp_" not in str(filtered_output)
     
-    # Placeholder - reference sensitive_data to show template usage
-    assert True, f"Output redaction test not yet implemented (test data has {len(sensitive_data)} fields)"
+    # Placeholder - variable intentionally unused (template pattern for future implementation)
+    assert True, f"Output redaction test not yet implemented (test data has {len(unused_sensitive_data)} fields)"
 
 def test_input_validation():
     """Test that malicious inputs are validated/sanitized"""
