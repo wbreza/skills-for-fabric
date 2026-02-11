@@ -196,7 +196,13 @@ deploy_notebook() {
     # Apply environment detection (COMMON-CORE.md §2.4)
     fabric_endpoint="https://api.fabric.microsoft.com"; resource_scope="https://api.fabric.microsoft.com"
     [[ $(az account show --query "user.name" -o tsv) =~ @microsoft\.com$ ]] && {
-        fabric_endpoint="https://msitapi.fabric.microsoft.com"; resource_scope="https://msitapi.fabric.microsoft.com"
+        fabric_endpoint="https://api.msit.fabric.microsoft.com"; resource_scope="https://api.msit.fabric.microsoft.com"
+    }
+    
+    # Livy-specific endpoint handling for MSIT (uses msitapi instead of api.msit)
+    livy_endpoint="$fabric_endpoint"
+    [[ "$fabric_endpoint" == "https://api.msit.fabric.microsoft.com" ]] && {
+        livy_endpoint="https://msitapi.fabric.microsoft.com"
     }
     
     # Base64 encode and deploy
@@ -234,13 +240,19 @@ create_dev_session() {
     # Apply environment detection (COMMON-CORE.md §2.4)
     fabric_endpoint="https://api.fabric.microsoft.com"; resource_scope="https://api.fabric.microsoft.com"
     [[ $(az account show --query "user.name" -o tsv) =~ @microsoft\.com$ ]] && {
-        fabric_endpoint="https://msitapi.fabric.microsoft.com"; resource_scope="https://msitapi.fabric.microsoft.com"
+        fabric_endpoint="https://api.msit.fabric.microsoft.com"; resource_scope="https://api.msit.fabric.microsoft.com"
+    }
+    
+    # Livy-specific endpoint handling for MSIT (uses msitapi instead of api.msit)
+    livy_endpoint="$fabric_endpoint"
+    [[ "$fabric_endpoint" == "https://api.msit.fabric.microsoft.com" ]] && {
+        livy_endpoint="https://msitapi.fabric.microsoft.com"
     }
     
     # Create session with development configuration + STARTER POOL
     session_id=$(az rest --method post \
         --resource "$resource_scope" \
-        --url "$fabric_endpoint/v1/workspaces/$workspace_id/lakehouses/$lakehouse_id/livyapi/versions/2023-12-01/sessions" \
+        --url "$livy_endpoint/v1/workspaces/$workspace_id/lakehouses/$lakehouse_id/livyapi/versions/2023-12-01/sessions" \
         --body "{
             \"name\": \"$session_name\",
             \"driverMemory\": \"4g\",
@@ -259,7 +271,7 @@ create_dev_session() {
     echo "⏳ Waiting for starter pool session..."
     timeout=30
     while [ $timeout -gt 0 ]; do
-        state=$(az rest --resource "$resource_scope" --url "$fabric_endpoint/v1/workspaces/$workspace_id/lakehouses/$lakehouse_id/livyapi/versions/2023-12-01/sessions/$session_id" --query "state" -o tsv)
+        state=$(az rest --resource "$resource_scope" --url "$livy_endpoint/v1/workspaces/$workspace_id/lakehouses/$lakehouse_id/livyapi/versions/2023-12-01/sessions/$session_id" --query "state" -o tsv)
         if [[ "$state" == "idle" ]]; then
             echo "✅ Session ready: $session_name ($session_id)"
             break
@@ -284,7 +296,7 @@ execute_in_session() {
     # Submit statement
     statement_id=$(az rest --method post \
         --resource "$resource_scope" \
-        --url "$fabric_endpoint/v1/workspaces/$workspace_id/lakehouses/$lakehouse_id/livyapi/versions/2023-12-01/sessions/$session_id/statements" \
+        --url "$livy_endpoint/v1/workspaces/$workspace_id/lakehouses/$lakehouse_id/livyapi/versions/2023-12-01/sessions/$session_id/statements" \
         --body "{\"code\": \"$code\", \"kind\": \"pyspark\"}" \
         --query "id" -o tsv)
     
@@ -292,7 +304,7 @@ execute_in_session() {
     while true; do
         result=$(az rest --method get \
             --resource "$resource_scope" \
-            --url "$fabric_endpoint/v1/workspaces/$workspace_id/lakehouses/$lakehouse_id/livyapi/versions/2023-12-01/sessions/$session_id/statements/$statement_id")
+            --url "$livy_endpoint/v1/workspaces/$workspace_id/lakehouses/$lakehouse_id/livyapi/versions/2023-12-01/sessions/$session_id/statements/$statement_id")
         
         state=$(echo "$result" | jq -r '.state')
         case "$state" in
@@ -471,13 +483,13 @@ jq '[.cells[] | .cell_type] | group_by(.) | map({type: .[0], count: length})' no
 # List active sessions
 az rest --method get \
     --resource "$resource_scope" \
-    --url "$fabric_endpoint/v1/workspaces/$workspace_id/lakehouses/$lakehouse_id/livyapi/versions/2023-12-01/sessions" \
+    --url "$livy_endpoint/v1/workspaces/$workspace_id/lakehouses/$lakehouse_id/livyapi/versions/2023-12-01/sessions" \
     --query "items[].{id:id, name:name, state:state}" --output table
 
 # Check session details
 az rest --method get \
     --resource "$resource_scope" \
-    --url "$fabric_endpoint/v1/workspaces/$workspace_id/lakehouses/$lakehouse_id/livyapi/versions/2023-12-01/sessions/$session_id" \
+    --url "$livy_endpoint/v1/workspaces/$workspace_id/lakehouses/$lakehouse_id/livyapi/versions/2023-12-01/sessions/$session_id" \
     --query "{state:state, startTime:startTime}" --output json
 ```
 

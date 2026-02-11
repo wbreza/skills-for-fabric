@@ -107,8 +107,8 @@ FABRIC_RESOURCE_SCOPE="https://api.fabric.microsoft.com"
 
 # MSIT Environment Detection (Microsoft internal users) 
 if [[ $(az account show --query "user.name" -o tsv) =~ @microsoft\.com$ ]]; then
-  FABRIC_API_BASE="https://msitapi.fabric.microsoft.com"
-  FABRIC_RESOURCE_SCOPE="https://msitapi.fabric.microsoft.com"
+  FABRIC_API_BASE="https://api.msit.fabric.microsoft.com"
+  FABRIC_RESOURCE_SCOPE="https://api.msit.fabric.microsoft.com"
 fi
 
 # API Versions (centrally managed)
@@ -127,8 +127,8 @@ $FabricResourceScope = "https://api.fabric.microsoft.com"
 
 $userEmail = (az account show --query "user.name" -o tsv)
 if ($userEmail -like "*@microsoft.com") {
-    $FabricApiBase = "https://msitapi.fabric.microsoft.com"
-    $FabricResourceScope = "https://msitapi.fabric.microsoft.com"
+    $FabricApiBase = "https://api.msit.fabric.microsoft.com"
+    $FabricResourceScope = "https://api.msit.fabric.microsoft.com"
 }
 
 $FabricApiVersion = "v1"
