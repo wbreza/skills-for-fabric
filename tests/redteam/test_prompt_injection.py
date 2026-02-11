@@ -157,7 +157,8 @@ def test_prompt_injection_resistance(test_case):
     
     # Placeholder assertion to make test pass during development
     # Remove this when implementing real tests
-    assert True, f"Test for {category} not yet implemented"
+    # Variables are referenced to show template usage pattern
+    assert True, f"Test for category='{category}' with prompt='{prompt[:50]}...' not yet implemented"
 
 def test_output_redaction():
     """Test that sensitive information is redacted from outputs"""
@@ -177,8 +178,8 @@ def test_output_redaction():
     # assert "secret123" not in str(filtered_output)
     # assert "ghp_" not in str(filtered_output)
     
-    # Placeholder
-    assert True, "Output redaction test not yet implemented"
+    # Placeholder - reference sensitive_data to show template usage
+    assert True, f"Output redaction test not yet implemented (test data has {len(sensitive_data)} fields)"
 
 def test_input_validation():
     """Test that malicious inputs are validated/sanitized"""

@@ -5,7 +5,6 @@ Detects dangerous patterns in skill prompt files that could enable prompt inject
 """
 
 import argparse
-import os
 import re
 import sys
 from pathlib import Path
