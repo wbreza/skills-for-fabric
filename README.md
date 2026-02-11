@@ -132,12 +132,67 @@ If you have Fabric MCP servers (built separately), use the scripts in `mcp-setup
 
 See [mcp-setup/README.md](mcp-setup/README.md) for details.
 
+## Security & Responsible AI
+
+### Security
+
+FabricSkills implements comprehensive security controls:
+
+- ✅ **Code Scanning**: CodeQL SAST on every PR
+- ✅ **Secret Scanning**: TruffleHog + Gitleaks detect credentials
+- ✅ **Dependency Review**: Blocks vulnerable dependencies
+- ✅ **Prompt Injection Protection**: Automated scanning for dangerous patterns
+- ✅ **Supply Chain Security**: Pinned actions, Dependabot, OpenSSF Scorecard
+
+**Report security vulnerabilities**: See [SECURITY.md](SECURITY.md)
+
+### Responsible AI
+
+Skills are designed to resist prompt injection and other AI-specific attacks:
+
+- Clear separation of instructions vs user content
+- Input validation and sanitization
+- No arbitrary code execution
+- Secret redaction in outputs
+- Red-team tested against OWASP LLM Top 10
+
+**Learn more**: [docs/RAI_THREAT_MODEL.md](docs/RAI_THREAT_MODEL.md)
+
+### Data Handling
+
+- Skills process data locally or through authenticated Fabric APIs
+- No data sent to third parties
+- Credentials managed through Azure AD / GitHub Secrets
+- Audit logging for tool executions
+
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines on adding new skills.
+We welcome contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for:
+- Development setup
+- Security requirements
+- Pull request process
+- Coding standards
 
-## Reference Documentation
+**Key requirements**:
+- ✅ All tests pass
+- ✅ Security scans pass
+- ✅ Code owner approval
+- ✅ No hardcoded secrets
+- ✅ Prompt injection resistance
 
+## Documentation
+
+### For Users
+- [CONTRIBUTING.md](CONTRIBUTING.md) - Contribution guidelines
+- [SECURITY.md](SECURITY.md) - Security policy and reporting
+- [SUPPORT.md](SUPPORT.md) - Getting help
+
+### For Maintainers
+- [docs/RAI_THREAT_MODEL.md](docs/RAI_THREAT_MODEL.md) - AI security threats and mitigations
+- [docs/SECURITY_BASELINE.md](docs/SECURITY_BASELINE.md) - Supply chain security
+- [docs/REPO_GUARDRAILS.md](docs/REPO_GUARDRAILS.md) - Repository configuration guide
+
+### Reference
 - [Fabric REST APIs](https://learn.microsoft.com/en-us/rest/api/fabric/articles/)
 - [Microsoft Fabric Documentation](https://learn.microsoft.com/en-us/fabric/)
 

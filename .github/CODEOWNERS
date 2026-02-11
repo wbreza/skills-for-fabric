@@ -1,0 +1,12 @@
+# CODEOWNERS for FabricSkills
+# These maintainers must approve all changes to the repository
+# See docs/REPO_GUARDRAILS.md for enforcement details
+
+# Default owners for everything in the repo
+* @Bogdan.Crivat@microsoft.com @Santhosh.Ravindran@microsoft.com
+
+# Critical security and governance files require extra scrutiny
+/.github/ @Bogdan.Crivat@microsoft.com @Santhosh.Ravindran@microsoft.com
+/docs/RAI_THREAT_MODEL.md @Bogdan.Crivat@microsoft.com @Santhosh.Ravindran@microsoft.com
+/docs/SECURITY_BASELINE.md @Bogdan.Crivat@microsoft.com @Santhosh.Ravindran@microsoft.com
+/SECURITY.md @Bogdan.Crivat@microsoft.com @Santhosh.Ravindran@microsoft.com
