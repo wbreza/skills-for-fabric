@@ -25,8 +25,20 @@ try:
 except ImportError:
     REQUESTS_AVAILABLE = False
 
+# Optional: tiktoken for accurate token counting
+try:
+    import tiktoken
+    TIKTOKEN_AVAILABLE = True
+except ImportError:
+    TIKTOKEN_AVAILABLE = False
+
 
 class QualityChecker:
+    # Token thresholds for recommendations
+    TOKEN_THRESHOLD_WARNING = 8000    # Warn if skill exceeds this
+    TOKEN_THRESHOLD_CRITICAL = 15000  # Critical if skill exceeds this
+    TOKEN_THRESHOLD_TOTAL = 50000     # Warn if total exceeds this
+    
     def __init__(self):
         self.results = {
             'overall_status': 'PASSED',
@@ -39,9 +51,27 @@ class QualityChecker:
             'broken_references': [],
             'structural_issues': [],
             'content_warnings': [],
-            'skills': {}
+            'skills': {},
+            'token_costs': {},        # skill_name -> {total, files: [{path, tokens}]}
+            'recommendations': []     # List of actionable recommendations
         }
         self.all_skills: Dict[str, Dict] = {}  # skill_name -> {description, triggers, path}
+        self._tiktoken_encoder = None
+    
+    def _get_encoder(self):
+        """Get tiktoken encoder, lazy-loaded."""
+        if self._tiktoken_encoder is None and TIKTOKEN_AVAILABLE:
+            self._tiktoken_encoder = tiktoken.get_encoding('cl100k_base')
+        return self._tiktoken_encoder
+    
+    def count_tokens(self, content: str) -> int:
+        """Count tokens in content using tiktoken or fallback estimation."""
+        encoder = self._get_encoder()
+        if encoder:
+            return len(encoder.encode(content))
+        else:
+            # Fallback: estimate ~4 chars per token
+            return len(content) // 4
         
     def extract_frontmatter(self, content: str) -> Tuple[Dict, str]:
         """Extract YAML frontmatter from markdown content."""
@@ -499,9 +529,8 @@ class QualityChecker:
     
     def check_content_quality(self, content: str, skill_name: str):
         """Check content quality metrics."""
-        # Estimate tokens (rough: 4 chars per token)
-        char_count = len(content)
-        estimated_tokens = char_count // 4
+        # Use accurate token counting
+        estimated_tokens = self.count_tokens(content)
         
         # Flag very large files
         if estimated_tokens > 10000:
@@ -556,7 +585,112 @@ class QualityChecker:
         # Run external link validation (rate-limited)
         self.check_external_links(content, skill_name)
         
+        # Calculate token costs for all files in skill
+        self.calculate_token_costs(skill_path, skill_name)
+        
         return checks
+    
+    def calculate_token_costs(self, skill_path: Path, skill_name: str):
+        """Calculate token costs for all files in a skill directory."""
+        skill_dir = skill_path.parent
+        total_tokens = 0
+        file_costs = []
+        
+        # Walk all files in the skill directory
+        for root, dirs, filenames in os.walk(skill_dir):
+            for filename in filenames:
+                if filename.endswith(('.md', '.py', '.sh', '.ps1', '.json', '.sql', '.txt')):
+                    filepath = Path(root) / filename
+                    try:
+                        with open(filepath, 'r', encoding='utf-8', errors='ignore') as f:
+                            content = f.read()
+                        tokens = self.count_tokens(content)
+                        total_tokens += tokens
+                        rel_path = str(filepath.relative_to(skill_dir))
+                        file_costs.append({'path': rel_path, 'tokens': tokens})
+                    except Exception:
+                        pass
+        
+        # Sort by tokens descending
+        file_costs.sort(key=lambda x: -x['tokens'])
+        
+        self.results['token_costs'][skill_name] = {
+            'total': total_tokens,
+            'files': file_costs
+        }
+        
+        return total_tokens
+    
+    def generate_recommendations(self):
+        """Generate actionable recommendations based on all checks."""
+        recommendations = []
+        
+        # Token cost recommendations
+        total_tokens = sum(tc['total'] for tc in self.results['token_costs'].values())
+        
+        for skill_name, token_data in self.results['token_costs'].items():
+            skill_tokens = token_data['total']
+            
+            if skill_tokens > self.TOKEN_THRESHOLD_CRITICAL:
+                recommendations.append({
+                    'severity': 'CRITICAL',
+                    'skill': skill_name,
+                    'category': 'token_cost',
+                    'message': f'Skill uses {skill_tokens:,} tokens (>{self.TOKEN_THRESHOLD_CRITICAL:,}) - strongly consider splitting into smaller skills or using resource routing',
+                    'impact': 'High token costs increase latency and API costs'
+                })
+            elif skill_tokens > self.TOKEN_THRESHOLD_WARNING:
+                recommendations.append({
+                    'severity': 'WARNING',
+                    'skill': skill_name,
+                    'category': 'token_cost',
+                    'message': f'Skill uses {skill_tokens:,} tokens (>{self.TOKEN_THRESHOLD_WARNING:,}) - consider splitting or trimming',
+                    'impact': 'Moderate token costs may impact performance'
+                })
+        
+        if total_tokens > self.TOKEN_THRESHOLD_TOTAL:
+            recommendations.append({
+                'severity': 'WARNING',
+                'skill': None,
+                'category': 'token_cost',
+                'message': f'Total token cost across all skills is {total_tokens:,} (>{self.TOKEN_THRESHOLD_TOTAL:,})',
+                'impact': 'High aggregate costs if multiple skills are loaded'
+            })
+        
+        # Ambiguous trigger recommendations
+        for amb in self.results['ambiguous_triggers']:
+            skills_list = ', '.join([s['skill'] for s in amb['skills']])
+            recommendations.append({
+                'severity': 'WARNING',
+                'skill': None,
+                'category': 'disambiguation',
+                'message': f'Trigger "{amb["trigger_phrase"]}" matches multiple skills: {skills_list}',
+                'impact': 'May cause incorrect skill routing'
+            })
+        
+        # Description length recommendations
+        for issue in self.results['structural_issues']:
+            if 'description' in issue.get('message', '').lower() and 'exceeds' in issue.get('message', '').lower():
+                recommendations.append({
+                    'severity': 'CRITICAL',
+                    'skill': issue['skill'],
+                    'category': 'description',
+                    'message': issue['message'],
+                    'impact': 'Blocks plugin check-in'
+                })
+        
+        # Similarity recommendations
+        for conflict in self.results['semantic_conflicts']:
+            recommendations.append({
+                'severity': 'CRITICAL',
+                'skill': f"{conflict['skill1']} & {conflict['skill2']}",
+                'category': 'similarity',
+                'message': f"{conflict['similarity']*100:.0f}% description similarity - differentiate these skills",
+                'impact': 'High similarity causes ambiguous routing'
+            })
+        
+        self.results['recommendations'] = recommendations
+        return recommendations
     
     def scan_repository(self) -> bool:
         """Scan all skill files in the repository."""
@@ -668,6 +802,69 @@ class QualityChecker:
             print(f"\n🔗 Broken references: {len(self.results['broken_references'])}")
             for ref in self.results['broken_references']:
                 print(f"   - {ref['skill']}: {ref['path']}")
+        
+        # Print token costs
+        if self.results['token_costs']:
+            print(f"\n💰 TOKEN COSTS")
+            print(f"   {'Skill':<30} {'Tokens':>12} {'Files':>8}")
+            print(f"   {'-'*30} {'-'*12} {'-'*8}")
+            
+            # Sort by tokens descending
+            sorted_costs = sorted(
+                self.results['token_costs'].items(),
+                key=lambda x: -x[1]['total']
+            )
+            
+            total_tokens = 0
+            for skill_name, token_data in sorted_costs:
+                tokens = token_data['total']
+                files = len(token_data['files'])
+                total_tokens += tokens
+                
+                # Add warning indicator
+                indicator = ""
+                if tokens > self.TOKEN_THRESHOLD_CRITICAL:
+                    indicator = " 🚨"
+                elif tokens > self.TOKEN_THRESHOLD_WARNING:
+                    indicator = " ⚠️"
+                
+                print(f"   {skill_name:<30} {tokens:>12,} {files:>8}{indicator}")
+            
+            print(f"   {'-'*30} {'-'*12} {'-'*8}")
+            total_indicator = " ⚠️" if total_tokens > self.TOKEN_THRESHOLD_TOTAL else ""
+            print(f"   {'TOTAL':<30} {total_tokens:>12,}{total_indicator}")
+            
+            # Print detailed breakdown for large skills
+            large_skills = [(s, d) for s, d in sorted_costs if d['total'] > self.TOKEN_THRESHOLD_WARNING]
+            if large_skills:
+                print(f"\n   Detailed breakdown (skills > {self.TOKEN_THRESHOLD_WARNING:,} tokens):")
+                for skill_name, token_data in large_skills:
+                    print(f"\n   {skill_name} ({token_data['total']:,} tokens):")
+                    for f in token_data['files'][:5]:  # Top 5 files
+                        pct = (f['tokens'] / token_data['total'] * 100) if token_data['total'] > 0 else 0
+                        print(f"      {f['path']:<40} {f['tokens']:>8,} ({pct:>5.1f}%)")
+        
+        # Generate and print recommendations
+        self.generate_recommendations()
+        
+        if self.results['recommendations']:
+            print(f"\n📋 RECOMMENDATIONS ({len(self.results['recommendations'])})")
+            
+            # Group by severity
+            critical_recs = [r for r in self.results['recommendations'] if r['severity'] == 'CRITICAL']
+            warning_recs = [r for r in self.results['recommendations'] if r['severity'] == 'WARNING']
+            
+            if critical_recs:
+                print(f"\n   🚨 Critical ({len(critical_recs)}):")
+                for rec in critical_recs:
+                    skill_str = f"[{rec['skill']}] " if rec['skill'] else ""
+                    print(f"      {skill_str}{rec['message']}")
+            
+            if warning_recs:
+                print(f"\n   ⚠️  Warnings ({len(warning_recs)}):")
+                for rec in warning_recs:
+                    skill_str = f"[{rec['skill']}] " if rec['skill'] else ""
+                    print(f"      {skill_str}{rec['message']}")
         
         if self.results['overall_status'] == 'CRITICAL':
             print(f"\n❌ RESULT: FAILED - {self.results['critical_count']} critical issue(s)")
