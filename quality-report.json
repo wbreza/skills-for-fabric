@@ -2,7 +2,7 @@
   "overall_status": "WARNING",
   "files_scanned": 5,
   "critical_count": 0,
-  "warning_count": 10,
+  "warning_count": 9,
   "semantic_conflicts": [],
   "duplicate_triggers": [],
   "ambiguous_triggers": [
@@ -83,10 +83,6 @@
       "message": "Description approaching limit (904/1023 chars) - consider shortening"
     },
     {
-      "skill": "sqldw-authoring-cli",
-      "message": "Link may be broken (HTTP 401): https://onelake.dfs.fabric.microsoft.com/<workspaceId..."
-    },
-    {
       "skill": "sqldw-consumption-cli",
       "message": "Description approaching limit (997/1023 chars) - consider shortening"
     }
@@ -154,7 +150,7 @@
       ]
     },
     "spark-authoring-cli": {
-      "total": 13049,
+      "total": 13040,
       "files": [
         {
           "path": "SKILL.md",
@@ -162,7 +158,7 @@
         },
         {
           "path": "resources\\medallion-architecture-example.md",
-          "tokens": 2737
+          "tokens": 2630
         },
         {
           "path": "resources\\infrastructure-orchestration.md",
@@ -170,7 +166,7 @@
         },
         {
           "path": "resources\\data-engineering-patterns.md",
-          "tokens": 2138
+          "tokens": 2236
         },
         {
           "path": "resources\\development-workflow.md",
@@ -223,7 +219,7 @@
       "severity": "WARNING",
       "skill": "spark-authoring-cli",
       "category": "token_cost",
-      "message": "Skill uses 13,049 tokens (>8,000) - consider splitting or trimming",
+      "message": "Skill uses 13,040 tokens (>8,000) - consider splitting or trimming",
       "impact": "Moderate token costs may impact performance"
     },
     {

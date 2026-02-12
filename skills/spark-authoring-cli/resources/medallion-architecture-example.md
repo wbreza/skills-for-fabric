@@ -39,7 +39,7 @@ When user requests "create medallion architecture workspace", guide LLM to gener
    - `nyctaxi_bronze` — for raw data ingestion
    - `nyctaxi_silver` — for cleaned data
    - `nyctaxi_gold` — for aggregated analytics
-3. **Assign RBAC**: Add data engineering team as Members, analysts as Contributors to gold only
+3. **Assign RBAC**: See infrastructure-orchestration.md §1 for role patterns (Members for dev team, Contributors for analysts)
 4. **Create notebooks** for each layer (bronze ingestion, silver transformation, gold aggregation)
 5. **Create pipeline** to orchestrate bronze → silver → gold flow
 
@@ -101,7 +101,7 @@ When user requests "transform bronze to silver", guide LLM to generate with thes
 **Write to Silver:**
 - Partition by business-relevant date column for query efficiency
 - Use partition-aware overwrite to update only changed partitions
-- Run Delta optimization after write (OPTIMIZE command)
+- Run OPTIMIZE after write (see data-engineering-patterns.md for MERGE and optimization strategies)
 - Log before/after metrics for monitoring
 
 ---
@@ -136,40 +136,34 @@ When user requests "create gold analytics tables", guide LLM to generate:
 - Support predictive modeling for surge pricing
 
 ### Optimization for Analytics
-Tell LLM to optimize gold tables with these techniques:
-- **ZORDER**: Apply on frequently filtered columns for data skipping
-- **Compaction**: Target large file sizes (512MB-1GB) for scan efficiency  
-- **Caching**: Mark hot tables for automatic caching in analytics tools
-- **Partitioning**: Use time-based partitions (month/year) for historical tables
+Guide LLM to optimize gold tables:
+- Apply ZORDER on filter columns (see data-engineering-patterns.md §3 for details)
+- Target large file sizes for scan efficiency
+- Mark hot tables for caching
+- Use time-based partitions for historical data
 
 ---
 
 ## Environment Optimization Guidance
 
+**For detailed Spark configurations and optimization strategies, see [data-engineering-patterns.md](data-engineering-patterns.md) §3.**
+
 ### Bronze Lakehouse (Write-Heavy)
-Optimize for high-volume ingestion:
-- **Partitioning**: By ingestion date for efficient incremental reads
-- **Compaction**: Run OPTIMIZE less frequently (weekly) to avoid blocking writes
-- **Retention**: Use VACUUM to clean up old versions after 7-30 days
-- **Concurrency**: Append-only writes minimize conflicts
-- **File size**: Target 128MB files; don't over-compact
+- Apply write-heavy Spark configs (disable V-Order, enable autoCompact, 1GB file targets)
+- Partition by ingestion_date for incremental processing
+- See data-engineering-patterns.md for OPTIMIZE/VACUUM schedules
 
 ### Silver Lakehouse (Balanced)
-Optimize for transformation workloads:
-- **Partitioning**: By business date (pickup_date) for date-range queries
-- **Compaction**: OPTIMIZE after each transformation run to consolidate small files
-- **Z-Ordering**: On frequently filtered columns (pickup_date, location_id)
-- **Caching**: Cache dimension tables (taxi zones, rate codes) for join efficiency
-- **Checkpointing**: Use Delta checkpoints every 10 versions for faster reads
+- Apply balanced Spark configs (enable V-Order, adaptive query execution)
+- Partition by business date (pickup_date) for query efficiency
+- ZORDER on frequently filtered columns
+- See data-engineering-patterns.md for compaction strategies
 
 ### Gold Lakehouse (Read-Heavy)
-Optimize for analytical queries:
-- **Pre-aggregation**: Compute summaries ahead of time to avoid runtime aggregation
-- **Denormalization**: Flatten star schema for single-table queries
-- **Partitioning**: By month/year for historical analysis
-- **Z-Ordering**: On all filter columns (date, category, location)
-- **Compaction**: Aggressive file compaction (512MB-1GB files)
-- **Caching**: Enable Delta caching, use Power BI aggregations
+- Apply read-heavy Spark configs (V-Order, vectorized readers, adaptive execution)
+- Pre-aggregate metrics to avoid runtime computation
+- ZORDER on all filter columns (date, category, location)
+- See data-engineering-patterns.md for file sizing and caching
 
 ---
 

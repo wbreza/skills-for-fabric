@@ -35,32 +35,26 @@ Essential patterns and principles for PySpark data engineering in Microsoft Fabr
 ## 1. Data Ingestion Principles
 
 ### Schema Management
-When generating ingestion code, the LLM should:
-- Define `StructType` schemas with nullable constraints matching source system
-- Include data type validation (e.g., `IntegerType` for numeric IDs, `DateType` for dates)
-- Add comments in schema definitions explaining business meaning of columns
+Guide LLM to define explicit schemas with nullable constraints, data type validation, and business context comments.
 
 ### Source Format Handling
-Guide LLM to choose appropriate readers:
-- **CSV/TSV**: Use `.option("header", "true")` and explicit schema to avoid type mismatches
-- **Parquet/ORC**: Efficient columnar formats, schema embedded
-- **JSON**: Use `.option("multiLine", "true")` for nested objects; flatten with `.select(col("nested.field"))`
-- **ADLS Gen2**: Use `abfss://container@storage.dfs.core.windows.net/path` format
-- **OneLake**: Use `abfss://workspace@onelake.dfs.fabric.microsoft.com/lakehouse.Lakehouse/Files/path`
+- **CSV/TSV**: Explicit schema, header option
+- **Parquet/ORC**: Columnar formats with embedded schema
+- **JSON**: multiLine option for nested objects
+- **ADLS Gen2**: `abfss://container@storage.dfs.core.windows.net/path`
+- **OneLake**: `abfss://workspace@onelake.dfs.fabric.microsoft.com/lakehouse.Lakehouse/Files/path`
 
 ### Validation Patterns
-Prompt LLM to generate validation logic:
-- **Completeness**: Filter out rows with null required fields using `.filter(col("key").isNotNull())`
-- **Referential integrity**: Join with dimension tables, flag orphaned records
-- **Business rules**: Apply domain-specific checks (e.g., `amount > 0`, `end_date > start_date`)
-- **Duplicate detection**: Use `.dropDuplicates(["key_column"])` or `.groupBy().count()` to identify issues
+- **Completeness**: Filter nulls in required fields
+- **Referential integrity**: Join with dimensions, flag orphans
+- **Business rules**: Domain-specific checks (amount > 0, date ranges)
+- **Duplicates**: dropDuplicates or groupBy to identify
 
 ### Error Handling Strategy
-Guide LLM to implement:
-- **Try-except blocks** around read/write operations with specific exception types
-- **Logging** with context (e.g., `logger.info(f"Read {df.count()} records from {source}")`)
-- **Dead letter queues** — write invalid records to separate error table for investigation
-- **Retry logic** for transient failures (network, throttling)
+- Try-except blocks with specific exceptions
+- Contextual logging
+- Dead letter queues for invalid records
+- Retry logic for transient failures
 
 ---
 
@@ -68,36 +62,16 @@ Guide LLM to implement:
 
 ### When to Use Different Operations
 
-**Aggregations** (`.groupBy().agg()`):
-- Use for summarization, metrics calculation
-- Combine multiple aggregations in single pass: `.agg(sum("amount"), avg("quantity"), countDistinct("customer_id"))`
-- Add `.alias()` to rename aggregated columns clearly
+**Aggregations**: For summarization and metrics; combine multiple in single pass with `.agg()`
 
-**Window Functions** (`.over(Window.partitionBy())`):
-- Use for ranking within groups: `row_number()`, `rank()`, `dense_rank()`
-- Use for running calculations: cumulative sums, moving averages with `.rowsBetween()`
-- Use for lead/lag comparisons: `lag("amount", 1).over(window)`
-- More efficient than self-joins for these operations
+**Window Functions**: For ranking (row_number, rank), running calculations (cumulative sums), and lead/lag comparisons; more efficient than self-joins
 
-**Joins**:
-- **Inner join**: Default, use when only matching records needed
-- **Left join**: Keep all left records, null right side for non-matches (common for dimension lookups)
-- **Broadcast join**: Use `.broadcast(small_df)` when right side <100MB to avoid shuffle
-- **Join conditions**: Prefer equality joins; complex conditions can cause performance issues
+**Joins**: Inner (matching only), Left (dimension lookups), Broadcast (<100MB tables to avoid shuffle)
 
-### Customer Segmentation Example Approach
-Instead of providing code, guide LLM to generate logic for:
-1. Calculate customer lifetime metrics using window functions partitioned by `customer_id`
-2. Apply business rule thresholds with `when().otherwise()` chains for segment classification
-3. Add temporal dimension (recency) by comparing last purchase date to current date
-4. Create composite segments (e.g., "High Value + Active", "Low Value + At Risk")
+### Example Approaches
+**Customer Segmentation:** Use window functions for lifetime metrics, when().otherwise() for classification, temporal dimensions for recency
 
-### Product Analytics Example Approach
-Prompt LLM to:
-1. Join transactions with product dimensions
-2. Aggregate metrics by product/category: total sales, units sold, unique customers
-3. Calculate rankings within categories using `row_number().over(Window.partitionBy("category").orderBy(desc("revenue")))`
-4. Compute percentiles with `percent_rank()` for benchmarking
+**Product Analytics:** Join with dimensions, aggregate by category, rank with row_number(), compute percentiles
 
 ---
 
@@ -127,6 +101,41 @@ Use cases:
 - **Point-in-time queries**: `spark.read.format("delta").option("versionAsOf", 5).load(path)`
 - **Rollback bad writes**: Restore to previous version with `RESTORE TABLE table_name TO VERSION AS OF 10`
 - **Audit trail**: Query historical data for compliance, debugging
+
+### Spark Session Configurations for Performance
+
+Guide LLM to configure Spark sessions based on workload type:
+
+**Write-Heavy Workloads (Bronze Layer - High-Volume Ingestion):**
+- `spark.microsoft.delta.parquet.vorder.enabled = false` — Disable V-Order for faster writes
+- `spark.databricks.delta.optimizeWrite.binSize = 1073741824` — Target 1GB file size for fewer small files
+- `spark.databricks.delta.autoCompact.enabled = true` — Automatic compaction during writes
+- `spark.microsoft.delta.optimize.fast.enabled = true` — Fast optimization algorithms
+- `spark.databricks.delta.properties.defaults.enableDeletionVectors = true` — Efficient delete tracking
+- `spark.microsoft.delta.targetFileSize.adaptive.enabled = true` — Adaptive file sizing
+- `spark.native.enabled = true` — Use native execution engine (Velox)
+- `spark.gluten.delta.columnMapping.name.enabled = true` — Column mapping for schema evolution
+
+**Balanced Workloads (Silver Layer - Mixed Read/Write):**
+- `spark.microsoft.delta.parquet.vorder.enabled = true` — Enable V-Order for better read performance
+- `spark.databricks.delta.optimizeWrite.enabled = true` — Balance write optimization with read efficiency
+- `spark.microsoft.delta.snapshot.driverMode.enabled = true` — Faster snapshot reads
+- `spark.sql.adaptive.enabled = true` — Adaptive query execution
+- `spark.sql.adaptive.coalescePartitions.enabled = true` — Dynamic partition coalescing
+
+**Read-Heavy Workloads (Gold Layer - Analytics & Reporting):**
+- `spark.microsoft.delta.parquet.vorder.enabled = true` — V-Order for maximum read performance
+- `spark.databricks.delta.optimizeWrite.enabled = false` — No write optimization overhead
+- `spark.sql.parquet.enableVectorizedReader = true` — Vectorized Parquet reads
+- `spark.sql.files.maxPartitionBytes = 134217728` — 128MB partition size for optimal parallelism
+- `spark.sql.adaptive.enabled = true` — Optimize query plans based on runtime stats
+- `spark.databricks.delta.stalenessLimit = 0` — Always use latest snapshot
+
+**When to apply these configs:**
+- Pass during Livy session creation: `"conf": {"spark.config.key": "value"}`
+- Set in notebook first cell before any Spark operations
+- Configure at workspace level for consistent defaults
+- Override per-job for specific workload requirements
 
 ---
 
