@@ -107,6 +107,10 @@ When adding a new skill, update these compatibility files if needed:
 - [ ] Updated compatibility files (if applicable)
 - [ ] Updated `CHANGELOG.md` with your changes (see below)
 - [ ] Updated relevant specs/docs if behavior changed (see `docs/`)
+- [ ] **Security**: No hardcoded secrets or credentials
+- [ ] **Security**: Reviewed against docs/RAI_THREAT_MODEL.md
+- [ ] **Security**: Added tests for prompt injection resistance (if applicable)
+- [ ] **Security**: All CI security checks pass (CodeQL, secret scanning, prompt linting)
 - [ ] Quality check passes (see below)
 
 ## Automated Quality Checks
