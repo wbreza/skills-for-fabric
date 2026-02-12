@@ -136,15 +136,19 @@ See [mcp-setup/README.md](mcp-setup/README.md) for details.
 
 ### Security
 
-FabricSkills implements comprehensive security controls:
+FabricSkills implements focused security controls:
 
-- ✅ **Code Scanning**: CodeQL SAST on every PR
 - ✅ **Secret Scanning**: TruffleHog + Gitleaks detect credentials
-- ✅ **Dependency Review**: Blocks vulnerable dependencies
 - ✅ **Prompt Injection Protection**: Automated scanning for dangerous patterns
-- ✅ **Supply Chain Security**: Pinned actions, Dependabot, OpenSSF Scorecard
+- ✅ **Supply Chain Security**: OpenSSF Scorecard monitoring
 
 **Report security vulnerabilities**: See [SECURITY.md](SECURITY.md)
+
+**Optional Advanced Checks** (disabled by default, available as `.disabled` files):
+- CodeQL SAST scanning
+- Dependency review and Dependabot
+- Python/Markdown/YAML linting
+- CI test automation
 
 ### Responsible AI
 
