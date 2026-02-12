@@ -65,11 +65,13 @@ Location: `~/Library/Application Support/Claude/claude_desktop_config.json` (mac
   "mcpServers": {
     "fabric": {
       "command": "npx",
-      "args": ["-y", "@anthropic/mcp-proxy", "https://your-fabric-mcp-server.com"]
+      "args": ["-y", "@anthropic/mcp-proxy@0.1.0", "https://your-fabric-mcp-server.com"]
     }
   }
 }
 ```
+
+**Note:** Version `0.1.0` is pinned for security and reproducibility. Update the version number when upgrading.
 
 ### VS Code (Copilot Extensions)
 

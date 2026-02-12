@@ -107,9 +107,11 @@ if ($Tool -eq "copilot" -or $Tool -eq "all") {
 if ($Tool -eq "claude" -or $Tool -eq "all") {
     $claudeConfig = Join-Path $env:APPDATA "Claude\claude_desktop_config.json"
     # Claude uses a different format with command/args for remote servers
+    # Version pinned for security and reproducibility
+    $mcpProxyVersion = "0.1.0"  # Update this when upgrading
     $claudeServerConfig = @{
         command = "npx"
-        args = @("-y", "@anthropic/mcp-proxy", $ServerUrl)
+        args = @("-y", "@anthropic/mcp-proxy@$mcpProxyVersion", $ServerUrl)
     }
     Add-McpServer $claudeConfig "Claude Desktop" $claudeServerConfig
 }
