@@ -216,29 +216,49 @@ az login
 
 Common language tags: `bash`, `powershell`, `sql`, `python`, `json`, `text`
 
-## What to AVOID in Skills
+## Skill Philosophy: Guidance Over Code
 
-### ❌ Don't Include Executable Scripts
+**Skills provide principles and patterns, not implementation code.**
 
-Skills provide **knowledge and patterns**, not executable automation.
+The LLM should generate code on-demand based on your guidance. Skills should contain:
+- ✅ **Must/Prefer/Avoid** principles
+- ✅ **When to use** different approaches
+- ✅ **Best practices** and guardrails
+- ✅ **Conceptual patterns** with explanations
+- ❌ **NOT complete implementations** to copy-paste
+
+### ✅ Good: Skill Guidance Pattern
 
 ```markdown
-# ❌ Bad: Full script in skill
-```bash
-#!/bin/bash
-set -euo pipefail
-# 50 lines of automation...
+## Data Ingestion Principles
+
+**When to define explicit schemas:**
+- Production pipelines where data types must be consistent
+- Large files where inferSchema would add overhead
+- When source schema is known and stable
+
+**Guide LLM to generate:**
+- StructType definitions with nullable constraints
+- Validation logic using .filter() for required fields
+- Error handling with try-except blocks
 ```
 
-# ✅ Good: Pattern with explanation
-```bash
-# Connection pattern
-SQLCMD="sqlcmd -S $FABRIC_SERVER -d $FABRIC_DB -G"
-$SQLCMD -Q "SELECT TOP 5 * FROM dbo.FactSales"
+### ❌ Bad: Implementation Code Pattern
+
+```markdown
+## Data Ingestion Implementation
+
+```python
+# Complete 100-line Python class with:
+class DataIngestionPipeline:
+    def __init__(self, spark_session):
+        # Full implementation...
+    def read_source_data(self, file_pattern, schema=None):
+        # Full implementation...
+```
 ```
 
-For complete templates, reference files in `references/` subfolder.
-```
+For resource files in `resources/` subfolder, follow the same principle: guidance and patterns, not complete implementations.
 
 ### ❌ Don't Create Overly Long Skills
 

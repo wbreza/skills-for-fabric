@@ -68,11 +68,11 @@
   "content_warnings": [
     {
       "skill": "check-updates",
-      "message": "Link may be broken (HTTP 404): https://github.com/<owner..."
+      "message": "Link may be broken (HTTP 404): https://api.github.com/repos/<owner..."
     },
     {
       "skill": "check-updates",
-      "message": "Link may be broken (HTTP 404): https://api.github.com/repos/<owner..."
+      "message": "Link may be broken (HTTP 404): https://github.com/<owner..."
     },
     {
       "skill": "spark-authoring-cli",
@@ -150,31 +150,27 @@
       ]
     },
     "spark-authoring-cli": {
-      "total": 14901,
+      "total": 13460,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 3780
+          "tokens": 3774
         },
         {
-          "path": "resources\\infrastructure-provisioning.md",
-          "tokens": 2782
+          "path": "resources\\medallion-architecture-example.md",
+          "tokens": 3173
         },
         {
-          "path": "resources\\notebook-development.md",
-          "tokens": 2627
+          "path": "resources\\infrastructure-orchestration.md",
+          "tokens": 2509
         },
         {
-          "path": "resources\\advanced-patterns.md",
-          "tokens": 2037
+          "path": "resources\\data-engineering-patterns.md",
+          "tokens": 2138
         },
         {
-          "path": "resources\\testing-quality.md",
-          "tokens": 1846
-        },
-        {
-          "path": "resources\\pipeline-automation.md",
-          "tokens": 1829
+          "path": "resources\\development-workflow.md",
+          "tokens": 1866
         }
       ]
     },
@@ -223,7 +219,7 @@
       "severity": "WARNING",
       "skill": "spark-authoring-cli",
       "category": "token_cost",
-      "message": "Skill uses 14,901 tokens (>8,000) - consider splitting or trimming",
+      "message": "Skill uses 13,460 tokens (>8,000) - consider splitting or trimming",
       "impact": "Moderate token costs may impact performance"
     },
     {
@@ -265,24 +261,24 @@
     "matrix": [
       [
         1.0,
-        0.14,
-        0.1,
-        0.07
+        0.09,
+        0.07,
+        0.06
       ],
       [
-        0.14,
+        0.09,
         1.0,
         0.1,
         0.13
       ],
       [
-        0.1,
+        0.07,
         0.1,
         1.0,
         0.27
       ],
       [
-        0.07,
+        0.06,
         0.13,
         0.27,
         1.0

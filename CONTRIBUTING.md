@@ -43,10 +43,11 @@ skills/my-skill/
 
 ### What to Avoid
 
-- ❌ Executable scripts in skills (use patterns and templates instead)
+- ❌ Executable scripts or implementation code in skills (use guidance and principles instead)
 - ❌ Skills over 15,000 tokens (split or move content to common/)
 - ❌ Overlapping trigger phrases with other skills
 - ❌ Vague descriptions without action verbs or technologies
+- ❌ Code templates that users copy-paste (enable LLM to generate code on-demand)
 
 See: [Quality Requirements](docs/quality-requirements.md)
 
