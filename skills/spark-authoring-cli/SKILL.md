@@ -2,11 +2,12 @@
 name: spark-authoring-cli
 description: >
   Develop Microsoft Fabric Spark/data engineering workflows with intelligent routing to specialized resources.
-  Provides core workspace/lakehouse management and routes to: notebook development, 
-  pipeline automation, or infrastructure provisioning. Use when the user wants to: (1) manage Fabric workspaces 
-  and resources, (2) develop notebooks and Spark applications, (3) automate data pipelines and CI/CD, 
-  (4) provision infrastructure as code. Triggers: "develop notebook", "create pipeline", "provision infrastructure", 
-  "workspace management", "manage Livy sessions", "Spark development", "CI/CD automation", "deploy Spark jobs".
+  Provides core workspace/lakehouse management and routes to: data engineering patterns, development workflow,
+  infrastructure orchestration, or medallion architecture examples. Use when the user wants to: (1) manage Fabric 
+  workspaces and resources, (2) develop notebooks and PySpark applications, (3) design data pipelines and orchestration,
+  (4) provision infrastructure as code, (5) implement medallion architecture. Triggers: "develop notebook", "data engineering",
+  "medallion architecture", "bronze silver gold", "workspace setup", "pipeline design", "infrastructure provisioning",
+  "Delta Lake patterns", "Spark development", "lakehouse configuration".
 ---
 
 > **Update Check**: Run the **check-updates** skill once per session before proceeding.
@@ -27,54 +28,45 @@ Read these companion documents — they contain the foundational context this sk
 
 **Start Here**: Based on your request, I'll route you to the most relevant specialized resource:
 
-### **📱 Notebook Development & Testing**
-👉 **Read**: [notebook-development.md](resources/notebook-development.md)
+### **🎯 Medallion Architecture Example (START HERE)**
+👉 **Read**: [medallion-architecture-example.md](resources/medallion-architecture-example.md)
 
 **Triggers**: 
-- "develop notebook", "test notebook", "debug Spark code"
-- "local development", "notebook validation", "interactive development"  
-- "PySpark development", "notebook deployment", "code testing"
+- "medallion architecture", "bronze silver gold", "lakehouse layers"
+- "end-to-end example", "NYC taxi", "data engineering workflow"
+- "setup workspace", "automated ingestion", "layer transformation"
 
-**Use for**: Creating, testing, and deploying Spark notebooks with local development workflows, validation frameworks, and debugging patterns.
+**Use for**: Complete end-to-end example showing Bronze/Silver/Gold lakehouse setup, automated data ingestion, transformation patterns, and optimization guidance. **Start here for practical demonstrations.**
 
-### **🔄 Pipeline Automation & CI/CD** 
-👉 **Read**: [pipeline-automation.md](resources/pipeline-automation.md)
+### **📊 Data Engineering Patterns**
+👉 **Read**: [data-engineering-patterns.md](resources/data-engineering-patterns.md)
 
-**Triggers**:
-- "create pipeline", "automate workflow", "CI/CD setup"
-- "orchestration", "scheduling", "GitHub Actions", "deployment automation"
-- "multi-stage pipeline", "workflow automation", "release pipeline"
+**Triggers**: 
+- "data ingestion", "transformation pattern", "Delta Lake best practices"
+- "data quality", "validation rules", "MERGE operations"
+- "schema management", "aggregation patterns", "window functions"
 
-**Use for**: Building automated data pipelines, CI/CD workflows, orchestration patterns, and deployment automation.
+**Use for**: Core principles and patterns for PySpark data engineering — ingestion strategies, transformation approaches, Delta Lake optimization, and quality assurance.
 
-### **🏗️ Infrastructure Provisioning**
-👉 **Read**: [infrastructure-provisioning.md](resources/infrastructure-provisioning.md) 
-
-**Triggers**:
-- "provision infrastructure", "create workspace", "ARM template"
-- "infrastructure as code", "environment setup", "resource deployment"
-- "workspace automation", "lakehouse creation", "resource management"
-
-**Use for**: Infrastructure as Code, workspace/lakehouse provisioning, ARM templates, and environment automation.
-
-### **🚀 Advanced PySpark Patterns**
-👉 **Read**: [advanced-patterns.md](resources/advanced-patterns.md)
+### **💻 Development Workflow**
+👉 **Read**: [development-workflow.md](resources/development-workflow.md)
 
 **Triggers**:
-- "advanced PySpark", "data ingestion pattern", "transformation pipeline"
-- "Delta Lake merge", "customer analytics", "product analytics"
-- "data quality checks", "ACID transactions"
+- "notebook lifecycle", "local testing", "debugging"
+- "parameterization", "deployment workflow", "Livy debugging"
+- "development best practices", "notebook validation"
 
-**Use for**: Advanced PySpark development patterns including data ingestion, transformation pipelines, and analytics implementations.
+**Use for**: Notebook development workflow guidance — local-to-Fabric deployment, parameterization strategies, testing approaches, and debugging patterns.
 
-### **🧪 Testing & Quality Assurance**
-👉 **Read**: [testing-quality.md](resources/testing-quality.md)
+### **🏗️ Infrastructure & Orchestration**
+👉 **Read**: [infrastructure-orchestration.md](resources/infrastructure-orchestration.md) 
 
 **Triggers**:
-- "unit test", "integration test", "pytest", "test framework"
-- "quality assurance", "test Spark code", "validation"
+- "workspace provisioning", "lakehouse configuration", "pipeline design"
+- "infrastructure as code", "CI/CD strategy", "environment isolation"
+- "RBAC", "orchestration patterns", "deployment automation"
 
-**Use for**: Comprehensive testing frameworks, unit tests, integration tests, and quality assurance patterns for Spark pipelines.
+**Use for**: Infrastructure provisioning principles, lakehouse configuration guidance, pipeline design patterns, and CI/CD integration strategies.
 
 ### **🔧 Core Operations (This Document)**
 **Continue reading below for**:
