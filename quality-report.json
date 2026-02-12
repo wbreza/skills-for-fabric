@@ -2,7 +2,7 @@
   "overall_status": "WARNING",
   "files_scanned": 5,
   "critical_count": 0,
-  "warning_count": 9,
+  "warning_count": 10,
   "semantic_conflicts": [],
   "duplicate_triggers": [],
   "ambiguous_triggers": [
@@ -68,11 +68,11 @@
   "content_warnings": [
     {
       "skill": "check-updates",
-      "message": "Link may be broken (HTTP 404): https://api.github.com/repos/<owner..."
+      "message": "Link may be broken (HTTP 404): https://github.com/<owner..."
     },
     {
       "skill": "check-updates",
-      "message": "Link may be broken (HTTP 404): https://github.com/<owner..."
+      "message": "Link may be broken (HTTP 404): https://api.github.com/repos/<owner..."
     },
     {
       "skill": "spark-authoring-cli",
@@ -81,6 +81,10 @@
     {
       "skill": "sqldw-authoring-cli",
       "message": "Description approaching limit (904/1023 chars) - consider shortening"
+    },
+    {
+      "skill": "sqldw-authoring-cli",
+      "message": "Link may be broken (HTTP 401): https://onelake.dfs.fabric.microsoft.com/<workspaceId..."
     },
     {
       "skill": "sqldw-consumption-cli",
@@ -150,7 +154,7 @@
       ]
     },
     "spark-authoring-cli": {
-      "total": 13460,
+      "total": 13049,
       "files": [
         {
           "path": "SKILL.md",
@@ -158,7 +162,7 @@
         },
         {
           "path": "resources\\medallion-architecture-example.md",
-          "tokens": 3173
+          "tokens": 2737
         },
         {
           "path": "resources\\infrastructure-orchestration.md",
@@ -170,7 +174,7 @@
         },
         {
           "path": "resources\\development-workflow.md",
-          "tokens": 1866
+          "tokens": 1891
         }
       ]
     },
@@ -219,7 +223,7 @@
       "severity": "WARNING",
       "skill": "spark-authoring-cli",
       "category": "token_cost",
-      "message": "Skill uses 13,460 tokens (>8,000) - consider splitting or trimming",
+      "message": "Skill uses 13,049 tokens (>8,000) - consider splitting or trimming",
       "impact": "Moderate token costs may impact performance"
     },
     {

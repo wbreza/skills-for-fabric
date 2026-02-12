@@ -61,34 +61,22 @@ Tell LLM to make these configurable:
 
 ### Parameter Injection Methods
 
+Guide LLM to implement one of these patterns:
+
 **Method 1: Default Parameters in Notebook**
-First cell defines defaults:
-```python
-# Parameters (can be overridden by caller)
-source_path = "/lakehouse/default/Files/raw/"
-target_table = "processed_data"
-processing_date = "2024-01-01"
-```
+- First code cell should define parameters with default values
+- Parameters: paths, table names, processing dates, business thresholds
+- LLM generates: variable assignments that can be overridden by pipeline
 
 **Method 2: Pipeline Activity Parameters**
-Pipeline JSON passes parameters to notebook:
-```json
-{
-  "type": "SparkJob",
-  "sparkJob": {
-    "notebookId": "notebook-guid",
-    "parameters": {
-      "processing_date": {
-        "type": "String",
-        "value": "@formatDateTime(utcnow(), 'yyyy-MM-dd')"
-      }
-    }
-  }
-}
-```
+- Pipeline JSON definition includes parameters section
+- Parameters mapped to notebook parameter names
+- LLM generates: Pipeline JSON with "parameters" object, notebook references
+- Use expressions like @formatDateTime() for dynamic values
 
 **Method 3: Livy Session Parameters**
-Pass via Livy API on session creation or statement execution.
+- Pass parameters via Livy API during session creation or statement execution
+- LLM generates: API calls with parameter payload in request body
 
 ### Configuration Management
 Guide LLM to generate:

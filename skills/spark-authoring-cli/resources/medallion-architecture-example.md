@@ -62,77 +62,47 @@ NYC Taxi & Limousine Commission publishes monthly trip data:
 - **Volume**: ~3-4 million trips per month, ~100MB compressed per file
 
 ### Automated Download & Bronze Ingestion
-When user asks "ingest NYC taxi data", guide LLM to generate notebook with:
+When user asks "ingest NYC taxi data", guide LLM to generate notebook with these steps:
 
 **Step 1: Download from source**
-- Use `requests` library or Spark's `spark.read.parquet()` with HTTP URL
-- Handle HTTP errors (404 for missing months, rate limiting)
-- Store raw files in Bronze lakehouse: `Files/raw/nyctaxi/{YYYY-MM}/tripdata.parquet`
+- Guide LLM to use HTTP download approach (requests library or Spark read from URL)
+- Handle HTTP errors: 404 for missing months, rate limiting, timeouts
+- Store in Bronze lakehouse Files folder with organized path structure
 
 **Step 2: Add metadata and write to Bronze table**
-- Read Parquet file into DataFrame
-- Add metadata columns: `ingestion_timestamp=current_timestamp()`, `source_file=filename`, `ingestion_batch_id=uuid`
-- Write to Delta table: `nyctaxi_bronze.trips_raw`
-- Partition by `ingestion_date` for efficient incremental processing
-- Use `.mode("append")` to preserve history
+- Guide LLM to add tracking columns: ingestion timestamp, source file, batch ID
+- Write to Delta table with appropriate name (e.g., trips_raw)
+- Partition by ingestion date for efficient incremental reads
+- Use append mode to preserve full history
 
 **Step 3: Validation**
-- Log row count ingested
-- Check for expected columns (19 columns)
-- Flag anomalies: row count deviation >20% from previous month average
-
-### Code Generation Prompt Example
-```
-Generate a PySpark notebook to:
-1. Download NYC yellow taxi trip data for January 2024 from the TLC website
-2. Add metadata columns: ingestion_timestamp, source_file, ingestion_batch_id
-3. Write to Delta table 'trips_raw' in bronze lakehouse, partitioned by ingestion_date
-4. Log total rows ingested and validate schema has 19 columns
-5. Handle HTTP errors gracefully with retry logic
-```
+- Guide LLM to log row counts, validate expected schema structure
+- Flag anomalies: significant deviation from historical patterns
+- Store validation metrics for monitoring
 
 ---
 
 ## Silver Layer Transformation
 
 ### Cleaning & Validation Logic
-When user requests "transform bronze to silver", guide LLM to generate:
+When user requests "transform bronze to silver", guide LLM to generate with these principles:
 
-**Data Quality Rules:**
-- **Remove duplicates**: Use `.dropDuplicates()` on trip ID or composite key (pickup time + pickup location + fare)
-- **Filter invalid trips**: 
-  - Trip distance > 0 and < 500 miles (outlier detection)
-  - Fare amount > 0 and < 10,000 (outlier detection)
-  - Passenger count between 1 and 6 (business rule)
-  - Pickup datetime < dropoff datetime (logical constraint)
-- **Null handling**: 
-  - Drop rows with null pickup/dropoff times (required fields)
-  - Fill missing payment types with 'Unknown' (optional field)
-  - Default tip to 0 if null (cash trips don't track tips)
+**Data Quality Rules to implement:**
+- Remove duplicates using appropriate key columns (trip ID or composite key)
+- Filter invalid data ranges: distance, fare, passenger count within reasonable bounds
+- Handle nulls: drop rows with missing required fields, fill optional fields with defaults
+- Validate logical constraints: pickup time before dropoff time
 
 **Schema Conformance:**
-- Rename columns to snake_case: `tpep_pickup_datetime` → `pickup_datetime`
-- Standardize data types: Ensure timestamps are `TimestampType`, fares are `DoubleType`
-- Add derived columns:
-  - `trip_duration_minutes = (dropoff - pickup) / 60`
-  - `speed_mph = trip_distance / trip_duration_hours`
-  - `tip_percentage = tip_amount / fare_amount * 100`
+- Rename columns to follow naming convention (snake_case recommended)
+- Standardize data types ensuring consistency
+- Add derived columns based on business logic (duration, speed, percentages)
 
 **Write to Silver:**
-- Write to `nyctaxi_silver.trips_cleaned` table
-- Partition by `pickup_date` (extract date from pickup_datetime) for efficient date-range queries
-- Use `.mode("overwrite")` with `.partitionBy("pickup_date")` to replace only updated partitions
-- Run Delta OPTIMIZE to consolidate small files
-
-### Code Generation Prompt Example
-```
-Generate a PySpark notebook to:
-1. Read from bronze 'trips_raw' table for yesterday's ingestion batch
-2. Apply data quality rules: remove duplicates, filter invalid trip distances/fares, drop null required fields
-3. Conform schema: rename columns to snake_case, add derived columns (trip_duration_minutes, speed_mph, tip_percentage)
-4. Write to silver 'trips_cleaned' table, partitioned by pickup_date
-5. Log row counts before/after cleaning, percent of rows dropped
-```
+- Partition by business-relevant date column for query efficiency
+- Use partition-aware overwrite to update only changed partitions
+- Run Delta optimization after write (OPTIMIZE command)
+- Log before/after metrics for monitoring
 
 ---
 
@@ -166,22 +136,11 @@ When user requests "create gold analytics tables", guide LLM to generate:
 - Support predictive modeling for surge pricing
 
 ### Optimization for Analytics
-Tell LLM to optimize gold tables:
-- **ZORDER** on frequently filtered columns: `OPTIMIZE gold.daily_summary ZORDER BY (trip_date, location_zone)`
-- **Compaction**: Combine small files into 512MB-1GB files for scan efficiency
-- **Caching**: Mark frequently queried tables for automatic caching in Power BI Premium
-- **Partitioning**: By month or year for large historical tables
-
-### Code Generation Prompt Example
-```
-Generate a PySpark notebook to:
-1. Read from silver 'trips_cleaned' table for the last 7 days
-2. Create daily_summary table: aggregate by pickup_date with total trips, passengers, fares, averages
-3. Create location_summary table: aggregate by pickup location zone with trip counts and average fares
-4. Create hourly_demand table: aggregate by hour of day and day of week
-5. Write all summaries to gold lakehouse with appropriate partitioning
-6. Run OPTIMIZE with ZORDER on key columns
-```
+Tell LLM to optimize gold tables with these techniques:
+- **ZORDER**: Apply on frequently filtered columns for data skipping
+- **Compaction**: Target large file sizes (512MB-1GB) for scan efficiency  
+- **Caching**: Mark hot tables for automatic caching in analytics tools
+- **Partitioning**: Use time-based partitions (month/year) for historical tables
 
 ---
 
@@ -217,64 +176,60 @@ Optimize for analytical queries:
 ## Pipeline Orchestration
 
 ### End-to-End Pipeline Design
-When user requests "create pipeline for medallion flow", guide LLM to design:
+When user requests "create pipeline for medallion flow", guide LLM to design with:
 
-**Pipeline Activities:**
-1. **Ingest Activity**: Execute bronze notebook with parameters (start_date, end_date)
-2. **Transform Activity**: Execute silver notebook, depends on Ingest success
-3. **Aggregate Activity**: Execute gold notebooks (can run in parallel if independent)
-4. **Validation Activity**: Run data quality checks, fail pipeline if critical thresholds breached
-5. **Notification Activity**: Send email/Teams message with run summary (rows processed, duration)
+**Pipeline Structure:**
+- Sequential activities: Ingest (Bronze) → Transform (Silver) → Aggregate (Gold)
+- Dependency configuration: each activity waits for previous success
+- Parallel execution where possible: independent Gold aggregations can run simultaneously
+- Validation activity: data quality checks with threshold-based failure
+- Notification activity: summary email/Teams message with metrics
 
-**Parameterization:**
-- Pipeline parameter: `ProcessingDate` (defaults to yesterday)
-- Pass to all notebooks so they process same date consistently
-- Use expressions: `@formatDateTime(addDays(utcnow(), -1), 'yyyy-MM-dd')`
+**Parameterization Strategy:**
+- Pipeline-level parameter for processing date (defaults to yesterday)
+- Pass same date parameter to all notebooks for consistency
+- Use dynamic expressions for date calculations (add/subtract days, format)
 
-**Scheduling:**
-- Daily schedule: Run at 2 AM after source system updates
-- Incremental: Process only new data since last run (use watermark pattern)
-- Full refresh: Weekly full reprocessing for historical corrections (run on Sunday)
+**Scheduling Configuration:**
+- Daily schedule aligned with source system refresh
+- Incremental processing: use watermark pattern to track last successful run
+- Periodic full refresh: complete reprocessing for historical corrections
 
-**Error Handling:**
-- Retry transient failures: 3 attempts with exponential backoff
-- Alert on persistent failures: Send to on-call engineer
-- Graceful degradation: Silver/Gold can proceed with previous day's data if Bronze fails
-
-### Code Generation Prompt Example
-```
-Generate a Fabric pipeline JSON definition to:
-1. Execute bronze notebook 'ingest_nyctaxi' with parameter ProcessingDate
-2. On success, execute silver notebook 'transform_nyctaxi' with same date
-3. On success, execute gold notebook 'aggregate_nyctaxi' with same date
-4. Add retry logic: 3 attempts with 60 second intervals
-5. On pipeline failure, send notification email
-6. Schedule to run daily at 2 AM UTC
-```
+**Error Handling Pattern:**
+- Retry logic: configure attempts and backoff intervals for transient failures
+- Alerting: route persistent failures to on-call engineer
+- Graceful degradation: downstream layers proceed with previous data if upstream fails
 
 ---
 
 ## Practical Workflow Example
 
 ### User Scenario: Setup NYC Taxi Analytics from Scratch
-Step-by-step prompts user would give to LLM:
+Guide users to give LLM step-by-step prompts for complete workflow:
 
 **Step 1: Setup**
-"Create a workspace called 'nyctaxi-analytics-dev' with three lakehouses: bronze, silver, and gold for medallion architecture"
+Prompt: "Create a workspace called 'nyctaxi-analytics-dev' with three lakehouses: bronze, silver, and gold for medallion architecture"
+- LLM generates: API calls to create workspace and three lakehouse items
 
 **Step 2: Ingest**
-"Download NYC yellow taxi trip data for January 2024, write to bronze lakehouse with metadata columns, partitioned by ingestion date"
+Prompt: "Download NYC yellow taxi trip data for January 2024, write to bronze lakehouse with metadata columns, partitioned by ingestion date"
+- LLM generates: PySpark notebook with HTTP download, metadata addition, Delta write
 
 **Step 3: Transform**
-"Read yesterday's bronze data, clean and validate (remove outliers, handle nulls, add derived columns), write to silver lakehouse partitioned by pickup date"
+Prompt: "Read yesterday's bronze data, clean and validate (remove outliers, handle nulls, add derived columns), write to silver lakehouse partitioned by pickup date"
+- LLM generates: PySpark transformation notebook with quality rules
 
 **Step 4: Aggregate**
-"Create three gold tables: daily summary (trips, fares, passengers by date), location summary (metrics by pickup zone), hourly demand (trips by hour and weekday)"
+Prompt: "Create three gold tables: daily summary (trips, fares, passengers by date), location summary (metrics by pickup zone), hourly demand (trips by hour and weekday)"
+- LLM generates: PySpark aggregation notebook creating analytical tables
 
 **Step 5: Orchestrate**
-"Create a pipeline to run bronze → silver → gold notebooks daily at 2 AM with error handling and email notifications"
+Prompt: "Create a pipeline to run bronze → silver → gold notebooks daily at 2 AM with error handling and email notifications"
+- LLM generates: Pipeline JSON definition with activities, dependencies, schedule
 
 **Step 6: Monitor**
-"Add logging to each notebook showing rows processed, duration, and data quality metrics (null rate, outlier count, row count delta vs previous run)"
+Prompt: "Add logging to each notebook showing rows processed, duration, and data quality metrics (null rate, outlier count, row count delta vs previous run)"
+- LLM generates: Logging statements and quality metric calculations
 
-Each prompt generates specific PySpark/API commands following the principles in companion resource files.
+### Guidance Philosophy
+Each user prompt describes **what to achieve**, not how to implement. The LLM uses the principles from companion resource files (data-engineering-patterns.md, development-workflow.md, infrastructure-orchestration.md) to generate appropriate code.
