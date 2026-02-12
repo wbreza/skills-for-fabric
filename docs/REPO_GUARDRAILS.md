@@ -307,9 +307,8 @@ Secret Scan / Gitleaks Scan
 RAI Prompt Security / Scan for Prompt Injection Patterns
 ```
 
-### Optional (Runs on schedule, not required for PR)
+### Optional (Not required for PR, runs on schedule)
 ```
-OpenSSF Scorecard / Scorecard Analysis
 Quality Check / Check Skills Quality
 ```
 
@@ -335,6 +334,9 @@ The following workflows are disabled to prevent PR blocking issues but can be re
 **Dependency Management** (`.github/workflows/dependency-review.yml.disabled` + `.github/dependabot.yml.disabled`)
 - Dependency Review / Review Dependencies
 - Dependabot automated updates
+
+**Supply Chain** (`.github/workflows/ossf-scorecard.yml.disabled`)
+- OpenSSF Scorecard / Scorecard Analysis
 
 **To Re-enable**: Rename the `.disabled` file back to `.yml` and commit.
 

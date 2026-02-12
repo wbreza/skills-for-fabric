@@ -140,7 +140,6 @@ FabricSkills implements focused security controls:
 
 - ✅ **Secret Scanning**: TruffleHog + Gitleaks detect credentials
 - ✅ **Prompt Injection Protection**: Automated scanning for dangerous patterns
-- ✅ **Supply Chain Security**: OpenSSF Scorecard monitoring
 
 **Report security vulnerabilities**: See [SECURITY.md](SECURITY.md)
 
@@ -149,6 +148,7 @@ FabricSkills implements focused security controls:
 - Dependency review and Dependabot
 - Python/Markdown/YAML linting
 - CI test automation
+- OpenSSF Scorecard
 
 ### Responsible AI
 

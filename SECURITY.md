@@ -88,7 +88,6 @@ All pull requests undergo:
 
 ✅ **Secret Scanning**: TruffleHog + Gitleaks detect credentials
 ✅ **Prompt Security Scan**: Custom scanner for injection patterns
-✅ **OpenSSF Scorecard**: Supply chain security posture (scheduled)
 
 **Optional Advanced Checks** (available but disabled by default):
 - CodeQL SAST analysis
@@ -96,6 +95,7 @@ All pull requests undergo:
 - Automated dependency updates (Dependabot)
 - Python/Markdown/YAML linting
 - CI test automation
+- OpenSSF Scorecard for supply chain security
 
 These can be re-enabled by renaming `.disabled` files in `.github/workflows/`.
 
