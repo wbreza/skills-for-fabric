@@ -120,25 +120,6 @@ run_fabric_pipeline() {
 
 ## 2. Pipeline Scheduling
 
-```bash
-# Manual pipeline execution
-az rest --method post --resource "$FABRIC_RESOURCE_SCOPE" --url "$FABRIC_API_URL/workspaces/{workspaceId}/items/{pipelineId}/jobs/instances?jobType=Pipeline" --body '{
-  "executionData": {
-    "parameters": {
-      "ProcessDate": "2024-01-15",
-      "InputPath": "/data/input/"
-    }
-  }
-}' --query "id" --output tsv
-
-# Note: Scheduled triggers typically managed via Fabric Portal
-# Trigger types: Schedule, Blob Events, Manual
-```
-
----
-
-## 3. Pipeline Monitoring
-
 ```bash  
 # List pipeline runs
 az rest --resource "$FABRIC_RESOURCE_SCOPE" --url "$FABRIC_API_URL/workspaces/{workspaceId}/items/{pipelineId}/jobs/instances" --query "value[].{id:id,status:status,startTime:startTime}" --output table
