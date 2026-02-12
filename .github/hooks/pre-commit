@@ -6,24 +6,6 @@ Run this before committing changes to catch issues early
 import subprocess
 import sys
 import re
-from pathlib import Path
-
-def sanitize_output(output):
-    """Remove potentially sensitive information from output"""
-    if not output:
-        return output
-    
-    # Remove file paths with usernames
-    sanitized = re.sub(r'C:\\Users\\[^\\]+', 'C:\\Users\\<user>', output)
-    sanitized = re.sub(r'/home/[^/]+', '/home/<user>', sanitized)
-    
-    # Remove potential API keys or tokens (common patterns)
-    sanitized = re.sub(r'[a-zA-Z0-9]{20,}', '<redacted>', sanitized)
-    
-    # Remove git commit hashes
-    sanitized = re.sub(r'\b[a-f0-9]{7,40}\b', '<commit-hash>', sanitized)
-    
-    return sanitized
 import os
 import io
 from pathlib import Path
@@ -36,6 +18,30 @@ if sys.platform == 'win32':
 # Force UTF-8 encoding for subprocess on Windows
 env = os.environ.copy()
 env['PYTHONIOENCODING'] = 'utf-8'
+
+def sanitize_output(output):
+    """Remove potentially sensitive information from output"""
+    if not output:
+        return output
+    
+    # Remove file paths with usernames
+    sanitized = re.sub(r'C:\\Users\\[^\\]+', 'C:\\Users\\<user>', output)
+    sanitized = re.sub(r'/home/[^/]+', '/home/<user>', sanitized)
+    
+    # Improved token detection - only flag likely secrets, not arbitrary strings
+    # GitHub tokens (ghp_, gho_, etc.)
+    sanitized = re.sub(r'gh[ospru]_[A-Za-z0-9]{36,}', '<redacted-github-token>', sanitized)
+    # AWS keys
+    sanitized = re.sub(r'AKIA[0-9A-Z]{16}', '<redacted-aws-key>', sanitized)
+    # Azure connection strings
+    sanitized = re.sub(r'DefaultEndpointsProtocol=https;AccountName=[^;]+;AccountKey=[^;]+', '<redacted-azure-connstr>', sanitized)
+    # Generic API keys with common prefixes
+    sanitized = re.sub(r'(api[_-]?key|apikey|access[_-]?token)\s*[:=]\s*[\'"]?([A-Za-z0-9_\-]{20,})[\'"]?', r'\1=<redacted>', sanitized, flags=re.IGNORECASE)
+    
+    # Remove git commit hashes (but not other hex strings that might be IDs)
+    sanitized = re.sub(r'\b[a-f0-9]{40}\b', '<commit-hash>', sanitized)
+    
+    return sanitized
 
 def run_subprocess(cmd):
     """Run subprocess with proper UTF-8 encoding on Windows.

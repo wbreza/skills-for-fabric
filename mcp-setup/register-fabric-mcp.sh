@@ -121,7 +121,9 @@ configure_claude() {
     fi
     
     # Claude uses command/args format for remote servers
-    local server_config="{\"command\": \"npx\", \"args\": [\"-y\", \"@anthropic/mcp-proxy\", \"$SERVER_URL\"]}"
+    # Version pinned for security and reproducibility
+    local mcp_proxy_version="0.1.0"  # Update this when upgrading
+    local server_config="{\"command\": \"npx\", \"args\": [\"-y\", \"@anthropic/mcp-proxy@$mcp_proxy_version\", \"$SERVER_URL\"]}"
     
     echo "$existing" | jq ".mcpServers.$SERVER_NAME = $server_config" > "$config_path"
     success "Claude Desktop configured at $config_path"
