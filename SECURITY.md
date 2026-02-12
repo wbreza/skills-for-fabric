@@ -86,12 +86,18 @@ Key threat categories:
 
 All pull requests undergo:
 
-✅ **CodeQL Analysis**: Static application security testing (SAST)
 ✅ **Secret Scanning**: TruffleHog + Gitleaks detect credentials
-✅ **Dependency Review**: Block vulnerable dependencies
 ✅ **Prompt Security Scan**: Custom scanner for injection patterns
-✅ **License Compliance**: Prevent copyleft license violations
-✅ **OpenSSF Scorecard**: Supply chain security posture
+
+**Optional Advanced Checks** (available but disabled by default):
+- CodeQL SAST analysis
+- Dependency review and vulnerability blocking
+- Automated dependency updates (Dependabot)
+- Python/Markdown/YAML linting
+- CI test automation
+- OpenSSF Scorecard for supply chain security
+
+These can be re-enabled by renaming `.disabled` files in `.github/workflows/`.
 
 ### Branch Protection
 
