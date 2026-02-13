@@ -178,9 +178,53 @@ def run_quality_check():
         print("Allowing commit but please run quality check manually")
         return True
 
+def run_catalog_generator():
+    """Regenerate skill catalog if skill files changed"""
+    try:
+        # Get list of staged markdown files
+        result = run_subprocess(['git', 'diff', '--cached', '--name-only', '--diff-filter=ACDMR'])
+        
+        staged_files = result.stdout.strip().split('\n') if result.stdout.strip() else []
+        skill_files = [f for f in staged_files if 'skills/' in f and f.endswith('.md')]
+        
+        if not skill_files:
+            return True  # No skill files changed
+        
+        print(f"\n📚 Regenerating skill catalog...")
+        
+        # Run the catalog generator
+        generator_path = Path('.github/scripts/generate_skill_catalog.py')
+        
+        if not generator_path.exists():
+            print("⚠️  Catalog generator not found, skipping")
+            return True
+        
+        result = run_subprocess([sys.executable, str(generator_path)])
+        
+        safe_stdout = sanitize_output(result.stdout)
+        print(safe_stdout)
+        
+        if result.returncode != 0:
+            print("⚠️  Catalog generation failed")
+            return True  # Don't block commit for this
+        
+        # Stage the updated catalog
+        catalog_path = Path('docs/skill-catalog.md')
+        if catalog_path.exists():
+            run_subprocess(['git', 'add', str(catalog_path)])
+            print("✅ Skill catalog updated and staged")
+        
+        return True
+        
+    except Exception as e:
+        print(f"⚠️  Catalog generation failed: {e}")
+        return True  # Don't block commit
+
+
 if __name__ == "__main__":
     security_ok = run_security_scan()
     quality_ok = run_quality_check()
+    run_catalog_generator()  # Always run, doesn't block
     
     if not security_ok or not quality_ok:
         sys.exit(1)  # Block commit
