@@ -34,18 +34,16 @@ jobs:
           # Update package.json
           jq --arg v "$VERSION" '.version = $v' package.json > tmp.json && mv tmp.json package.json
           
-          # Update plugin.json
-          jq --arg v "$VERSION" '.version = $v' plugin.json > tmp.json && mv tmp.json plugin.json
-          
-          # Update plugins/authoring/plugin.json
-          if [ -f plugins/authoring/plugin.json ]; then
-            jq --arg v "$VERSION" '.version = $v' plugins/authoring/plugin.json > tmp.json && mv tmp.json plugins/authoring/plugin.json
+          # Update plugin.json at root (if exists)
+          if [ -f plugin.json ]; then
+            jq --arg v "$VERSION" '.version = $v' plugin.json > tmp.json && mv tmp.json plugin.json
           fi
           
-          # Update plugins/consumption/plugin.json
-          if [ -f plugins/consumption/plugin.json ]; then
-            jq --arg v "$VERSION" '.version = $v' plugins/consumption/plugin.json > tmp.json && mv tmp.json plugins/consumption/plugin.json
-          fi
+          # Update all plugins/**/plugin.json files
+          for f in $(find plugins -name "plugin.json" 2>/dev/null); do
+            jq --arg v "$VERSION" '.version = $v' "$f" > tmp.json && mv tmp.json "$f"
+            echo "Updated $f"
+          done
           
           # Update marketplace.json (top-level and all plugins in array)
           if [ -f .github/plugin/marketplace.json ]; then
@@ -62,7 +60,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           
-          git add package.json plugin.json plugins/*/plugin.json .github/plugin/marketplace.json
+          git add -A
           
           if git diff --cached --quiet; then
             echo "No version changes needed"
