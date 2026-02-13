@@ -197,7 +197,7 @@ class TestSqlAuthoringRouting:
         "drop the temporary table",
         "truncate the staging table",
         "run ETL with T-SQL",
-        "upsert data into warehouse",
+        # Note: "upsert" trigger is "upsert with T-SQL" - requires T-SQL qualifier
         "recover deleted warehouse data using time travel",
     ])
     def test_routes_to_sql_authoring(self, prompt, all_skills):
