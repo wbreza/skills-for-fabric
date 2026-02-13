@@ -11,60 +11,18 @@
   "plugins": [
     {
       "name": "fabric-skills",
-      "source": "./",
+      "source": "./plugins/fabric",
       "description": "Complete bundle: all Microsoft Fabric skills for developers and consumers",
-      "version": "0.1.6",
-      "skills": [
-        "./skills/check-updates",
-        "./skills/sqldw-consumption-cli",
-        "./skills/sqldw-authoring-cli",
-        "./skills/spark-consumption-cli",
-        "./skills/spark-authoring-cli"
-      ],
-      "keywords": [
-        "fabric",
-        "microsoft-fabric",
-        "data-warehouse",
-        "lakehouse",
-        "analytics"
-      ]
     },
     {
       "name": "fabric-authoring",
       "source": "./plugins/authoring",
       "description": "Developer skills for authoring Microsoft Fabric solutions - SDKs, APIs, automation",
-      "version": "0.1.6",
-      "skills": [
-        "./skills/check-updates",
-        "./skills/sqldw-authoring-cli",
-        "./skills/spark-authoring-cli"
-      ],
-      "keywords": [
-        "fabric",
-        "microsoft-fabric",
-        "authoring",
-        "developer",
-        "sdk",
-        "api"
-      ]
     },
     {
       "name": "fabric-consumption",
       "source": "./plugins/consumption",
       "description": "Consumer skills for interactive Fabric operations - queries, exploration, monitoring",
-      "version": "0.1.6",
-      "skills": [
-        "./skills/check-updates",
-        "./skills/sqldw-consumption-cli",
-        "./skills/spark-consumption-cli"
-      ],
-      "keywords": [
-        "fabric",
-        "microsoft-fabric",
-        "consumption",
-        "query",
-        "exploration"
-      ]
     }
   ]
 }
