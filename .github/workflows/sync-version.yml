@@ -15,7 +15,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: master
+          ref: main
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Extract version from tag
@@ -68,5 +68,5 @@ jobs:
             echo "No version changes needed"
           else
             git commit -m "chore: sync version to ${{ steps.version.outputs.version }}"
-            git push origin master
+            git push origin main
           fi
