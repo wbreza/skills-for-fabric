@@ -11,6 +11,7 @@
   "plugins": [
     {
       "name": "fabric-skills",
+      "source": "./",
       "description": "Complete bundle: all Microsoft Fabric skills for developers and consumers",
       "version": "0.1.13",
       "skills": [
@@ -32,6 +33,7 @@
     },
     {
       "name": "fabric-authoring",
+      "source": "./",
       "displayName": "Microsoft Fabric Authoring Skills",
       "description": "Developer skills for authoring Microsoft Fabric solutions - SDKs, APIs, automation scripts, CI/CD",
       "publisher": "microsoft",
@@ -57,6 +59,7 @@
     },
     {
       "name": "fabric-consumption",
+      "source": "./",
       "displayName": "Microsoft Fabric Consumption Skills",
       "description": "Consumer skills for interactive Microsoft Fabric operations - queries, exploration, monitoring",
       "publisher": "microsoft",
