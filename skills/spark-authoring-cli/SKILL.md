@@ -24,56 +24,19 @@ Read these companion documents — they contain the foundational context this sk
 
 ---
 
-## 🧭 **Decision Tree — Which Resource Do You Need?**
+## 🧭 Resource Routing
 
-**Start Here**: Based on your request, I'll route you to the most relevant specialized resource:
+Route user requests to specialized resources:
 
-### **🎯 Medallion Architecture Example (START HERE)**
-👉 **Read**: [medallion-architecture-example.md](resources/medallion-architecture-example.md)
+| Resource | Key Triggers |
+|----------|--------------|
+| ⭐ [medallion-architecture-example.md](resources/medallion-architecture-example.md) | medallion, bronze/silver/gold, end-to-end, lakehouse layers |
+| [data-engineering-patterns.md](resources/data-engineering-patterns.md) | ingestion, transformation, Delta Lake, data quality, MERGE |
+| [development-workflow.md](resources/development-workflow.md) | notebook lifecycle, testing, debugging, parameterization, deployment |
+| [infrastructure-orchestration.md](resources/infrastructure-orchestration.md) | workspace provisioning, pipeline, CI/CD, infrastructure as code, RBAC |
+| (This document) | workspace management, Livy sessions, authentication |
 
-**Triggers**: 
-- "medallion architecture", "bronze silver gold", "lakehouse layers"
-- "end-to-end example", "NYC taxi", "data engineering workflow"
-- "setup workspace", "automated ingestion", "layer transformation"
-
-**Use for**: Complete end-to-end example showing Bronze/Silver/Gold lakehouse setup, automated data ingestion, transformation patterns, and optimization guidance. **Start here for practical demonstrations.**
-
-### **📊 Data Engineering Patterns**
-👉 **Read**: [data-engineering-patterns.md](resources/data-engineering-patterns.md)
-
-**Triggers**: 
-- "data ingestion", "transformation pattern", "Delta Lake best practices"
-- "data quality", "validation rules", "MERGE operations"
-- "schema management", "aggregation patterns", "window functions"
-
-**Use for**: Core principles and patterns for PySpark data engineering — ingestion strategies, transformation approaches, Delta Lake optimization, and quality assurance.
-
-### **💻 Development Workflow**
-👉 **Read**: [development-workflow.md](resources/development-workflow.md)
-
-**Triggers**:
-- "notebook lifecycle", "local testing", "debugging"
-- "parameterization", "deployment workflow", "Livy debugging"
-- "development best practices", "notebook validation"
-
-**Use for**: Notebook development workflow guidance — local-to-Fabric deployment, parameterization strategies, testing approaches, and debugging patterns.
-
-### **🏗️ Infrastructure & Orchestration**
-👉 **Read**: [infrastructure-orchestration.md](resources/infrastructure-orchestration.md) 
-
-**Triggers**:
-- "workspace provisioning", "lakehouse configuration", "pipeline design"
-- "infrastructure as code", "CI/CD strategy", "environment isolation"
-- "RBAC", "orchestration patterns", "deployment automation"
-
-**Use for**: Infrastructure provisioning principles, lakehouse configuration guidance, pipeline design patterns, and CI/CD integration strategies.
-
-### **🔧 Core Operations (This Document)**
-**Continue reading below for**:
-- Basic workspace and lakehouse management
-- Livy session creation and management  
-- Essential CLI patterns and authentication
-- Quick operations and troubleshooting
+**Read linked resources for details. Start with ⭐ for end-to-end example.**
 
 ---
 
