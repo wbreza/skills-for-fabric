@@ -53,6 +53,10 @@ jobs:
               .metadata.version = $v |
               .plugins = [.plugins[] | .version = $v]
             ' .github/plugin/marketplace.json > tmp.json && mv tmp.json .github/plugin/marketplace.json
+            
+            # Copy to .claude-plugin folder for Claude Code visibility
+            mkdir -p .claude-plugin
+            cp .github/plugin/marketplace.json .claude-plugin/marketplace.json
           fi
           
           echo "Updated all files to version $VERSION"
@@ -62,7 +66,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           
-          git add package.json plugin.json plugins/*/plugin.json .github/plugin/marketplace.json
+          git add package.json plugin.json plugins/*/plugin.json .github/plugin/marketplace.json .claude-plugin/marketplace.json
           
           if git diff --cached --quiet; then
             echo "No version changes needed"
