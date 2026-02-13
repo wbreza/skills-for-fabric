@@ -1,16 +1,12 @@
 ---
 name: sqldw-consumption-cli
 description: >
-  Execute read-only T-SQL queries against Microsoft Fabric SQL analytics endpoints (Lakehouse, Mirrored Database)
-  and Fabric Data Warehouse from agentic CLI environments. Use this skill when the user wants to: (1) explore or
-  query Fabric warehouse/lakehouse/mirrored-DB data from a terminal, (2) generate shell scripts that run T-SQL
-  against Fabric SQL endpoints, (3) monitor query performance or investigate slow queries via CLI, (4) discover
-  schemas, tables, columns, views, or stored procedures on a Fabric SQL endpoint, (5) export query results to
-  files (CSV, TSV, JSON), (6) perform any "chat with my data" interaction against Fabric SQL endpoints from
-  AI Tools. Triggers: "warehouse", "explore warehouse ",
-  "run SQL against Fabric warehouse", "show me warehouse tables", "what's in my SQL endpoint", "describe existing warehouse schema",
-  "generate SQL script", "SQL query performance", "warehouse performance", "export warehouse data",
-  "sqlcmd fabric warehouse", "connect to Fabric warehouse".
+  Execute read-only T-SQL queries against Microsoft Fabric Data Warehouse, Lakehouse SQL Endpoints, and Mirrored
+  Databases from agentic CLI environments. Use when the user wants to: (1) explore or query warehouse/lakehouse data
+  from terminal, (2) generate T-SQL shell scripts, (3) monitor query performance via CLI, (4) discover schemas,
+  tables, columns, views, or stored procedures, (5) export results to CSV/TSV/JSON, (6) perform "chat with my data"
+  interactions against Fabric SQL endpoints. Triggers: "warehouse", "explore warehouse", "run SQL", "show tables",
+  "SQL endpoint", "describe schema", "generate SQL script", "query performance", "export data", "connect to warehouse".
 ---
 
 > **Update Check — ONCE PER SESSION (mandatory)**
