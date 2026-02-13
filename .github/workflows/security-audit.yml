@@ -15,7 +15,7 @@ on:
 
 jobs:
   security-audit:
-    runs-on: [self-hosted, linux]  # Add labels as needed
+    runs-on: ubuntu-latest
     name: 🛡️ Security Audit - Prompt Injection Detection
     
     steps:
