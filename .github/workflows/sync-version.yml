@@ -64,12 +64,13 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
+          git add package.json plugins/*/plugin.json .github/plugin/marketplace.json
+          [ -f plugin.json ] && git add plugin.json
+          [ -d .claude-plugin ] && git add .claude-plugin/marketplace.json
+
           if git diff --cached --quiet; then
             echo "No version changes needed"
           else
             git commit -m "chore: sync version to ${{ steps.version.outputs.version }}"
             git push origin main
           fi
-          
-          git add -A
-          git add package.json plugin.json plugins/*/plugin.json .github/plugin/marketplace.json .claude-plugin/marketplace.json
