@@ -8,7 +8,7 @@
   
   Or commit your changes - the pre-commit hook will regenerate this file.
   
-  Last generated: 2026-02-13 22:40 UTC
+  Last generated: 2026-02-13 23:27 UTC
 -->
 
 # Skill Catalog
@@ -31,7 +31,7 @@ This catalog lists all available FabricSkills with their purpose and triggers.
 | [spark-authoring-cli](#spark-authoring-cli) | Authoring | Develop Microsoft Fabric Spark/data engineering workflows wi... |
 | [spark-consumption-cli](#spark-consumption-cli) | Authoring | Explore and analyze data interactively using Fabric Livy ses... |
 | [sqldw-authoring-cli](#sqldw-authoring-cli) | Authoring | Execute authoring T-SQL (DDL, DML, data ingestion, transacti... |
-| [sqldw-consumption-cli](#sqldw-consumption-cli) | Consumption | Execute read-only T-SQL queries against Microsoft Fabric SQL... |
+| [sqldw-consumption-cli](#sqldw-consumption-cli) | Consumption | Execute read-only T-SQL queries against Microsoft Fabric Dat... |
 
 ---
 
@@ -89,7 +89,7 @@ This catalog lists all available FabricSkills with their purpose and triggers.
 
 **Type:** Consumption
 
-**Purpose:** Execute read-only T-SQL queries against Microsoft Fabric SQL analytics endpoints (Lakehouse, Mirrored Database) and Fabric Data Warehouse from agentic CLI environments. Use this skill when the user wants to: (1) explore or query Fabric warehouse/lakehouse/mirrored-DB data from a terminal, (2) generate shell scripts that run T-SQL against Fabric SQL endpoints, (3) monitor query performance or investigate slow queries via CLI, (4) discover schemas, tables, columns, views, or stored procedures on a Fabric SQL endpoint, (5) export query results to files (CSV, TSV, JSON), (6) perform any "chat with my data" interaction against Fabric SQL endpoints from AI Tools.
+**Purpose:** Execute read-only T-SQL queries against Microsoft Fabric Data Warehouse, Lakehouse SQL Endpoints, and Mirrored Databases from agentic CLI environments.
 
 **Location:** `skills/sqldw-consumption-cli/`
 
