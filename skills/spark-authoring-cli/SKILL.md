@@ -3,11 +3,11 @@ name: spark-authoring-cli
 description: >
   Develop Microsoft Fabric Spark/data engineering workflows with intelligent routing to specialized resources.
   Provides core workspace/lakehouse management and routes to: data engineering patterns, development workflow,
-  infrastructure orchestration, or medallion architecture examples. Use when the user wants to: (1) manage Fabric 
-  workspaces and resources, (2) develop notebooks and PySpark applications, (3) design data pipelines and orchestration,
-  (4) provision infrastructure as code, (5) implement medallion architecture. Triggers: "develop notebook", "data engineering",
-  "medallion architecture", "bronze silver gold", "workspace setup", "pipeline design", "infrastructure provisioning",
-  "Delta Lake patterns", "Spark development", "lakehouse configuration".
+  or infrastructure orchestration. Use when the user wants to: (1) manage Fabric workspaces and resources,
+  (2) develop notebooks and PySpark applications, (3) design data pipelines and orchestration,
+  (4) provision infrastructure as code. Triggers: "develop notebook", "data engineering", "workspace setup",
+  "pipeline design", "infrastructure provisioning", "Delta Lake patterns", "Spark development", "lakehouse configuration",
+  "Livy session", "notebook deployment".
 ---
 
 > **Update Check**: Run the **check-updates** skill once per session before proceeding.
@@ -30,13 +30,12 @@ Route user requests to specialized resources:
 
 | Resource | Key Triggers |
 |----------|--------------|
-| ⭐ [medallion-architecture-example.md](resources/medallion-architecture-example.md) | medallion, bronze/silver/gold, end-to-end, lakehouse layers |
 | [data-engineering-patterns.md](resources/data-engineering-patterns.md) | ingestion, transformation, Delta Lake, data quality, MERGE |
 | [development-workflow.md](resources/development-workflow.md) | notebook lifecycle, testing, debugging, parameterization, deployment |
 | [infrastructure-orchestration.md](resources/infrastructure-orchestration.md) | workspace provisioning, pipeline, CI/CD, infrastructure as code, RBAC |
 | (This document) | workspace management, Livy sessions, authentication |
 
-**Read linked resources for details. Start with ⭐ for end-to-end example.**
+> **For Medallion Architecture** (Bronze/Silver/Gold), see the dedicated skill: [e2e-medallion-architecture](../e2e-medallion-architecture/SKILL.md)
 
 ---
 
