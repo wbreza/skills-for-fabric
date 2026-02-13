@@ -64,7 +64,13 @@
     }
   ],
   "broken_references": [],
-  "structural_issues": [],
+  "structural_issues": [
+    {
+      "skill": "spark-authoring-cli",
+      "severity": "WARNING",
+      "message": "Missing Must/Prefer/Avoid or Gotchas/Rules sections"
+    }
+  ],
   "content_warnings": [
     {
       "skill": "check-updates",
@@ -107,7 +113,7 @@
       "has_name": true,
       "has_description": true,
       "has_update_notice": true,
-      "has_must_prefer_avoid": true,
+      "has_must_prefer_avoid": false,
       "has_examples": true,
       "code_blocks_tagged": true,
       "untagged_code_blocks": 0
