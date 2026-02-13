@@ -1,0 +1,31 @@
+{
+  "name": "fabric-skills-marketplace",
+  "metadata": {
+    "description": "Microsoft Fabric Skills marketplace for GitHub Copilot CLI",
+    "version": "0.1.10"
+  },
+  "owner": {
+    "name": "bocrivat_microsoft",
+    "email": "bocrivat@microsoft.com"
+  },
+  "plugins": [
+    {
+      "name": "fabric-skills",
+      "source": "./plugins/fabric",
+      "description": "Complete bundle: all Microsoft Fabric skills for developers and consumers",
+      "version": "0.1.10"
+    },
+    {
+      "name": "fabric-authoring",
+      "source": "./plugins/authoring",
+      "description": "Developer skills for authoring Microsoft Fabric solutions - SDKs, APIs, automation",
+      "version": "0.1.10"
+    },
+    {
+      "name": "fabric-consumption",
+      "source": "./plugins/consumption",
+      "description": "Consumer skills for interactive Fabric operations - queries, exploration, monitoring",
+      "version": "0.1.10"
+    }
+  ]
+}

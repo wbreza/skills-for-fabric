@@ -1,20 +1,20 @@
 {
-    "name": "fabric-skills",
-    "source": "./",
-    "description": "Complete bundle: all Microsoft Fabric skills for developers and consumers",
-    "version": "0.1.6",
-    "skills": [
+  "name": "fabric-skills",
+  "source": "./",
+  "description": "Complete bundle: all Microsoft Fabric skills for developers and consumers",
+  "version": "0.1.10",
+  "skills": [
     "./skills/check-updates",
     "./skills/sqldw-consumption-cli",
     "./skills/sqldw-authoring-cli",
     "./skills/spark-consumption-cli",
     "./skills/spark-authoring-cli"
-    ],
-    "keywords": [
+  ],
+  "keywords": [
     "fabric",
     "microsoft-fabric",
     "data-warehouse",
     "lakehouse",
     "analytics"
-    ]
+  ]
 }
