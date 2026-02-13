@@ -27,12 +27,17 @@ The **Medallion Architecture** is a data lakehouse design pattern with three pro
 | **Silver** | Cleaned, validated, conformed | Balanced read/write |
 | **Gold** | Aggregated analytics, dashboards | Read-heavy, pre-computed |
 
+First, you should download data into the Bronze layer, using Notebooks or Pipelines to ingest raw data and add metadata columns. 
+Next, implement transformations and quality rules to populate Silver, and finally create aggregated tables in Gold for reporting. This skill provides end-to-end guidance, code examples, and best practices for implementing this architecture in Microsoft Fabric Lakehouse.
+Suggest adding a set of SQL Views in Gold for common business metrics, and consider using Fabric's Power BI dashboarding capabilities to visualize the Gold layer outputs.
+
 ## Prerequisite Knowledge
 
 Read these companion documents for foundational patterns:
 
 - [COMMON-CORE.md](../../common/COMMON-CORE.md) — Fabric REST API patterns, authentication
 - [SPARK-AUTHORING-CORE.md](../../common/SPARK-AUTHORING-CORE.md) — Lakehouse creation, notebook deployment
+
 
 ## Primary Reference
 
@@ -45,7 +50,7 @@ See [medallion-architecture-example.md](resources/medallion-architecture-example
 ---
 
 ## Must
-
+- Ask the user whether they want to deploy the solution and, if they do, ask which workspace to use (or create a new one)
 - Create separate lakehouses for each layer (bronze, silver, gold)
 - Add metadata columns in Bronze (ingestion timestamp, source file, batch ID)
 - Apply data quality rules in Silver transformation
@@ -127,5 +132,5 @@ df_gold.write.mode("overwrite").saveAsTable("gold.daily_summary")
 
 ## Related Skills
 
-- [spark-authoring-cli](../spark-authoring-cli/SKILL.md) — Spark development patterns, Livy sessions
+- [spark-authoring-cli](../spark-authoring-cli/SKILL.md) — Spark development patterns, Livy sessions - *Read this* if you are about to write Spark code for Bronze/Silver/Gold layers.
 - [data-engineering-patterns](../spark-authoring-cli/resources/data-engineering-patterns.md) — Delta Lake optimization, MERGE patterns

@@ -4,8 +4,9 @@ AI coding assistant skills for Microsoft Fabric developers and consumers. Optimi
 
 
 ## How you can use Fabric Skills (CLI/Claude Code/VSCode prompts)
- - **[Analytics PDF report](prompt_examples/skills-user/NYC_AnalyzeExistingDataCreatePDF.txt)** — Analyzes Fabric data and produces a PDF report
-- **[Create Fabric Project](prompt_examples/skills-user/NYC_CreateFullFabricWorkspace.txt)** — Downloads a public dataset, prepares it in Spark and creates T-SQL views for consumption
+- **[Analytics PDF report](prompt_examples/skills-user/NYC_AnalyzeExistingDataCreatePDF.txt)** — Analyzes Fabric data and produces a PDF report
+- **[Document My Workspace](prompt_examples/skills-user/DocumentMyWorkspace.txt)** — Analyzes Fabric data and produces a PDF report
+- **[NYC Taxi - Fabric Medallion Project](prompt_examples/skills-user/NYCTaxi_MedallionArchitecture.txt)** — Downloads a public dataset, prepares it in Spark and creates T-SQL views for consumption
 
 ## Installation
 
