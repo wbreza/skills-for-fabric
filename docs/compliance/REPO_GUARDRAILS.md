@@ -46,7 +46,7 @@ This document provides step-by-step instructions for configuring GitHub reposito
    - Bogdan.Crivat@microsoft.com
    - Santhosh.Ravindran@microsoft.com
    - Jeffrey.Wang@microsoft.com
-   - Cristian.Popa@microsoft.com
+   - Cristian.Petculescu@microsoft.com
 3. **Add team to repository**:
    - Repository → Settings → Collaborators and teams
    - Add team: `fabricskills-maintainers` → Role: `Admin`

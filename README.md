@@ -200,9 +200,9 @@ We welcome contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for:
 - [SUPPORT.md](SUPPORT.md) - Getting help
 
 ### For Maintainers
-- [docs/RAI_THREAT_MODEL.md](docs/RAI_THREAT_MODEL.md) - AI security threats and mitigations
-- [docs/SECURITY_BASELINE.md](docs/SECURITY_BASELINE.md) - Supply chain security
-- [docs/REPO_GUARDRAILS.md](docs/REPO_GUARDRAILS.md) - Repository configuration guide
+- [docs/compliance/RAI_THREAT_MODEL.md](docs/compliance/RAI_THREAT_MODEL.md) - AI security threats and mitigations
+- [docs/compliance/SECURITY_BASELINE.md](docs/compliance/SECURITY_BASELINE.md) - Supply chain security
+- [docs/compliance/REPO_GUARDRAILS.md](docs/compliance/REPO_GUARDRAILS.md) - Repository configuration guide
 
 ### Reference
 - [Fabric REST APIs](https://learn.microsoft.com/en-us/rest/api/fabric/articles/)

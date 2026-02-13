@@ -36,7 +36,7 @@ jobs:
       
       - name: Run prompt security scanner
         run: |
-          python scripts/scan_prompt_security.py --path skills/ --strict
+          python .github/scripts/scan_prompt_security.py --path skills/ --strict
       
       - name: Comment results on PR
         if: failure() && github.event_name == 'pull_request'

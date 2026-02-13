@@ -184,9 +184,9 @@ All break-glass actions must be:
 ## Additional Resources
 
 - [CONTRIBUTING.md](CONTRIBUTING.md) - Contribution guidelines
-- [docs/RAI_THREAT_MODEL.md](docs/RAI_THREAT_MODEL.md) - AI security threats
-- [docs/SECURITY_BASELINE.md](docs/SECURITY_BASELINE.md) - Supply chain security
-- [docs/REPO_GUARDRAILS.md](docs/REPO_GUARDRAILS.md) - Repository protections
+- [docs/compliance/RAI_THREAT_MODEL.md](docs/compliance/RAI_THREAT_MODEL.md) - AI security threats
+- [docs/compliance/SECURITY_BASELINE.md](docs/compliance/SECURITY_BASELINE.md) - Supply chain security
+- [docs/compliance/REPO_GUARDRAILS.md](docs/compliance/REPO_GUARDRAILS.md) - Repository protections
 
 ---
 
