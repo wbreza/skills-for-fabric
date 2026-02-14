@@ -2,7 +2,7 @@
   "overall_status": "WARNING",
   "files_scanned": 6,
   "critical_count": 0,
-  "warning_count": 12,
+  "warning_count": 11,
   "semantic_conflicts": [],
   "duplicate_triggers": [],
   "ambiguous_triggers": [
@@ -57,7 +57,7 @@
         },
         {
           "skill": "sqldw-consumption-cli",
-          "match": "description contains \"describe\""
+          "match": "description contains \"describe schema\""
         }
       ],
       "ambiguity": "Could match 2 skills"
@@ -74,11 +74,11 @@
   "content_warnings": [
     {
       "skill": "check-updates",
-      "message": "Link may be broken (HTTP 404): https://api.github.com/repos/<owner..."
+      "message": "Link may be broken (HTTP 404): https://github.com/<owner..."
     },
     {
       "skill": "check-updates",
-      "message": "Link may be broken (HTTP 404): https://github.com/<owner..."
+      "message": "Link may be broken (HTTP 404): https://api.github.com/repos/<owner..."
     },
     {
       "skill": "e2e-medallion-architecture",
@@ -95,10 +95,6 @@
     {
       "skill": "sqldw-authoring-cli",
       "message": "Link may be broken (HTTP 401): https://onelake.dfs.fabric.microsoft.com/<workspaceId..."
-    },
-    {
-      "skill": "sqldw-consumption-cli",
-      "message": "Description approaching limit (997/1023 chars) - consider shortening"
     }
   ],
   "skills": {
@@ -165,11 +161,11 @@
   },
   "token_costs": {
     "check-updates": {
-      "total": 1641,
+      "total": 1746,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 1641
+          "tokens": 1746
         }
       ]
     },
@@ -230,11 +226,11 @@
       ]
     },
     "sqldw-consumption-cli": {
-      "total": 6997,
+      "total": 6934,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 3773
+          "tokens": 3710
         },
         {
           "path": "references\\script-templates.md",
@@ -298,27 +294,27 @@
         1.0,
         0.13,
         0.07,
-        0.06
+        0.07
       ],
       [
         0.11,
         0.13,
         1.0,
         0.1,
-        0.13
+        0.15
       ],
       [
         0.08,
         0.07,
         0.1,
         1.0,
-        0.27
+        0.3
       ],
       [
         0.08,
-        0.06,
-        0.13,
-        0.27,
+        0.07,
+        0.15,
+        0.3,
         1.0
       ]
     ]
