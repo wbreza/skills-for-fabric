@@ -174,7 +174,7 @@
       ]
     },
     "e2e-medallion-architecture": {
-      "total": 3505,
+      "total": 3658,
       "files": [
         {
           "path": "resources\\medallion-architecture-example.md",
@@ -182,7 +182,7 @@
         },
         {
           "path": "SKILL.md",
-          "tokens": 1267
+          "tokens": 1420
         }
       ]
     },
