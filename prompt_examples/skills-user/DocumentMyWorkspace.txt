@@ -1,4 +1,4 @@
-Document my Fabric Workspace : take a look at the Fabric workspace called salesforce_to_Fabric . 
+Document my Fabric Workspace : take a look at the Fabric workspace called FabricCLIDemo . 
 Please document the data solution, the role of each artifact, the lineage, and what happens in which artifact with my data. 
 Look at notebooks and pipelines to understand what they do.
 See if there is any interesting business logic in views or stored procedures in warehouses or SQL Endpoints.
