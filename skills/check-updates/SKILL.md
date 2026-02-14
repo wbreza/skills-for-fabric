@@ -14,16 +14,16 @@ This skill checks for updates to the FabricSkills marketplace at the start of ea
 
 ## When to Run
 
-Run this check **once per session** when any FabricSkills skill is first invoked. Skip if already checked this session.
+Run this check **once per day** when any FabricSkills skill is first invoked. Skip if already checked today.
 
 ## Session State
 
-Before checking, look for a session state marker indicating the check was already performed:
-- **GitHub Copilot CLI / VS Code**: Check for file `fabric-skills-update-checked` in the session state folder
-- **Claude Code**: Check session memory for `fabric_skills_update_checked = true`
-- **Other tools**: Use equivalent session/memory mechanism
+Before checking, look for a session state marker indicating the check was already performed **today**:
+- **GitHub Copilot CLI / VS Code**: Check for file `fabric-skills-update-checked` in the session state folder. The file contains the date (YYYY-MM-DD) of the last check. If the file exists **and** the date inside matches today's date, skip the check.
+- **Claude Code**: Check session memory for `fabric_skills_update_checked_date`. If it matches today's date (YYYY-MM-DD), skip the check.
+- **Other tools**: Use equivalent session/memory mechanism with a date-based marker.
 
-If the marker exists, skip the update check and proceed with the requested skill.
+If the marker exists **and the recorded date is today**, skip the update check and proceed with the requested skill. If the marker is missing or the date is older than today, run the update check.
 
 ## Update Check Procedure
 
@@ -140,11 +140,11 @@ Would you like to update now? (The current skill will still work)
 
 ### Step 6: Set Session Marker
 
-After completing the check (regardless of result), set the session state marker to prevent redundant checks.
+After completing the check (regardless of result), write today's date (YYYY-MM-DD) into the session state marker file to prevent redundant checks for the rest of the day.
 
 ## Must
 
-- Check for updates only once per session
+- Check for updates only once per day (based on calendar date, not session lifetime)
 - Always proceed with the requested skill after the check (non-blocking)
 - Handle network errors gracefully (show warning, continue with skill)
 - Display the CHANGELOG.md content for versions between current and latest
@@ -160,7 +160,7 @@ After completing the check (regardless of result), set the session state marker 
 ## Avoid
 
 - Blocking the user from using skills if update check fails
-- Checking on every skill invocation (once per session is sufficient)
+- Checking on every skill invocation (once per day is sufficient)
 - Attempting Method C (public API) before trying Methods A or B
 - Relying solely on unauthenticated public API calls (will fail for private repos)
 - Auto-updating without user consent
