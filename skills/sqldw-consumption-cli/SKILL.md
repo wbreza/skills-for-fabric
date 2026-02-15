@@ -6,8 +6,8 @@ description: >
   (2) ask questions about tables/schemas via T-SQL, (3) generate SQL shell scripts, (4) monitor SQL query performance,
   (5) discover schemas, tables, columns, views, procedures, (6) export SQL results to CSV/TSV/JSON, (7) chat with SQL data.
   Triggers: "warehouse", "explore warehouse", "T-SQL query", "SQL query on warehouse", "show warehouse tables", 
-  "query tables", "ask about tables", "what's in my SQL endpoint", "describe warehouse schema", "SQL endpoint", 
-  "generate SQL script", "warehouse performance", "export data", "connect to warehouse".
+  "show lakehouse tables", "query tables", "ask about tables", "what's in my SQL endpoint", "describe warehouse schema", 
+  "SQL endpoint", "generate SQL script", "warehouse performance", "export data", "connect to warehouse".
 ---
 
 > **Update Check — ONCE PER SESSION (mandatory)**
