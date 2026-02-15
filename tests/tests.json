@@ -1,0 +1,14 @@
+[
+  {
+    "name": "sqldw-consumption-basic-query",
+    "prompt": "in my msit fabric, i have a lakehouse in the CristianTest workspace - named LSEGDemo. Tell me how many rows are in the nyctlc table?",
+    "expectedSkills": ["sqldw-consumption-cli"],
+    "expectedResults": ["76,513,115"]
+  },
+  {
+    "name": "sqldw-consumption-advanced-query",
+    "prompt": "in my msit fabric, i have a lakehouse in the CristianTest workspace - named LSEGDemo. Get me the average trip distance broken down by vendor id",
+    "expectedSkills": ["sqldw-consumption-cli"],
+    "expectedResults": ["2.85", "2.92"]
+  }
+]
