@@ -6,8 +6,8 @@ description: >
   or infrastructure orchestration. Use when the user wants to: (1) manage Fabric workspaces and resources,
   (2) develop notebooks and PySpark applications, (3) design data pipelines and orchestration,
   (4) provision infrastructure as code. Triggers: "develop notebook", "data engineering", "workspace setup",
-  "pipeline design", "infrastructure provisioning", "Delta Lake patterns", "Spark development", "lakehouse configuration",
-  "Livy session", "notebook deployment".
+  "pipeline design", "infrastructure provisioning", "Delta Lake patterns", "Spark development", 
+  "lakehouse configuration", "organize lakehouse tables", "create Livy session", "notebook deployment".
 ---
 
 > **Update Check**: Run the **check-updates** skill once per session before proceeding.
@@ -78,7 +78,16 @@ workspace_id=$(az rest --method post --resource "https://api.fabric.microsoft.co
 
 lakehouse_id=$(az rest --method post --resource "https://api.fabric.microsoft.com" \
   --url "https://api.fabric.microsoft.com/v1/workspaces/$workspace_id/items" \
-  --body '{"displayName": "DevLakehouse", "type": "Lakehouse"}' --query "id" --output tsv)
+  --body '{"displayName": "DevLakehouse", "type": "Lakehouse", "creationPayload": {"enableSchemas": true}}' --query "id" --output tsv)
+```
+
+### Organize Lakehouse Tables with Schemas
+```python
+# See SPARK-AUTHORING-CORE.md §1.5 for table organization patterns
+# Create schemas for medallion architecture
+spark.sql("CREATE SCHEMA IF NOT EXISTS bronze")
+spark.sql("CREATE SCHEMA IF NOT EXISTS silver")
+spark.sql("CREATE SCHEMA IF NOT EXISTS gold")
 ```
 
 ### Create Livy Session

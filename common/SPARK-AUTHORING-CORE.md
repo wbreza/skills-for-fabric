@@ -18,7 +18,8 @@ Authoring and consumption workflows often overlap. This document covers what is 
 | Livy session management, data queries, exploration | `SPARK-CONSUMPTION-CORE.md` §2, §3 |
 | PySpark analytics patterns, SQL via Livy | `SPARK-CONSUMPTION-CORE.md` §4 |
 | Workspace and lakehouse discovery | `COMMON-CORE.md` §3, `COMMON-CLI.md` §2 |
-| **Lakehouse creation and configuration** | **This document §1** |
+| **Lakehouse creation and configuration** | **This document §1.1-§1.3** |
+| **Lakehouse schema organization** | **This document §1.5** |
 | **Notebook deployment and management** | **This document §2** |
 | **Notebook execution and job scheduling** | **This document §3** |
 | **CI/CD and automation patterns** | **This document §4** |
@@ -33,6 +34,7 @@ Authoring and consumption workflows often overlap. This document covers what is 
 |---|---|---|---|---|
 | Create via REST API | ✅ | ✅ | ✅ | ✅ |
 | Deploy content | ✅ | ✅ | ✅ | ✅ |
+| Schema organization | ✅ | ❌ | ❌ | ❌ |
 | Execute/Schedule | ❌ | ✅ | ✅ | ✅ |
 | Parameter passing | ❌ | ✅ | ✅ | ✅ |
 | Monitoring & status | ❌ | ✅ | ✅ | ✅ |
@@ -51,7 +53,10 @@ Authoring and consumption workflows often overlap. This document covers what is 
 {
   "displayName": "MyLakehouse",
   "type": "Lakehouse", 
-  "description": "Data lakehouse for analytics workloads"
+  "description": "Data lakehouse for analytics workloads",
+  "creationPayload": {
+    "enableSchemas": true
+  }
 }
 ```
 
@@ -64,6 +69,11 @@ Authoring and consumption workflows often overlap. This document covers what is 
   "workspaceId": "87654321-4321-4321-4321-210987654321"
 }
 ```
+
+**Schema Support**:
+- Set `enableSchemas: true` in `creationPayload` to enable multi-schema support (recommended)
+- Without this property, lakehouse only supports the default `dbo` schema
+- Schemas can be created post-creation via Spark SQL or SQL Endpoint (see §1.5)
 
 ### 1.2 Lakehouse Configuration
 
@@ -124,6 +134,49 @@ DELETE /workspaces/{workspaceId}/items/{lakehouseId}
 - **OneLake Data**: All data in Tables/ and Files/ permanently removed
 - **Shortcuts**: External shortcuts remain, but become inaccessible
 - **Notebook Dependencies**: Notebooks referencing this lakehouse will fail at runtime
+
+### 1.5 Lakehouse Schema Organization
+
+**Schemas** (databases/namespaces) provide logical organization for tables within a lakehouse. Common use cases: medallion architecture (bronze/silver/gold), domain separation, access control.
+
+**Creating Schemas**:
+```python
+# Via Spark SQL (recommended)
+spark.sql("CREATE SCHEMA IF NOT EXISTS bronze COMMENT 'Raw data layer'")
+spark.sql("CREATE SCHEMA IF NOT EXISTS silver")
+spark.sql("CREATE SCHEMA IF NOT EXISTS gold")
+
+# Verify
+spark.sql("SHOW SCHEMAS").show()
+```
+
+**Via SQL Endpoint** (T-SQL):
+```sql
+CREATE SCHEMA bronze;
+CREATE SCHEMA silver;
+CREATE SCHEMA gold;
+```
+
+**Using Schemas**:
+```python
+# Create table in schema
+spark.sql("CREATE TABLE bronze.raw_data (...) USING DELTA")
+
+# DataFrame API
+df.write.format("delta").saveAsTable("silver.cleansed_data")
+
+# Query across schemas
+spark.sql("SELECT * FROM bronze.raw JOIN silver.cleansed ON ...")
+
+# Set default schema
+spark.sql("USE silver")
+```
+
+**Best Practices**:
+- Use lowercase names for consistency
+- Default schema is `dbo`; tables without prefix go here
+- Schema deletion: `DROP SCHEMA name` (empty) or `DROP SCHEMA name CASCADE` (with tables)
+- Permissions via SQL Endpoint: `GRANT SELECT ON SCHEMA::gold TO [user@domain.com]`
 
 ---
 
