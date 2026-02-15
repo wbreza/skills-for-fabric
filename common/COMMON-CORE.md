@@ -425,6 +425,58 @@ Content-Type: application/json
 }
 ```
 
+#### When Capacity is Required
+
+The following item types **require** workspace capacity assignment before creation:
+- **Lakehouse** — Delta Lake storage with SQL analytics endpoint
+- **Warehouse** — T-SQL data warehouse
+- **Spark Job Definition** — Batch Spark jobs
+- **Notebook** (execution) — Notebooks can be created without capacity but cannot execute
+
+Without capacity, creation fails with:
+```
+Error: FeatureNotAvailable - This workspace does not have capacity assigned
+```
+
+#### Capacity Assignment Patterns
+
+**Pattern 1: Assign During Creation (Recommended)**
+Include `capacityId` in workspace creation payload (as shown above).
+
+**Pattern 2: Assign After Creation**
+Create workspace first, then call `POST /v1/workspaces/{id}/assignToCapacity` (see §11.2).
+
+**Capacity Discovery**
+Use `GET /v1/capacities` to list available capacities (see §11.1 for response format and selection guidance).
+
+#### Validation After Creation
+
+Always verify capacity assignment before creating capacity-dependent items:
+
+```
+GET /v1/workspaces/<workspaceId>
+Authorization: Bearer <token>
+```
+
+**Check response fields**:
+- `capacityId` — Must be present and non-null
+- `capacityAssignmentProgress` — Should be "Completed"
+
+#### Must/Prefer/Avoid
+
+**Must**:
+- Assign capacity before creating Lakehouse, Warehouse, or Spark items
+- Verify capacity assignment (GET workspace) before creating capacity-dependent items
+- Handle "no capacities available" scenario gracefully with clear error message
+
+**Prefer**:
+- Assign capacity during workspace creation (single API call vs. two-step process)
+- List capacities first (`GET /v1/capacities`) and use first active capacity
+
+**Avoid**:
+- Creating capacity-dependent items without verifying workspace has capacity
+- Assuming capacity is assigned without explicit verification call
+
 ### 4.10 Workspace Role Assignment
 
 ```
@@ -776,6 +828,31 @@ Authorization: Bearer <token>
 
 Returns all capacities the caller has access to.
 
+**Response** (`200 OK`):
+```json
+{
+  "value": [
+    {
+      "id": "<capacityId>",
+      "displayName": "Fabric-F64",
+      "sku": "F64",
+      "region": "East US",
+      "state": "Active"
+    }
+  ]
+}
+```
+
+**Capacity Selection Pattern**:
+- Filter to `"state": "Active"` capacities only
+- Use first available capacity, or prompt user if multiple exist and user preference matters
+- **Minimum SKU requirements**: F2 (2 CU) for development/testing, F64+ recommended for production workloads
+
+**No Capacities Available**:
+- If response returns empty array, user must provision capacity via Fabric portal or Azure
+- Workspace creation will succeed but Lakehouse/Warehouse creation will fail
+- Provide clear error: "No active capacities found. Please provision capacity in Fabric Admin Portal."
+
 ### 11.2 Assign Workspace to Capacity
 
 ```
@@ -786,6 +863,16 @@ Content-Type: application/json
   "capacityId": "<capacityId>"
 }
 ```
+
+**When to Use**:
+- Workspace already exists without capacity
+- Migrating workspace to different capacity
+- Capacity was unassigned and needs re-assignment
+
+**Must/Prefer/Avoid**:
+- **MUST**: Verify capacity assignment completed before creating items (check `capacityAssignmentProgress`)
+- **PREFER**: Assign capacity during workspace creation (§4.9) rather than post-creation
+- **AVOID**: Calling this API repeatedly (capacity assignment is immediate but may show "InProgress" briefly)
 
 ---
 

@@ -49,8 +49,14 @@ Route user requests to specialized resources:
 > - COMMON-CLI.md for `az rest` usage, token acquisition
 > - SPARK-AUTHORING-CORE.md for deployment patterns
 >
-> **Rule 3 — Validate resources before operations.**
-> Always verify workspace and lakehouse IDs exist before attempting operations.
+> **Rule 3 — Validate prerequisites before operations.**
+> Verify workspace has capacity assigned (see COMMON-CORE.md §4.9 and §11) and resource IDs exist before attempting operations.
+>
+> **Rule 4 — Verify deployments.**
+> After notebook content upload or lakehouse attachment, call `getDefinition` to confirm success. See SPARK-AUTHORING-CORE.md §2.7 for verification patterns.
+>
+> **Rule 5 — Monitor job execution.**
+> Capture job instance ID after execution and poll status before starting dependent jobs. See SPARK-AUTHORING-CORE.md §3.2-§3.3 for monitoring patterns.
 
 ---
 
