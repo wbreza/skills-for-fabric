@@ -1,9 +1,9 @@
 ---
 name: spark-consumption-cli
 description: >
-  Explore and analyze data interactively using Fabric Livy sessions and REST APIs. Triggers: "explore my lakehouse with Spark", 
-  "run PySpark query on lakehouse", "run Spark SQL query", "analyze lakehouse data with Python", "show Spark tables", "data quality check with Spark", 
-  "create a Livy session", "interactive data exploration", "Spark DataFrame analysis", "Python data analysis".
+  Analyze lakehouse data interactively using Fabric Livy sessions and PySpark/Spark SQL. Triggers: "PySpark", 
+  "Spark SQL", "analyze with PySpark", "Spark DataFrame", "Livy session", 
+  "lakehouse with Python", "PySpark analysis", "PySpark data quality".
 ---
 
 > **Update Check — ONCE PER SESSION (mandatory)**
