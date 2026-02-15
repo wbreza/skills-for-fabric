@@ -335,7 +335,55 @@ az rest --method get \
   --output tsv
 ```
 
-### 2.8 Create Workspace
+### 2.8 Catalog Search (Cross-Workspace Item Discovery)
+
+**Prefer this over §2.7** when searching by name across all workspaces, or when the workspace is unknown.
+See COMMON-CORE.md §4.8 for full request/response schema.
+
+> **Temporary endpoint** — Uses the pre-release URL. Will change to
+> `https://api.fabric.microsoft.com/v1/catalog/search` at GA.
+
+```bash
+# Search for items by name across all accessible workspaces
+az rest --method post \
+  --resource "https://api.fabric.microsoft.com" \
+  --url "https://df-msit-scus-redirect.analysis.windows.net/v1/__private/internalCatalog/search" \
+  --body '{"search": "SalesLakehouse"}'\
+  --query "value[].{name:displayName, type:type, workspace:workspaceName, id:id}" \
+  --output table
+
+# Search filtered by item type (OData filter syntax)
+az rest --method post \
+  --resource "https://api.fabric.microsoft.com" \
+  --url "https://df-msit-scus-redirect.analysis.windows.net/v1/__private/internalCatalog/search" \
+  --body '{"search": "Sales", "filter":"Type eq '\''Lakehouse'\'' or Type eq '\''Warehouse'\''"}' \
+  --query "value[].{name:displayName, type:type, workspace:workspaceName, id:id}" \
+  --output table
+
+# Paginated search (pageSize 1-1000)
+az rest --method post \
+  --resource "https://api.fabric.microsoft.com" \
+  --url "https://df-msit-scus-redirect.analysis.windows.net/v1/__private/internalCatalog/search" \
+  --body '{"search": "Revenue","filter": "Type eq '\''Report'\''", "pageSize": 5}' \
+  --query "value[].{name:displayName, workspace:workspaceName}" \
+  --output table
+
+# Find item ID by name (cross-workspace — no need to know workspace ID)
+ITEM_ID=$(az rest --method post \
+  --resource "https://api.fabric.microsoft.com" \
+  --url "https://df-msit-scus-redirect.analysis.windows.net/v1/__private/internalCatalog/search" \
+  --body "{\"search\": \"$ITEM_NAME\", \"filter\": \"Type eq '$ITEM_TYPE'\"}" \
+  --query "value[?displayName=='$ITEM_NAME'] | [0].id" \
+  --output tsv)
+```
+
+> **Note**: Catalog Search returns catalog metadata only. After finding an item, use the type-specific
+> GET endpoint (§2.5, §2.6) with the `workspaceId` and `id` from the search result to get
+> full properties like `connectionString` or `sqlEndpointProperties`.
+>
+> **Unsupported types**: Dashboard, Dataflow (Gen1), Dataflow (Gen2) are not returned.
+
+### 2.9 Create Workspace
 
 ```bash
 az rest --method post \
@@ -344,7 +392,7 @@ az rest --method post \
   --body '{"displayName": "NewWorkspace", "description": "Created via CLI", "capacityId": "<capacityId>"}'
 ```
 
-### 2.9 Workspace Role Assignment
+### 2.10 Workspace Role Assignment
 
 ```bash
 az rest --method post \
@@ -356,7 +404,7 @@ az rest --method post \
   }'
 ```
 
-### 2.10 Provision Workspace Identity
+### 2.11 Provision Workspace Identity
 
 ```bash
 az rest --method post \
@@ -364,7 +412,7 @@ az rest --method post \
   --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/provisionIdentity"
 ```
 
-### 2.11 List Capacities
+### 2.12 List Capacities
 
 ```bash
 az rest --method get \
@@ -372,7 +420,7 @@ az rest --method get \
   --url "https://api.fabric.microsoft.com/v1/capacities"
 ```
 
-### 2.12 Admin APIs
+### 2.13 Admin APIs
 
 ```bash
 # List all workspaces (tenant-wide, requires Fabric admin)
@@ -388,7 +436,7 @@ az rest --method get \
 
 > **Rate limit**: Admin APIs are capped at **200 requests/hour** per principal.
 
-### 2.13 Item Creation
+### 2.14 Item Creation
 
 **Generic Item Creation**:
 ```bash
@@ -449,7 +497,7 @@ LAKEHOUSE_ID=$(az rest --method post \
 echo "Created lakehouse: $LAKEHOUSE_ID"
 ```
 
-### 2.14 Notebook CRUD Operations
+### 2.15 Notebook CRUD Operations
 
 **Create Empty Notebook**:
 ```bash

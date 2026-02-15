@@ -18,8 +18,8 @@ description: >
 
 Read these companion documents — they contain the foundational context this skill depends on:
 
-- [COMMON-CORE.md](../../common/COMMON-CORE.md) — Fabric REST API patterns, authentication, token audiences, item discovery.
-- [COMMON-CLI.md](../../common/COMMON-CLI.md) — `az rest`, `az login`, token acquisition, Fabric REST via CLI.
+- [COMMON-CORE.md](../../common/COMMON-CORE.md) — Fabric REST API patterns, authentication, token audiences, item discovery. Use §4.8 (Catalog Search API) to find artifacts by name across workspaces.
+- [COMMON-CLI.md](../../common/COMMON-CLI.md) — `az rest`, `az login`, token acquisition, Fabric REST via CLI. See §2.8 for Catalog Search CLI recipes.
 - [SPARK-AUTHORING-CORE.md](../../common/SPARK-AUTHORING-CORE.md) — Authoring-specific patterns for Spark development, notebook deployment, lakehouse creation, job execution, and CI/CD automation.
 
 ---
@@ -45,12 +45,12 @@ Route user requests to specialized resources:
 > Route to specialized resources based on user intent. Only use core operations for basic workspace/session management.
 >
 > **Rule 2 — Reference COMMON-* files for standard patterns.**
-> - COMMON-CORE.md for API patterns, authentication, item discovery
-> - COMMON-CLI.md for `az rest` usage, token acquisition
+> - COMMON-CORE.md for API patterns, authentication, item discovery (§4.8 Catalog Search)
+> - COMMON-CLI.md for `az rest` usage, token acquisition, Catalog Search CLI recipes (§2.8)
 > - SPARK-AUTHORING-CORE.md for deployment patterns
 >
 > **Rule 3 — Validate prerequisites before operations.**
-> Verify workspace has capacity assigned (see COMMON-CORE.md §4.9 and §11) and resource IDs exist before attempting operations.
+> Verify workspace has capacity assigned (see COMMON-CORE.md §4.10 and §11) and resource IDs exist before attempting operations.
 >
 > **Rule 4 — Verify deployments.**
 > After notebook content upload or lakehouse attachment, call `getDefinition` to confirm success. See SPARK-AUTHORING-CORE.md §2.7 for verification patterns.

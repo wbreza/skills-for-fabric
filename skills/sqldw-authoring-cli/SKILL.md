@@ -24,8 +24,8 @@ description: >
 
 Read these companion documents — they contain the foundational context this skill depends on:
 
-- [COMMON-CORE.md](../../common/COMMON-CORE.md) — Fabric REST API patterns, authentication, token audiences, item discovery.
-- [COMMON-CLI.md](../../common/COMMON-CLI.md) — `az rest`, `az login`, token acquisition, Fabric REST via CLI.
+- [COMMON-CORE.md](../../common/COMMON-CORE.md) — Fabric REST API patterns, authentication, token audiences, item discovery. Use §4.8 (Catalog Search API) to find artifacts by name across workspaces.
+- [COMMON-CLI.md](../../common/COMMON-CLI.md) — `az rest`, `az login`, token acquisition, Fabric REST via CLI. See §2.8 for Catalog Search CLI recipes.
 - [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) — Full authoring T-SQL surface: DDL, DML, COPY INTO, OPENROWSET, transactions, stored procedures, schema evolution, IDENTITY, time travel, snapshots, CI/CD, gotchas.
 
 Also reference:
@@ -397,7 +397,7 @@ For CLI-specific issues: [COMMON-CLI.md](../../common/COMMON-CLI.md) §11.
 
 ### MUST DO
 
-- **Verify workspace has capacity before creating warehouse** — call `GET /v1/workspaces/{id}` and check `capacityId` field (see COMMON-CORE.md §4.9 and §11).
+- **Verify workspace has capacity before creating warehouse** — call `GET /v1/workspaces/{id}` and check `capacityId` field (see COMMON-CORE.md §4.10 and §11).
 - **Always `-d <WarehouseName>`** — FQDN alone is insufficient.
 - **Always `-G` or `--authentication-method`** — SQL auth not supported.
 - **`az login` first** — ActiveDirectoryDefault uses az session.

@@ -16,7 +16,8 @@ description: >
 
 ## Prerequisites
 
-- [COMMON-CLI.md](../../common/COMMON-CLI.md) §1.5 — API configuration and environment detection  
+- [COMMON-CLI.md](../../common/COMMON-CLI.md) §1.5 — API configuration and environment detection. See §2.8 for Catalog Search CLI recipes.
+- [COMMON-CORE.md](../../common/COMMON-CORE.md) §4.8 — Catalog Search API for finding artifacts by name across workspaces.
 - [SPARK-CONSUMPTION-CORE.md](../../common/SPARK-CONSUMPTION-CORE.md) — Core patterns
 
 ## Must/Prefer/Avoid
@@ -51,12 +52,17 @@ description: >
 
 **Authentication**: Use token acquisition from [COMMON-CLI.md](../../common/COMMON-CLI.md) §1.5
 
-### 2. Workspace Discovery
+### 2. Workspace & Item Discovery
+
+**Preferred**: Use [Catalog Search](../../common/COMMON-CLI.md) §2.8 to find workspaces and items by name across all workspaces in a single call.
+
+**Fallback** (when workspace is already known):
 ```bash
-# Discover and select workspace/lakehouse
+# List workspaces
 az rest --method get --resource "$FABRIC_RESOURCE_SCOPE" --url "$FABRIC_API_URL/workspaces" --query "value[].{name:displayName, id:id}" --output table
 read -p "Workspace ID: " workspaceId
 
+# List lakehouses in workspace
 az rest --method get --resource "$FABRIC_RESOURCE_SCOPE" --url "$FABRIC_API_URL/workspaces/$workspaceId/items?type=Lakehouse" --query "value[].{name:displayName, id:id}" --output table  
 read -p "Lakehouse ID: " lakehouseId
 ```

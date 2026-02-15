@@ -342,22 +342,117 @@ GET /v1/workspaces/<workspaceId>/lakehouses/<lakehouseId>
 
 ### 4.6 Resolve Item by Name
 
-There is **no direct "get by name" API**. To find an item by `displayName`:
+To find an item by `displayName`, **prefer the Catalog Search API** (§4.8) which searches
+across all accessible workspaces in a single call. Alternatively, for workspace-scoped lookup:
 
 1. Call `GET /v1/workspaces/<workspaceId>/items?type=<ItemType>`
 2. Iterate (with pagination) until you find the matching `displayName`.
 
-> **Best practice**: Cache workspace ID ↔ name and item ID ↔ name mappings
-> to avoid repeated list calls.
+> **Best practice**: Use the Catalog Search API (§4.8) for cross-workspace item discovery.
+> Fall back to per-workspace list calls only when you already know the target workspace.
 
 ### 4.7 Resolve Workspace by Name
 
-Similarly, there is no direct lookup by workspace name:
+To find a workspace by name, **prefer the Catalog Search API** (§4.8) which can search
+by name across all accessible workspaces. Alternatively:
 
 1. Call `GET /v1/workspaces`
 2. Iterate (with pagination) until you find the matching `displayName`.
 
-### 4.8 Get Item Connections
+### 4.8 Catalog Search API (Cross-Workspace Item Discovery)
+
+> **Preview API** — This endpoint is in preview and may change. Check the
+> [Fabric REST API reference](https://learn.microsoft.com/en-us/rest/api/fabric/core/catalog/search)
+> for the latest specification.
+
+The Catalog Search API enables **cross-workspace discovery** of OneLake catalog entries.
+Unlike the per-workspace list APIs (§4.3, §4.4), this endpoint searches across all
+workspaces the caller has access to in a single request. Results are filtered to entries
+the calling principal is authorized to access. **Use this as the preferred method** when
+the user asks to "find", "search for", or "locate" an artifact by name, type, or description.
+
+A **CatalogEntry** is a discoverable metadata representation of a Microsoft Fabric entity,
+currently scoped to workspace items. Catalog entries are for metadata discovery only and
+do not grant access to underlying data or item content.
+
+> **Temporary endpoint** — While the Catalog Search API is in pre-release, use the
+> endpoint below. This will change to `https://api.fabric.microsoft.com/v1/catalog/search`
+> once the API reaches general availability.
+
+```
+POST https://df-msit-scus-redirect.analysis.windows.net/v1/__private/internalCatalog/search
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "search": "Sales Revenue",
+  "pageSize": 10,
+  "filter": "Type eq 'Report' or Type eq 'Lakehouse'"
+}
+```
+
+**Request body fields (`CatalogQueryRequest`):**
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `search` | string | **Yes** | Free-text query matched against `displayName`, `description`, and workspace name of the catalog entry. |
+| `filter` | string | No | OData-style filter string. Currently supports filtering by item type. Operators: `eq` (equals), `ne` (not equals), `or` (logical OR), `()` (grouping). E.g. `"Type eq 'Lakehouse'"`, `"Type eq 'Report' or Type eq 'Warehouse'"`. |
+| `pageSize` | integer | No | Number of results per page (1–1000). |
+| `continuationToken` | string | No | Token from a previous response to fetch the next page. |
+
+**Response** (`200 OK` — `CatalogQueryResponse`):
+```json
+{
+  "value": [
+    {
+      "id": "0acd697c-1550-43cd-b998-91bfb12347c6",
+      "type": "Report",
+      "catalogEntryType": "FabricItem",
+      "displayName": "Monthly Sales Revenue",
+      "description": "Consolidated revenue report for the current fiscal year.",
+      "workspaceId": "18cd155c-7850-15cd-a998-91bfb12347aa",
+      "workspaceName": "Sales Department"
+    }
+  ],
+  "continuationToken": "lyJ1257lksfdfG=="
+}
+```
+
+**Response item fields (`ItemCatalogEntry`):**
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | string (uuid) | The objectId of the catalog entry. |
+| `type` | string | The Fabric item type (see §1.2). |
+| `catalogEntryType` | string | Always `"FabricItem"` (additional types may be added). |
+| `displayName` | string | The display name of the catalog entry. |
+| `description` | string | The description of the catalog entry. |
+| `workspaceId` | string (uuid) | The workspace containing the item. |
+| `workspaceName` | string | The display name of the workspace. |
+
+**Unsupported item types**: Dashboard, Dataflow (Gen1), Dataflow (Gen2) are not returned by Catalog Search.
+
+**When to use Catalog Search vs List Items:**
+
+| Scenario | Use |
+|---|---|
+| Find item by name across all workspaces | Catalog Search (`POST /v1/catalog/search`) |
+| Find all items of a type across workspaces | Catalog Search with `filter` (e.g. `"Type eq 'Lakehouse'"`) |
+| List all items in a known workspace | List Items (`GET /v1/workspaces/{id}/items`) — §4.3 |
+| Get type-specific properties (connectionString, etc.) | Type-specific GET (`GET /v1/workspaces/{id}/lakehouses/{id}`) — §4.5 |
+
+> **Note**: Catalog Search returns catalog metadata only (display name, description,
+> type, workspace). It does **not** return type-specific properties (e.g. `connectionString`,
+> `sqlEndpointProperties`). After finding an item via search, call the type-specific
+> GET endpoint (§4.5) with the `workspaceId` and `id` from the result.
+
+**Permissions**: Requires delegated scope `Catalog.Read.All`. Supports user, service principal, and managed identity callers.
+
+**Rate limiting**: Returns `429 Too Many Requests` with a `Retry-After` header (in seconds) when throttled.
+
+**Pagination**: Pass `pageSize` (1–1000) and use `continuationToken` from the response to fetch subsequent pages.
+
+### 4.9 Get Item Connections
 
 ```
 GET /v1/workspaces/<workspaceId>/items/<itemId>/connections
@@ -366,7 +461,7 @@ Authorization: Bearer <token>
 
 Returns SQL connection strings, OneLake paths, and other connectivity info.
 
-### 4.9 Create Workspace
+### 4.10 Create Workspace
 
 ```
 POST /v1/workspaces
@@ -441,7 +536,7 @@ Authorization: Bearer <token>
 - Creating capacity-dependent items without verifying workspace has capacity
 - Assuming capacity is assigned without explicit verification call
 
-### 4.10 Workspace Role Assignment
+### 4.11 Workspace Role Assignment
 
 ```
 POST /v1/workspaces/<workspaceId>/roleAssignments
@@ -457,7 +552,7 @@ Content-Type: application/json
 }
 ```
 
-### 4.11 Provision Workspace Identity
+### 4.12 Provision Workspace Identity
 
 ```
 POST /v1/workspaces/<workspaceId>/provisionIdentity
@@ -472,7 +567,7 @@ Authorization: Bearer <token>
 }
 ```
 
-### 4.12 Admin APIs
+### 4.13 Admin APIs
 
 Admin APIs allow tenant-wide queries. They require the caller to be a **Fabric administrator** or an authorised service principal.
 
@@ -485,7 +580,7 @@ GET /v1/admin/items?workspaceId=<wsId>&type=<itemType>
 
 Admin APIs support pagination (max 10,000 records per page) and are rate-limited to **200 requests per hour**.
 
-### 4.13 Item Creation
+### 4.14 Item Creation
 
 **Generic Item Creation**:
 ```
@@ -835,7 +930,7 @@ Content-Type: application/json
 
 **Must/Prefer/Avoid**:
 - **MUST**: Verify capacity assignment completed before creating items (check `capacityAssignmentProgress`)
-- **PREFER**: Assign capacity during workspace creation (§4.9) rather than post-creation
+- **PREFER**: Assign capacity during workspace creation (§4.10) rather than post-creation
 - **AVOID**: Calling this API repeatedly (capacity assignment is immediate but may show "InProgress" briefly)
 
 ---

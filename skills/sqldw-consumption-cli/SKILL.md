@@ -22,8 +22,8 @@ description: >
 
 Read these companion documents — they contain the foundational context this skill depends on:
 
-- [COMMON-CORE.md](../../common/COMMON-CORE.md) — Fabric REST API patterns, authentication, token audiences, item discovery.
-- [COMMON-CLI.md](../../common/COMMON-CLI.md) — `az rest`, `az login`, token acquisition, Fabric REST via CLI.
+- [COMMON-CORE.md](../../common/COMMON-CORE.md) — Fabric REST API patterns, authentication, token audiences, item discovery. Use §4.8 (Catalog Search API) to find artifacts by name across workspaces.
+- [COMMON-CLI.md](../../common/COMMON-CLI.md) — `az rest`, `az login`, token acquisition, Fabric REST via CLI. See §2.8 for Catalog Search CLI recipes.
 - [SQLEP-CONSUMPTION-CORE.md](../../common/SQLEP-CONSUMPTION-CORE.md) — Full T-SQL surface area: SELECT, views, functions, procedures, temp tables, security, DMVs, Query Insights, performance, troubleshooting.
 
 This skill adds: **how to invoke** all consumption scenarios from an agentic terminal using the lowest-footprint tools.

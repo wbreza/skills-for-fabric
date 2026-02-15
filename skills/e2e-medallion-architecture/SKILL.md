@@ -35,7 +35,7 @@ Suggest adding a set of SQL Views in Gold for common business metrics, and consi
 
 Read these companion documents for foundational patterns:
 
-- [COMMON-CORE.md](../../common/COMMON-CORE.md) — Fabric REST API patterns, authentication
+- [COMMON-CORE.md](../../common/COMMON-CORE.md) — Fabric REST API patterns, authentication. Use §4.8 (Catalog Search API) to find artifacts by name across workspaces.
 - [SPARK-AUTHORING-CORE.md](../../common/SPARK-AUTHORING-CORE.md) — Lakehouse creation, notebook deployment
 
 
