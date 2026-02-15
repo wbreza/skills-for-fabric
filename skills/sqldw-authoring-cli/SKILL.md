@@ -397,6 +397,7 @@ For CLI-specific issues: [COMMON-CLI.md](../../common/COMMON-CLI.md) §11.
 
 ### MUST DO
 
+- **Verify workspace has capacity before creating warehouse** — call `GET /v1/workspaces/{id}` and check `capacityId` field (see COMMON-CORE.md §4.9 and §11).
 - **Always `-d <WarehouseName>`** — FQDN alone is insufficient.
 - **Always `-G` or `--authentication-method`** — SQL auth not supported.
 - **`az login` first** — ActiveDirectoryDefault uses az session.

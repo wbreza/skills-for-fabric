@@ -15,7 +15,7 @@
         },
         {
           "skill": "sqldw-consumption-cli",
-          "match": "description contains \"run sql\""
+          "match": "description contains \"sql query\""
         }
       ],
       "ambiguity": "Could match 2 skills"
@@ -57,7 +57,7 @@
         },
         {
           "skill": "sqldw-consumption-cli",
-          "match": "description contains \"describe schema\""
+          "match": "description contains \"describe\""
         }
       ],
       "ambiguity": "Could match 2 skills"
@@ -74,11 +74,11 @@
   "content_warnings": [
     {
       "skill": "check-updates",
-      "message": "Link may be broken (HTTP 404): https://github.com/<owner..."
+      "message": "Link may be broken (HTTP 404): https://api.github.com/repos/<owner..."
     },
     {
       "skill": "check-updates",
-      "message": "Link may be broken (HTTP 404): https://api.github.com/repos/<owner..."
+      "message": "Link may be broken (HTTP 404): https://github.com/<owner..."
     },
     {
       "skill": "e2e-medallion-architecture",
@@ -161,84 +161,84 @@
   },
   "token_costs": {
     "check-updates": {
-      "total": 1746,
+      "total": 1840,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 1746
+          "tokens": 1840
         }
       ]
     },
     "e2e-medallion-architecture": {
-      "total": 3658,
+      "total": 4192,
       "files": [
         {
           "path": "resources\\medallion-architecture-example.md",
-          "tokens": 2238
+          "tokens": 2630
         },
         {
           "path": "SKILL.md",
-          "tokens": 1420
+          "tokens": 1562
         }
       ]
     },
     "spark-authoring-cli": {
-      "total": 6816,
+      "total": 7956,
       "files": [
         {
           "path": "resources\\infrastructure-orchestration.md",
-          "tokens": 2102
+          "tokens": 2509
         },
         {
           "path": "resources\\data-engineering-patterns.md",
-          "tokens": 1988
+          "tokens": 2236
         },
         {
           "path": "resources\\development-workflow.md",
-          "tokens": 1606
+          "tokens": 1891
         },
         {
           "path": "SKILL.md",
-          "tokens": 1120
+          "tokens": 1320
         }
       ]
     },
     "spark-consumption-cli": {
-      "total": 1482,
+      "total": 1429,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 1482
+          "tokens": 1429
         }
       ]
     },
     "sqldw-authoring-cli": {
-      "total": 7980,
+      "total": 7033,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 5198
+          "tokens": 4774
         },
         {
           "path": "references\\authoring-script-templates.md",
-          "tokens": 2782
+          "tokens": 2259
         }
       ]
     },
     "sqldw-consumption-cli": {
-      "total": 6934,
+      "total": 6215,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 3710
+          "tokens": 3369
         },
         {
           "path": "references\\script-templates.md",
-          "tokens": 1774
+          "tokens": 1471
         },
         {
           "path": "references\\discovery-queries.md",
-          "tokens": 1450
+          "tokens": 1375
         }
       ]
     }
@@ -301,20 +301,20 @@
         0.13,
         1.0,
         0.1,
-        0.15
+        0.13
       ],
       [
         0.08,
         0.07,
         0.1,
         1.0,
-        0.3
+        0.24
       ],
       [
         0.08,
         0.07,
-        0.15,
-        0.3,
+        0.13,
+        0.24,
         1.0
       ]
     ]

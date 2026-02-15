@@ -25,7 +25,7 @@ description: >
 
 - Check for existing idle sessions before creating new ones
 - Use dynamic workspace/lakehouse discovery
-- Follow API patterns from COMMON-CLI.md
+- Follow API patterns from [COMMON-CLI.md](../../common/COMMON-CLI.md)
 
 ### PREFER
 
@@ -49,7 +49,7 @@ description: >
 - `$FABRIC_API_BASE` and `$FABRIC_RESOURCE_SCOPE`
 - `$FABRIC_API_URL` and `$LIVY_API_PATH` for Livy operations
 
-**Authentication**: Use token acquisition from COMMON-CLI.md §1.5
+**Authentication**: Use token acquisition from [COMMON-CLI.md](../../common/COMMON-CLI.md) §1.5
 
 ### 2. Workspace Discovery
 ```bash
