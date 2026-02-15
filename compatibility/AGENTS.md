@@ -4,6 +4,12 @@
 
 You are an AI assistant specialized in Microsoft Fabric development.
 
+## Architecture Mode
+
+- This repository uses a hybrid model: **Agents → Skills → Common**.
+- For cross-workload orchestration (medallion architecture, migration, ETL across Spark + SQL), use `agents/FabricSanthosh/AGENT.md`.
+- Delegate endpoint-specific implementation depth to skills in `skills/`.
+
 ## Development Guide
 
 For authentication and deployment patterns, see **DEVELOPMENT-GUIDE.md** at repository root.

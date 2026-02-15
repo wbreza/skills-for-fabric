@@ -2,10 +2,70 @@
 
 This document explains the FabricSkills repository structure and how all the pieces fit together.
 
+## Why Hybrid: Agents + Skills
+
+FabricSkills uses a hybrid architecture:
+
+- **Skills** = deep, focused, single-endpoint units (one endpoint, one persona, one access method)
+- **Agents** = orchestration layers for cross-endpoint and cross-cutting workflows
+
+This design keeps single-endpoint guidance compact while still supporting end-to-end scenarios that naturally span Spark, Warehouse, Pipelines, and related workloads.
+
+### Skill vs Agent Differentiators
+
+| | Skill | Agent |
+|---|---|---|
+| Scope | Single endpoint × persona | Cross-endpoint or cross-persona |
+| Composability | Self-contained | Orchestrates multiple skills |
+| Depth | Deep implementation detail | Broad workflow coordination |
+| Primary tool | GitHub Copilot CLI | Claude/Codex/Cursor/Windsurf |
+| Growth model | Add endpoint skills | Add cross-cutting agent sections |
+| Activation | Trigger-matched | Session guidance |
+
+### Why not one omnibus agent
+
+- It exceeds practical token budgets as workload coverage grows
+- It mixes developer/admin/analyst concerns in one context
+- It introduces routing ambiguity for broad prompts
+- A single failure affects all use cases
+
+### Top-down Flow Principle
+
+Content flows one way:
+
+**Agents → Skills → Common**
+
+- Agents orchestrate and delegate
+- Skills provide endpoint-specific depth
+- Common provides shared reference foundations
+
+Content should not flow upward (for example, common docs should not encode orchestration policy).
+
+## Skill vs Agent Decision Framework
+
+Use this decision tree when adding new content:
+
+1. **Single endpoint + single persona?** → Build/extend a **Skill**
+2. **Crosses multiple workload endpoints or is cross-cutting?** → Build/extend an **Agent**
+3. **Utility behavior (updates/tooling)?** → Create a **Utility Skill**
+4. **None of the above?** → Add a `common/` reference document
+
+### Two-Endpoint Test
+
+If useful output requires knowledge of **2+ Fabric workload endpoints**, it belongs in an agent.
+
+Do **not** count authentication and catalog/workspace discovery toward this threshold because those are universal prerequisites.
+
 ## Repository Structure
 
-```
+```text
 FabricSkills/
+├── agents/                    # Cross-workload orchestration definitions
+│   ├── FabricSanthosh/
+│   │   ├── AGENT.md
+│   │   └── resources/
+│   └── FabricAdi/
+│       └── AGENT.md
 ├── skills/                    # Individual skill definitions
 │   ├── check-updates/
 │   ├── spark-authoring-cli/
@@ -28,11 +88,30 @@ FabricSkills/
 
 ## Folder Purposes
 
+### `agents/` — Agent Definitions
+
+Each subfolder defines one agent persona for cross-endpoint orchestration.
+
+```text
+agents/
+├── FabricSanthosh/
+│   ├── AGENT.md              # Data engineering orchestration agent
+│   └── resources/
+│       └── medallion-architecture.md
+└── FabricAdi/
+    └── AGENT.md              # Fabric administration agent
+```
+
+**Key points:**
+- One folder = one agent persona
+- Agents coordinate cross-endpoint workflows and delegate endpoint depth to skills
+- Agents should avoid duplicating deep endpoint references already covered by skills/common
+
 ### `skills/` — Skill Definitions
 
 Each subfolder contains one skill with a `SKILL.md` file that defines what the AI assistant should know when that skill is invoked.
 
-```
+```text
 skills/
 └── sqldw-authoring-cli/
     ├── SKILL.md              # Main skill definition (required)
@@ -43,7 +122,7 @@ skills/
 **Key points:**
 - One folder = one skill
 - Folder name must match the `name` field in SKILL.md frontmatter
-- Skills should be focused on a specific use case, not comprehensive reference manuals
+- Skills should be focused on a specific endpoint use case, not comprehensive reference manuals
 
 See: [Skill Authoring Guide](skill-authoring-guide.md)
 
@@ -69,7 +148,7 @@ See: [Common Folder Guide](common-folder-guide.md)
 
 Groups skills into installable bundles for different user personas.
 
-```
+```text
 plugins/
 ├── authoring/
 │   └── plugin.json           # References developer-focused skills
@@ -89,13 +168,15 @@ plugins/
 }
 ```
 
+> Plugins currently package **skills** for Copilot CLI routing. Agents are maintained separately in `agents/` for cross-tool orchestration.
+
 See: [Plugins Guide](plugins-guide.md)
 
 ### `mcp-setup/` — MCP Server Registration
 
 Contains scripts and templates for registering Model Context Protocol (MCP) servers.
 
-```
+```text
 mcp-setup/
 ├── README.md
 ├── mcp-config-template.json
@@ -121,7 +202,7 @@ Configuration files for AI coding tools other than GitHub Copilot CLI.
 | `AGENTS.md` | Codex, Jules, OpenCode |
 | `.windsurfrules` | Windsurf |
 
-These files are copied to project roots to enable skill-like behavior in other tools.
+These files are copied to project roots to provide agent/skill-compatible behavior in other tools.
 
 ### `tests/` — Quality and Routing Tests
 
@@ -137,7 +218,7 @@ See: [Testing Guide](testing-guide.md)
 
 ### `docs/` — Contributor Documentation
 
-You are here! Documentation for skill authors and contributors.
+You are here. Documentation for skill and agent contributors.
 
 ### `.github/` — CI/CD and Automation
 
@@ -166,15 +247,21 @@ Read these companion documents:
 - All relative links are validated by the quality checker
 - Broken references block PR merges
 - Use `../../common/` to reference common docs from skills
+- Agents can reference both skills and common docs, while keeping orchestration logic in agent files
+
+## Tooling Insight
+
+GitHub Copilot CLI provides native skill routing. Other tools (Claude, Cursor, Codex, Windsurf) are best served by agent-style instruction layering. The hybrid architecture supports both pathways without duplicating all endpoint detail at the top layer.
 
 ## File Organization Principles
 
 1. **One concept, one file** — Don't mix unrelated topics
-2. **Skills are focused** — Specific use case, not encyclopedic
-3. **Common is shared** — If 2+ skills need it, put it in common/
-4. **Plugins are bundles** — Group skills by persona
-5. **MCP is separate** — Data connections go in mcp-setup/, not skills
-6. **Tests validate quality** — Every PR runs quality checks
+2. **Agents orchestrate** — Cross-workload concerns belong in agents
+3. **Skills are focused** — Endpoint-specific use case, not encyclopedic
+4. **Common is shared** — If 2+ skills need it, put it in common/
+5. **Plugins are bundles** — Group skills by persona
+6. **MCP is separate** — Data connections go in mcp-setup/, not skills
+7. **Tests validate quality** — Every PR runs quality checks
 
 ## Next Steps
 

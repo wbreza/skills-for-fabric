@@ -2,6 +2,8 @@
 
 This document explains the quality standards for FabricSkills and what the automated checks validate.
 
+Scope note: this checker currently validates content under `skills/`. Agent quality should follow the same core standards (clear purpose, no overlap, valid references, token discipline) while agent-specific automation evolves.
+
 ## Overview
 
 Every skill must pass quality checks before merging. The quality checker validates:

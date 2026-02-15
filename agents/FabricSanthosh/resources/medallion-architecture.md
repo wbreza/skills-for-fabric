@@ -146,7 +146,7 @@ Guide LLM to optimize gold tables:
 
 ## Environment Optimization Guidance
 
-**For detailed Spark configurations and optimization strategies, see [data-engineering-patterns.md](data-engineering-patterns.md) §3.**
+**For detailed Spark configurations and optimization strategies, see [data-engineering-patterns.md](../../../skills/spark-authoring-cli/resources/data-engineering-patterns.md) §3.**
 
 ### Bronze Lakehouse (Write-Heavy)
 - Apply write-heavy Spark configs (disable V-Order, enable autoCompact, 1GB file targets)

@@ -2,6 +2,9 @@
 
 The `common/` folder contains shared reference documents that multiple skills can include. This guide explains what belongs here and how to use it.
 
+In the repository layering model, common content sits under orchestration and skill layers:
+**Agents → Skills → Common**.
+
 ## Purpose
 
 The `common/` folder serves as a **shared knowledge base** for AI assistants. Instead of duplicating information across skills, we centralize:

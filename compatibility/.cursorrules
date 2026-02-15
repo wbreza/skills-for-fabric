@@ -6,6 +6,11 @@
 This project works with Microsoft Fabric for data engineering, warehousing, and analytics.
 Primary API reference: https://learn.microsoft.com/en-us/rest/api/fabric/articles/
 
+## Architecture Mode
+- Follow repository layering: Agents -> Skills -> Common.
+- For medallion and other cross-endpoint workflows, start with `agents/FabricSanthosh/AGENT.md`.
+- Delegate endpoint-specific tasks to corresponding skills in `skills/`.
+
 ## Development Guide
 For authentication and deployment patterns, see **DEVELOPMENT-GUIDE.md** at repository root.
 

@@ -4,6 +4,12 @@
 
 This project uses Microsoft Fabric for data engineering, warehousing, and analytics.
 
+## Architecture Mode
+
+- Use repository layering: **Agents → Skills → Common**
+- For cross-endpoint orchestration scenarios, start from `agents/FabricSanthosh/AGENT.md`
+- Delegate implementation depth to relevant skills under `skills/`
+
 ## Authentication
 
 All Fabric operations require Azure AD authentication. For development:
