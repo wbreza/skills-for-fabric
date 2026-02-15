@@ -51,71 +51,143 @@ try {
     }
 
     $tests = Get-Content $testsJsonPath -Raw | ConvertFrom-Json
-    $results = @()
     $dtFormat = "yyyy-MM-dd HH:mm:ss.fff"
     $allTestsStart = Get-Date
+    $throttleLimit = 50
 
+    # Thread-safe collections for results and output
+    $resultsBag = [System.Collections.Concurrent.ConcurrentBag[hashtable]]::new()
+    $outputLock = [object]::new()
+
+    # Launch all tests in parallel using thread jobs with throttling
+    $jobs = @()
     foreach ($test in $tests) {
         $testName = $test.name
         $safeName = $testName -replace '[^a-zA-Z0-9_-]', '_'
         $outputFile = Join-Path $directoryPath "${safeName}_output.txt"
+        $prompt = $test.prompt
+        $expectedSkills = $test.expectedSkills
+        $expectedResults = $test.expectedResults
 
-        Write-Host ""
-        Write-Host "=== Running test: $testName ===" -ForegroundColor Cyan
-        $testStart = Get-Date
-        Write-Host -NoNewline "  Starting test: $($testStart.ToString($dtFormat)) ..."
-
-        # Run copilot as a separate process, capturing all output
-        try {
-            & copilot --yolo -p "$($test.prompt)" 2>&1 | Out-File -FilePath $outputFile -Encoding UTF8
-        }
-        catch {
-            Write-Host "  WARNING: copilot process returned an error: $_" -ForegroundColor Yellow
+        # Wait if we've hit the throttle limit
+        while (@($jobs | Where-Object { $_.State -eq 'Running' }).Count -ge $throttleLimit) {
+            Start-Sleep -Milliseconds 200
         }
 
-        $testEnd = Get-Date
-        $testDuration = ($testEnd - $testStart).TotalSeconds
-        Write-Host " finished: $($testEnd.ToString($dtFormat)) duration: $([math]::Round($testDuration, 1)) s"
+        $job = Start-ThreadJob -ScriptBlock {
+            param($testName, $prompt, $outputFile, $expectedSkills, $expectedResults, $dtFormat, $dirPath)
 
-        # Read the output
-        $output = ""
-        if (Test-Path $outputFile) {
-            $output = Get-Content $outputFile -Raw -ErrorAction SilentlyContinue
-            if (-not $output) { $output = "" }
-        }
+            $testStart = Get-Date
+            $lines = @()
+            $errorMsg = $null
 
-        # Check expected skills were activated
-        $allSkillsFound = $true
-        foreach ($skill in $test.expectedSkills) {
-            if ($output -notmatch [regex]::Escape($skill)) {
-                $allSkillsFound = $false
-                Write-Host "  MISSING skill: $skill" -ForegroundColor Yellow
+            # Run copilot as a separate process, capturing all output
+            try {
+                & copilot --yolo -p "$prompt" 2>&1 | Out-File -FilePath $outputFile -Encoding UTF8
             }
-            else {
-                Write-Host "  Found skill: $skill" -ForegroundColor Green
+            catch {
+                $errorMsg = $_.ToString()
+            }
+
+            $testEnd = Get-Date
+            $testDuration = ($testEnd - $testStart).TotalSeconds
+
+            # Read the output
+            $output = ""
+            if (Test-Path $outputFile) {
+                $output = Get-Content $outputFile -Raw -ErrorAction SilentlyContinue
+                if (-not $output) { $output = "" }
+            }
+
+            # Build the display lines as structured objects (text + color)
+            $lines += @{ Text = ""; Color = "White" }
+            $lines += @{ Text = "=== Running test: $testName ==="; Color = "Cyan" }
+            $startText = "  Starting test: $($testStart.ToString($dtFormat)) ... finished: $($testEnd.ToString($dtFormat)) duration: $([math]::Round($testDuration, 1)) s"
+            $lines += @{ Text = $startText; Color = "White" }
+
+            if ($errorMsg) {
+                $lines += @{ Text = "  WARNING: copilot process returned an error: $errorMsg"; Color = "Yellow" }
+            }
+
+            # Check expected skills
+            $allSkillsFound = $true
+            foreach ($skill in $expectedSkills) {
+                if ($output -notmatch [regex]::Escape($skill)) {
+                    $allSkillsFound = $false
+                    $lines += @{ Text = "  MISSING skill: $skill"; Color = "Yellow" }
+                }
+                else {
+                    $lines += @{ Text = "  Found skill: $skill"; Color = "Green" }
+                }
+            }
+
+            # Check expected results
+            $allResultsFound = $true
+            foreach ($expected in $expectedResults) {
+                if ($output -notmatch [regex]::Escape($expected)) {
+                    $allResultsFound = $false
+                    $lines += @{ Text = "  MISSING result: $expected"; Color = "Yellow" }
+                }
+                else {
+                    $lines += @{ Text = "  Found result: $expected"; Color = "Green" }
+                }
+            }
+
+            $passed = if ($allSkillsFound -and $allResultsFound) { "Y" } else { "N" }
+            $resultColor = if ($passed -eq "Y") { "Green" } else { "Red" }
+            $lines += @{ Text = "  Test result: $passed"; Color = $resultColor }
+
+            return @{
+                TestName = $testName
+                Passed   = $passed
+                Lines    = $lines
+            }
+        } -ArgumentList $testName, $prompt, $outputFile, $expectedSkills, $expectedResults, $dtFormat, $directoryPath
+
+        $jobs += $job
+    }
+
+    # Collect results as jobs complete, printing and recording one at a time
+    $results = @()
+    $completedJobIds = @{}
+
+    while ($completedJobIds.Count -lt $jobs.Count) {
+        foreach ($job in $jobs) {
+            if ($completedJobIds.ContainsKey($job.Id)) { continue }
+            if ($job.State -eq 'Completed' -or $job.State -eq 'Failed') {
+                # Critical section: lock so only one test prints/records at a time
+                [System.Threading.Monitor]::Enter($outputLock)
+                try {
+                    $completedJobIds[$job.Id] = $true
+
+                    if ($job.State -eq 'Completed') {
+                        $jobResult = Receive-Job -Job $job
+
+                        # Print all buffered lines for this test atomically
+                        foreach ($line in $jobResult.Lines) {
+                            Write-Host $line.Text -ForegroundColor $line.Color
+                        }
+
+                        $results += @{
+                            name   = $jobResult.TestName
+                            passed = $jobResult.Passed
+                        }
+                    }
+                    else {
+                        $errInfo = Receive-Job -Job $job -ErrorAction SilentlyContinue
+                        Write-Host ""
+                        Write-Host "=== Test job FAILED ===" -ForegroundColor Red
+                        Write-Host "  Error: $errInfo" -ForegroundColor Red
+                    }
+                }
+                finally {
+                    [System.Threading.Monitor]::Exit($outputLock)
+                }
+
+                Remove-Job -Job $job -Force
             }
         }
-
-        # Check expected results appear in the output
-        $allResultsFound = $true
-        foreach ($expected in $test.expectedResults) {
-            if ($output -notmatch [regex]::Escape($expected)) {
-                $allResultsFound = $false
-                Write-Host "  MISSING result: $expected" -ForegroundColor Yellow
-            }
-            else {
-                Write-Host "  Found result: $expected" -ForegroundColor Green
-            }
-        }
-
-        $passed = if ($allSkillsFound -and $allResultsFound) { "Y" } else { "N" }
-        $color = if ($passed -eq "Y") { "Green" } else { "Red" }
-        Write-Host "  Test result: $passed" -ForegroundColor $color
-
-        $results += @{
-            name   = $testName
-            passed = $passed
-        }
+        Start-Sleep -Milliseconds 200
     }
 
     # Save results to testsResults.json
