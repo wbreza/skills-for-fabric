@@ -178,6 +178,20 @@ Skills are designed to resist prompt injection and other AI-specific attacks:
 - Credentials managed through Azure AD / GitHub Secrets
 - Audit logging for tool executions
 
+## Reporting Issues & Bugs
+
+If you encounter errors, unexpected behavior, or failures while using Fabric Skills, please file a structured issue:
+
+**[Submit a Bug Report](https://github.com/gim-home/FabricSkills/issues/new?template=fabric_skills_bug.yml)**
+
+When submitting, you will be required to provide:
+- Detailed problem description and reproduction steps
+- Full error output (untruncated)
+- Complete Copilot CLI execution trace
+- Environment details (OS, PowerShell version, CLI versions)
+
+> **Note**: Use your Microsoft EMU GitHub account and do not include secrets or tokens in issue reports. For security vulnerabilities, report privately via [SECURITY.md](SECURITY.md).
+
 ## Contributing
 
 We welcome contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for:
