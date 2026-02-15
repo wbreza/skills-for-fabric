@@ -45,8 +45,8 @@ description: >
 
 ### 1. Prerequisites
 
-**Environment Setup**: Apply environment detection from [COMMON-CORE.md](../../common/COMMON-CORE.md) §2.4 to set:
-- `$FABRIC_API_BASE` and `$FABRIC_RESOURCE_SCOPE` (MSIT vs Public endpoints)
+**Environment Setup**: Apply environment detection from COMMON-CORE.md §2.4 to set:
+- `$FABRIC_API_BASE` and `$FABRIC_RESOURCE_SCOPE`
 - `$FABRIC_API_URL` and `$LIVY_API_PATH` for Livy operations
 
 **Authentication**: Use token acquisition from [COMMON-CLI.md](../../common/COMMON-CLI.md) §1.5

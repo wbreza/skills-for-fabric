@@ -105,12 +105,6 @@ az login --identity --username <clientId>
 FABRIC_API_BASE="https://api.fabric.microsoft.com"
 FABRIC_RESOURCE_SCOPE="https://api.fabric.microsoft.com"
 
-# MSIT Environment Detection (Microsoft internal users) 
-if [[ $(az account show --query "user.name" -o tsv) =~ @microsoft\.com$ ]]; then
-  FABRIC_API_BASE="https://api.msit.fabric.microsoft.com"
-  FABRIC_RESOURCE_SCOPE="https://api.msit.fabric.microsoft.com"
-fi
-
 # API Versions (centrally managed)
 FABRIC_API_VERSION="v1"
 LIVY_API_VERSION="2023-12-01"
@@ -124,12 +118,6 @@ LIVY_API_PATH="livyapi/versions/$LIVY_API_VERSION"
 # PowerShell version - implemented per COMMON-CORE.md §2.4
 $FabricApiBase = "https://api.fabric.microsoft.com"
 $FabricResourceScope = "https://api.fabric.microsoft.com"
-
-$userEmail = (az account show --query "user.name" -o tsv)
-if ($userEmail -like "*@microsoft.com") {
-    $FabricApiBase = "https://api.msit.fabric.microsoft.com"
-    $FabricResourceScope = "https://api.msit.fabric.microsoft.com"
-}
 
 $FabricApiVersion = "v1"
 $LivyApiVersion = "2023-12-01"

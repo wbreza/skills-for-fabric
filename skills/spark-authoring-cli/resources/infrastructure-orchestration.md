@@ -53,7 +53,6 @@ Guide LLM to use Fabric REST API:
 - **Create workspace**: POST `/v1/workspaces` with `displayName` and optional `description`
 - **Assign capacity**: Use capacity assignment endpoint if not using default
 - **List workspaces**: GET `/v1/workspaces` to discover existing workspaces
-- **MSIT vs Public**: Apply environment detection pattern to set correct API endpoint
 
 ---
 

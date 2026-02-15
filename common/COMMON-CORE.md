@@ -92,49 +92,20 @@ Sovereign cloud support is being rolled out progressively. Known environments:
 > API base URL, OneLake endpoints, and token audiences **will differ**. Do not
 > hard-code `api.fabric.microsoft.com`. Always parameterise the base URL.
 
-### 2.3 Pre-production / Test Ring Environments (Microsoft Internal)
+### 2.3 Environment Detection Pattern
 
-These environments are used by Microsoft internally for testing and dogfooding.
-They are **not publicly accessible** but are listed here for completeness when
-building skills for Microsoft internal teams:
-
-| Ring | API Base (pattern) | Portal (pattern) | Notes |
-|---|---|---|---|
-| **DXT** (Developer Experience Test) | `https://api.dxt.fabric.microsoft.com/v1/` | `https://app.dxt.fabric.microsoft.com` | Earliest test ring. |
-| **MSIT** (Microsoft Internal Test) | `https://api.msit.fabric.microsoft.com/v1/` | `https://app.msit.fabric.microsoft.com` | Dogfood ring used by Microsoft employees. |
-| **Daily / PPE** | Varies by service | Varies | Periodic builds, not stable. |
-
-> **Important**: Pre-production environments may have different token audiences,
-> different Entra app registrations, and different tenant IDs. OneLake DFS
-> endpoints similarly shift (e.g. `onelake.dfs.msit.fabric.microsoft.com`).
-> Always confirm the exact URLs with your ring's documentation.
->
-> **Livy Endpoint Exception**: The Livy API in MSIT uses a different base URL pattern:
-> `https://msitapi.fabric.microsoft.com/v1/` (no dot after `msit`). This is handled
-> separately in Spark-specific skills and should not affect other API calls.
-
-### 2.4 Environment Detection Pattern (Microsoft Internal Users)
-
-**All skills and resources should implement automatic environment detection** to route Microsoft employees to appropriate MSIT endpoints:
+**All skills and resources should implement automatic environment detection** to route to appropriate endpoints:
 
 **Detection Logic:**
 ```text
-IF user.email ENDS_WITH "@microsoft.com"
-  THEN use MSIT endpoints (https://api.msit.fabric.microsoft.com)
-  ELSE use public endpoints (https://api.fabric.microsoft.com)
+use public endpoints (https://api.fabric.microsoft.com)
 ```
 
 **Implementation Pattern (Bash):**
 ```bash
-# Centralized Environment Detection - Reference from COMMON-CORE.md §2.4
+# Centralized Environment Detection - Reference from COMMON-CORE.md §2.3
 FABRIC_API_BASE="https://api.fabric.microsoft.com"
 FABRIC_RESOURCE_SCOPE="https://api.fabric.microsoft.com"
-
-# Auto-detect Microsoft employees → use MSIT endpoints
-if [[ $(az account show --query "user.name" -o tsv) =~ @microsoft\.com$ ]]; then
-    FABRIC_API_BASE="https://api.msit.fabric.microsoft.com"
-    FABRIC_RESOURCE_SCOPE="https://api.msit.fabric.microsoft.com"
-fi
 
 # Derived URLs
 FABRIC_API_VERSION="v1"
@@ -143,15 +114,9 @@ FABRIC_API_URL="$FABRIC_API_BASE/$FABRIC_API_VERSION"
 
 **Implementation Pattern (PowerShell):**
 ```powershell
-# Centralized Environment Detection - Reference from COMMON-CORE.md §2.4
+# Centralized Environment Detection - Reference from COMMON-CORE.md §2.3
 $FabricApiBase = "https://api.fabric.microsoft.com"
 $FabricResourceScope = "https://api.fabric.microsoft.com"
-
-$userEmail = (az account show --query "user.name" -o tsv)
-if ($userEmail -like "*@microsoft.com") {
-    $FabricApiBase = "https://api.msit.fabric.microsoft.com"
-    $FabricResourceScope = "https://api.msit.fabric.microsoft.com"
-}
 
 # Derived URLs
 $FabricApiVersion = "v1"
@@ -159,10 +124,9 @@ $FabricApiUrl = "$FabricApiBase/$FabricApiVersion"
 ```
 
 **Usage in Skills:**
-- All skills must reference: _"Apply environment detection (COMMON-CORE.md §2.4)"_
-- Never hardcode `api.fabric.microsoft.com` or `api.msit.fabric.microsoft.com`
+- All skills must reference: _"Apply environment detection (COMMON-CORE.md §2.3)"_
+- Never hardcode `api.fabric.microsoft.com`
 - Always use the standard pattern - avoid duplicating the full implementation
-- Concise usage: `[[ $(az account show --query "user.name" -o tsv) =~ @microsoft\.com$ ]] && ...`
 - **Spark Livy Exception**: Spark skills using Livy API must apply additional environment-specific base URL handling (see COMMON-CLI.md §Spark)
 
 ---
