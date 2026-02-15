@@ -25,7 +25,7 @@ description: >
 
 - Check for existing idle sessions before creating new ones
 - Use dynamic workspace/lakehouse discovery
-- Follow API patterns from COMMON-CLI.md
+- Follow API patterns from [COMMON-CLI.md](../../common/COMMON-CLI.md)
 
 ### PREFER
 
@@ -45,11 +45,11 @@ description: >
 
 ### 1. Prerequisites
 
-**Environment Setup**: Apply environment detection from COMMON-CORE.md §2.4 to set:
+**Environment Setup**: Apply environment detection from [COMMON-CORE.md](../../common/COMMON-CORE.md) §2.4 to set:
 - `$FABRIC_API_BASE` and `$FABRIC_RESOURCE_SCOPE` (MSIT vs Public endpoints)
 - `$FABRIC_API_URL` and `$LIVY_API_PATH` for Livy operations
 
-**Authentication**: Use token acquisition from COMMON-CLI.md §1.5
+**Authentication**: Use token acquisition from [COMMON-CLI.md](../../common/COMMON-CLI.md) §1.5
 
 ### 2. Workspace Discovery
 ```bash
