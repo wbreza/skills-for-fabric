@@ -8,7 +8,7 @@
   
   Or commit your changes - the pre-commit hook will regenerate this file.
   
-  Last generated: 2026-02-16 00:49 UTC
+  Last generated: 2026-02-16 01:58 UTC
 -->
 
 # Skill Catalog
@@ -31,7 +31,7 @@ This catalog lists all available FabricSkills with their purpose and triggers.
 | [spark-authoring-cli](#spark-authoring-cli) | Authoring | Develop Microsoft Fabric Spark/data engineering workflows wi... |
 | [spark-consumption-cli](#spark-consumption-cli) | Consumption | Analyze lakehouse data interactively using Fabric Livy sessi... |
 | [sqldw-authoring-cli](#sqldw-authoring-cli) | Authoring | Execute authoring T-SQL (DDL, DML, data ingestion, transacti... |
-| [sqldw-consumption-cli](#sqldw-consumption-cli) | Consumption | Execute read-only T-SQL queries against Microsoft Fabric Dat... |
+| [sqldw-consumption-cli](#sqldw-consumption-cli) | Consumption | Execute read-only T-SQL queries against Fabric Data Warehous... |
 
 ---
 
@@ -69,7 +69,7 @@ This catalog lists all available FabricSkills with their purpose and triggers.
 
 **Type:** Consumption
 
-**Purpose:** Analyze lakehouse data interactively using Fabric Livy sessions and PySpark/Spark SQL.
+**Purpose:** Analyze lakehouse data interactively using Fabric Livy sessions and PySpark/Spark SQL for advanced analytics, DataFrames, cross-lakehouse joins, Delta time-travel, and unstructured/JSON data.
 
 **Location:** `skills/spark-consumption-cli/`
 
@@ -89,7 +89,7 @@ This catalog lists all available FabricSkills with their purpose and triggers.
 
 **Type:** Consumption
 
-**Purpose:** Execute read-only T-SQL queries against Microsoft Fabric Data Warehouse, Lakehouse SQL Endpoints, and Mirrored Databases from agentic CLI environments.
+**Purpose:** Execute read-only T-SQL queries against Fabric Data Warehouse, Lakehouse SQL Endpoints, and Mirrored Databases via CLI. Default skill for any lakehouse data query (row counts, SELECT, filtering, aggregation) unless the user explicitly requests PySpark or Spark DataFrames.
 
 **Location:** `skills/sqldw-consumption-cli/`
 
