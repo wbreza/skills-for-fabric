@@ -16,26 +16,26 @@ Authoring and consumption overlap significantly. This document covers what is **
 
 | Topic | Where Documented |
 |---|---|
-| SELECT queries, CTEs, window functions, cross-database queries | `SQLEP-CONSUMPTION-CORE.md` §2, §6 |
-| Data types, type mappings, collation | `SQLEP-CONSUMPTION-CORE.md` §3 |
-| Views, inline TVFs, stored procedures (read-only logic) | `SQLEP-CONSUMPTION-CORE.md` §4 |
-| Temp tables (distributed vs. non-distributed) | `SQLEP-CONSUMPTION-CORE.md` §5 |
-| Security (GRANT/DENY, RLS, CLS, DDM) | `SQLEP-CONSUMPTION-CORE.md` §7 |
-| Query labels | `SQLEP-CONSUMPTION-CORE.md` §8 |
-| Monitoring (DMVs, Query Insights) | `SQLEP-CONSUMPTION-CORE.md` §9 |
-| Performance (statistics, caching, clustering, troubleshooting) | `SQLEP-CONSUMPTION-CORE.md` §10 |
-| Metadata sync REST API | `SQLEP-CONSUMPTION-CORE.md` §11 |
-| **CREATE TABLE, ALTER TABLE, DROP TABLE** | **This document §1** |
-| **DML: INSERT, UPDATE, DELETE, MERGE, TRUNCATE** | **This document §2** |
-| **Data ingestion: COPY INTO, OPENROWSET, cross-DB ingestion** | **This document §3** |
-| **Transactions (BEGIN/COMMIT/ROLLBACK, snapshot isolation)** | **This document §4** |
-| **Stored procedures with DML (authoring-specific patterns)** | **This document §5** |
-| **Schema evolution (ALTER TABLE, sp_rename, CTAS workarounds)** | **This document §6** |
-| **IDENTITY columns (surrogate keys)** | **This document §7** |
-| **Time travel and warehouse snapshots** | **This document §8** |
-| **Source control, CI/CD, database projects** | **This document §9** |
-| **Authoring permission model** | **This document §10** |
-| **Authoring gotchas and troubleshooting** | **This document §11** |
+| SELECT queries, CTEs, window functions, cross-database queries | `SQLEP-CONSUMPTION-CORE.md` Supported T-SQL Surface Area, Cross-Database Queries |
+| Data types, type mappings, collation | `SQLEP-CONSUMPTION-CORE.md` Data Types |
+| Views, inline TVFs, stored procedures (read-only logic) | `SQLEP-CONSUMPTION-CORE.md` Read-Side Objects You Can Create |
+| Temp tables (distributed vs. non-distributed) | `SQLEP-CONSUMPTION-CORE.md` Temporary Tables |
+| Security (GRANT/DENY, RLS, CLS, DDM) | `SQLEP-CONSUMPTION-CORE.md` Security for Consumption |
+| Query labels | `SQLEP-CONSUMPTION-CORE.md` Query Labels |
+| Monitoring (DMVs, Query Insights) | `SQLEP-CONSUMPTION-CORE.md` Monitoring and Diagnostics |
+| Performance (statistics, caching, clustering, troubleshooting) | `SQLEP-CONSUMPTION-CORE.md` Performance: Best Practices and Troubleshooting |
+| Metadata sync REST API | `SQLEP-CONSUMPTION-CORE.md` REST API: Refresh SQL Endpoint Metadata |
+| **CREATE TABLE, ALTER TABLE, DROP TABLE** | **This document — Table DDL** |
+| **DML: INSERT, UPDATE, DELETE, MERGE, TRUNCATE** | **This document — DML Operations** |
+| **Data ingestion: COPY INTO, OPENROWSET, cross-DB ingestion** | **This document — Data Ingestion** |
+| **Transactions (BEGIN/COMMIT/ROLLBACK, snapshot isolation)** | **This document — Transactions** |
+| **Stored procedures with DML (authoring-specific patterns)** | **This document — Stored Procedures (Authoring Patterns)** |
+| **Schema evolution (ALTER TABLE, sp_rename, CTAS workarounds)** | **This document — Schema Evolution** |
+| **IDENTITY columns (surrogate keys)** | **This document — IDENTITY Columns** |
+| **Time travel and warehouse snapshots** | **This document — Time Travel and Warehouse Snapshots** |
+| **Source control, CI/CD, database projects** | **This document — Source Control and CI/CD** |
+| **Authoring permission model** | **This document — Authoring Permission Model** |
+| **Authoring gotchas and troubleshooting** | **This document — Authoring Gotchas and Troubleshooting** |
 
 ---
 
@@ -318,7 +318,7 @@ WHEN NOT MATCHED THEN
 - MERGE is in **preview** — test thoroughly before production use.
 - Even append-only MERGE operations trigger write-write conflict detection at the **table level**.
 - MERGE on the same table as other concurrent DML will conflict — first committer wins, others are rolled back.
-- If MERGE is not available or problematic, use the classic DELETE + INSERT pattern (see §5.2).
+- If MERGE is not available or problematic, use the classic DELETE + INSERT pattern (see Upsert Without MERGE).
 
 ### 2.6 DML Best Practices Summary
 
@@ -794,9 +794,9 @@ GO
 | Drop column | `ALTER TABLE t DROP COLUMN col` | Available since April 2025; metadata-only (data not physically removed) |
 | Rename column | `EXEC sp_rename 't.old', 'new', 'COLUMN'` | Available since April 2025 |
 | Rename table | `EXEC sp_rename 'old', 'new'` | |
-| Change column type | Not supported directly | Use CTAS workaround (§6.2) |
-| Change nullability | Not supported directly | Use CTAS workaround (§6.2) |
-| Add NOT NULL column | Not supported | Use CTAS workaround (§6.2) |
+| Change column type | Not supported directly | Use CTAS workaround (CTAS Workaround for Unsupported Schema Changes) |
+| Change nullability | Not supported directly | Use CTAS workaround (CTAS Workaround for Unsupported Schema Changes) |
+| Add NOT NULL column | Not supported | Use CTAS workaround (CTAS Workaround for Unsupported Schema Changes) |
 
 ### 6.2 CTAS Workaround for Unsupported Schema Changes
 
@@ -1017,7 +1017,7 @@ For OneLake sources (preview), the user needs appropriate Fabric permissions on 
 | # | Issue | Cause | Resolution |
 |---|---|---|---|
 | 1 | Singleton INSERT causes poor query performance | Each INSERT creates a tiny Parquet file | Use INSERT...SELECT, CTAS, or COPY INTO. Remediate by CTAS + drop + rename. |
-| 2 | ALTER COLUMN not supported | Fabric DW limited ALTER TABLE surface | Use CTAS workaround (§6.2) to recreate table with new schema |
+| 2 | ALTER COLUMN not supported | Fabric DW limited ALTER TABLE surface | Use CTAS workaround (CTAS Workaround for Unsupported Schema Changes) to recreate table with new schema |
 | 3 | Snapshot isolation write conflict (error 24556/24706) | Concurrent UPDATE/DELETE/MERGE on same table | Avoid concurrent DML on same table; add retry logic with backoff |
 | 4 | MERGE fails intermittently | Preview feature + table-level conflict detection | Use DELETE + INSERT pattern for production workloads |
 | 5 | `DROP TABLE IF EXISTS` + `CREATE TABLE` loses time travel | Drop destroys history | Use `TRUNCATE TABLE` + `INSERT INTO` to preserve history |
@@ -1031,7 +1031,7 @@ For OneLake sources (preview), the user needs appropriate Fabric permissions on 
 | 13 | COPY INTO fails with auth error | User lacks Storage Blob Data Reader on ADLS Gen2 | Grant storage role; or use SAS token in CREDENTIAL clause |
 | 14 | COPY INTO from OneLake fails | Preview feature; workspace identity not configured | Ensure workspace identity is provisioned; check firewall rules |
 | 15 | WHILE loop in procedure is slow | Row-by-row processing is anti-pattern on distributed engine | Rewrite as set-based operations (INSERT...SELECT, UPDATE with JOIN) |
-| 16 | Cursors not available | Not supported in Fabric DW | Replace with WHILE + ROW_NUMBER() pattern (§5.4); prefer set-based |
+| 16 | Cursors not available | Not supported in Fabric DW | Replace with WHILE + ROW_NUMBER() pattern (Cursor Replacement Pattern); prefer set-based |
 | 17 | Time travel returns current schema | FOR TIMESTAMP AS OF uses latest schema version | If columns were dropped, they won't appear in time-travel results |
 | 18 | CTAS + rename loses GRANT/DENY | Security is on the original object which was dropped | Re-apply security (GRANT/DENY) after table swap |
 | 19 | Background compaction conflicts with explicit transactions | Compaction commits between DML operations in long transaction | Keep transactions short; use retry logic |
@@ -1220,7 +1220,7 @@ GO
 | Upsert (low concurrency) | MERGE (preview) |
 | Large-scale column transform | CTAS + sp_rename (table swap pattern) |
 | Add a nullable column | ALTER TABLE ADD col type NULL |
-| Change column data type | CTAS workaround (§6.2) |
+| Change column data type | CTAS workaround (CTAS Workaround for Unsupported Schema Changes) |
 | Rename table or column | sp_rename |
 | Recover deleted data (< 30 days) | Time travel: FOR TIMESTAMP AS OF + CTAS |
 | Stable reporting during ETL | Warehouse snapshots |

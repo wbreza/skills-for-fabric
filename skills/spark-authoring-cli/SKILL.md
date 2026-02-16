@@ -18,8 +18,8 @@ description: >
 
 Read these companion documents — they contain the foundational context this skill depends on:
 
-- [COMMON-CORE.md](../../common/COMMON-CORE.md) — Fabric REST API patterns, authentication, token audiences, item discovery. Use §4.8 (Catalog Search API) to find artifacts by name across workspaces.
-- [COMMON-CLI.md](../../common/COMMON-CLI.md) — `az rest`, `az login`, token acquisition, Fabric REST via CLI. See §2.8 for Catalog Search CLI recipes.
+- [COMMON-CORE.md](../../common/COMMON-CORE.md) — Fabric REST API patterns, authentication, token audiences, item discovery. Use Catalog Search API (Cross-Workspace Item Discovery) to find artifacts by name across workspaces.
+- [COMMON-CLI.md](../../common/COMMON-CLI.md) — `az rest`, `az login`, token acquisition, Fabric REST via CLI. See Catalog Search (Cross-Workspace Item Discovery) for CLI recipes.
 - [SPARK-AUTHORING-CORE.md](../../common/SPARK-AUTHORING-CORE.md) — Authoring-specific patterns for Spark development, notebook deployment, lakehouse creation, job execution, and CI/CD automation.
 
 ---
@@ -45,18 +45,18 @@ Route user requests to specialized resources:
 > Route to specialized resources based on user intent. Only use core operations for basic workspace/session management.
 >
 > **Rule 2 — Reference COMMON-* files for standard patterns.**
-> - COMMON-CORE.md for API patterns, authentication, item discovery (§4.8 Catalog Search)
-> - COMMON-CLI.md for `az rest` usage, token acquisition, Catalog Search CLI recipes (§2.8)
+> - COMMON-CORE.md for API patterns, authentication, item discovery (Catalog Search API)
+> - COMMON-CLI.md for `az rest` usage, token acquisition, Catalog Search CLI recipes
 > - SPARK-AUTHORING-CORE.md for deployment patterns
 >
 > **Rule 3 — Validate prerequisites before operations.**
-> Verify workspace has capacity assigned (see COMMON-CORE.md §4.10 and §11) and resource IDs exist before attempting operations.
+> Verify workspace has capacity assigned (see COMMON-CORE.md Create Workspace and Capacity Management) and resource IDs exist before attempting operations.
 >
 > **Rule 4 — Verify deployments.**
-> After notebook content upload or lakehouse attachment, call `getDefinition` to confirm success. See SPARK-AUTHORING-CORE.md §2.7 for verification patterns.
+> After notebook content upload or lakehouse attachment, call `getDefinition` to confirm success. See SPARK-AUTHORING-CORE.md Notebook Deletion for verification patterns.
 >
 > **Rule 5 — Monitor job execution.**
-> Capture job instance ID after execution and poll status before starting dependent jobs. See SPARK-AUTHORING-CORE.md §3.2-§3.3 for monitoring patterns.
+> Capture job instance ID after execution and poll status before starting dependent jobs. See SPARK-AUTHORING-CORE.md Job Monitoring / Error Handling for monitoring patterns.
 
 ---
 
@@ -71,7 +71,7 @@ Below are minimal quick-start examples. **Always reference the COMMON-* files fo
 
 ### Create Workspace & Lakehouse
 ```bash
-# See COMMON-CORE.md §2 and SPARK-AUTHORING-CORE.md for full patterns
+# See COMMON-CORE.md Environment URLs and SPARK-AUTHORING-CORE.md for full patterns
 workspace_id=$(az rest --method post --resource "https://api.fabric.microsoft.com" \
   --url "https://api.fabric.microsoft.com/v1/workspaces" \
   --body '{"displayName": "DataEng-Dev"}' --query "id" --output tsv)
@@ -83,7 +83,7 @@ lakehouse_id=$(az rest --method post --resource "https://api.fabric.microsoft.co
 
 ### Organize Lakehouse Tables with Schemas
 ```python
-# See SPARK-AUTHORING-CORE.md §1.5 for table organization patterns
+# See SPARK-AUTHORING-CORE.md Lakehouse Schema Organization for table organization patterns
 # Create schemas for medallion architecture
 spark.sql("CREATE SCHEMA IF NOT EXISTS bronze")
 spark.sql("CREATE SCHEMA IF NOT EXISTS silver")
@@ -99,7 +99,7 @@ az rest --method post --resource "https://api.fabric.microsoft.com" \
 ```
 
 ### Spark Performance Configs
-**For detailed workload-specific configurations, see data-engineering-patterns.md §3.**
+**For detailed workload-specific configurations, see data-engineering-patterns.md Delta Lake Best Practices.**
 
 Quick reference:
 ```python

@@ -34,7 +34,6 @@ Write all results to a WorkspaceReport folder, in markdown format, with a top le
 
 ## Relevant Fabric documentation:
 
-- [Fabric Admin APIs](https://learn.microsoft.com/en-us/rest/api/fabric/admin)
 - [Capacity Management](https://learn.microsoft.com/en-us/fabric/enterprise/licenses)
 - [Governance Overview](https://learn.microsoft.com/en-us/fabric/governance/governance-compliance-overview)
 

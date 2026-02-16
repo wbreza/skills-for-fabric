@@ -1,6 +1,6 @@
 # Extended Discovery Queries
 
-Queries for deep schema exploration beyond the basics in SKILL.md §2.1.
+Queries for deep schema exploration beyond the basics in SKILL.md Schema Discovery Sequence.
 All queries work on Warehouse, Lakehouse SQLEP, and Mirrored DB SQLEP.
 
 ## Table and Column Metadata

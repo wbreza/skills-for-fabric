@@ -25,7 +25,7 @@ This design keeps single-endpoint guidance compact while still supporting end-to
 ### Why not one omnibus agent
 
 - It exceeds practical token budgets as workload coverage grows
-- It mixes developer/admin/analyst concerns in one context
+- It mixes developer/analyst concerns in one context
 - It introduces routing ambiguity for broad prompts
 - A single failure affects all use cases
 

@@ -34,8 +34,8 @@
 
 ## 1. Authentication Recipes
 
-All recipes below correspond to COMMON-CORE.md §3 (Authentication & Token
-Acquisition).
+All recipes below correspond to COMMON-CORE.md Authentication & Token Acquisition
+section.
 
 ### 1.1 Interactive Login (User Principal)
 
@@ -68,7 +68,7 @@ az login --service-principal \
   --tenant <tenantId>
 ```
 
-> **Prerequisites** (see COMMON-CORE.md §3.6):
+> **Prerequisites** (see COMMON-CORE.md Entra App Registration Requirements):
 > - Entra app registration with Redirect URI (if needed)
 > - Application permissions granted with admin consent
 > - Fabric admin portal: "Service principals can use Fabric APIs" → Enabled
@@ -98,10 +98,10 @@ az login --identity --username <clientId>
 
 ### 1.5 Environment Detection and API Configuration
 
-**All Fabric skills use environment-aware API configuration** (see COMMON-CORE.md §2.4 for centralized pattern):
+**All Fabric skills use environment-aware API configuration** (see COMMON-CORE.md Environment Detection Pattern for centralized pattern):
 
 ```bash
-# Standard API Configuration - implemented per COMMON-CORE.md §2.4
+# Standard API Configuration - implemented per COMMON-CORE.md Environment Detection Pattern
 FABRIC_API_BASE="https://api.fabric.microsoft.com"
 FABRIC_RESOURCE_SCOPE="https://api.fabric.microsoft.com"
 
@@ -115,7 +115,7 @@ LIVY_API_PATH="livyapi/versions/$LIVY_API_VERSION"
 ```
 
 ```powershell
-# PowerShell version - implemented per COMMON-CORE.md §2.4
+# PowerShell version - implemented per COMMON-CORE.md Environment Detection Pattern
 $FabricApiBase = "https://api.fabric.microsoft.com"
 $FabricResourceScope = "https://api.fabric.microsoft.com"
 
@@ -127,7 +127,7 @@ $LivyApiPath = "livyapi/versions/$LivyApiVersion"
 
 ### 1.6 Token Acquisition for Specific Audiences
 
-After login, acquire tokens targeting the correct audience (COMMON-CORE.md §3.2):
+After login, acquire tokens targeting the correct audience (COMMON-CORE.md Token Audiences / Scopes per Workload):
 
 ```bash
 # ── Fabric REST API ──
@@ -159,7 +159,7 @@ az account get-access-token \
 > **Note**: OneLake Table APIs require **storage token** authentication (`--resource https://storage.azure.com`), NOT Fabric API tokens.
 > **Note**: `az account get-access-token --resource` uses the v1.0 token
 > endpoint internally.  The double-slash gotcha for `database.windows.net`
-> (COMMON-CORE.md §3.2) does **not** apply here — `az` handles it correctly.
+> (COMMON-CORE.md Token Audiences / Scopes per Workload) does **not** apply here — `az` handles it correctly.
 
 ### 1.6 Token-in-Variable Pattern
 
@@ -207,7 +207,7 @@ Check key claims: `aud` (must match target resource), `exp` (Unix timestamp),
 
 ## 2. Fabric Control-Plane API via `az rest`
 
-All calls in this section correspond to COMMON-CORE.md §4.
+All calls in this section correspond to COMMON-CORE.md Core Control-Plane REST APIs.
 The `--resource` parameter ensures `az rest` acquires the correct Fabric token.
 
 ### 2.1 List Workspaces
@@ -246,9 +246,9 @@ az rest --method get \
   --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID"
 ```
 
-### 2.3 Resolve Workspace by Name
+### 2.3 Resolve Workspace Properties by Name
 
-No direct lookup API exists (COMMON-CORE.md §4.7). Use JMESPath filtering:
+To find a workspace's details (including it's ID) by name use JMESPath filtering (see also COMMON-CORE.md Resolve Workspace Properties by Name):
 
 ```bash
 WS_NAME="Marketing"
@@ -260,7 +260,7 @@ az rest --method get \
 ```
 
 > **Caution**: This only searches the first page.  For tenants with many
-> workspaces, pagination may be needed (see §5 below).
+> workspaces, pagination may be needed (see Pagination Pattern section below).
 
 ### 2.4 List Items in a Workspace
 
@@ -323,7 +323,9 @@ az rest --method get \
   --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/lakehouses/$ITEM_ID"
 ```
 
-### 2.7 Resolve Item by Name
+### 2.7 Resolve Item Properties by Name
+
+To find an item's details (including it's ID) by name within a workspace, use JMESPath filtering (see also COMMON-CORE.md Resolve Item Properties by Name):
 
 ```bash
 ITEM_NAME="SalesLakehouse"
@@ -335,55 +337,7 @@ az rest --method get \
   --output tsv
 ```
 
-### 2.8 Catalog Search (Cross-Workspace Item Discovery)
-
-**Prefer this over §2.7** when searching by name across all workspaces, or when the workspace is unknown.
-See COMMON-CORE.md §4.8 for full request/response schema.
-
-> **Temporary endpoint** — Uses the pre-release URL. Will change to
-> `https://api.fabric.microsoft.com/v1/catalog/search` at GA.
-
-```bash
-# Search for items by name across all accessible workspaces
-az rest --method post \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://df-msit-scus-redirect.analysis.windows.net/v1/__private/internalCatalog/search" \
-  --body '{"search": "SalesLakehouse"}'\
-  --query "value[].{name:displayName, type:type, workspace:workspaceName, id:id}" \
-  --output table
-
-# Search filtered by item type (OData filter syntax)
-az rest --method post \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://df-msit-scus-redirect.analysis.windows.net/v1/__private/internalCatalog/search" \
-  --body '{"search": "Sales", "filter":"Type eq '\''Lakehouse'\'' or Type eq '\''Warehouse'\''"}' \
-  --query "value[].{name:displayName, type:type, workspace:workspaceName, id:id}" \
-  --output table
-
-# Paginated search (pageSize 1-1000)
-az rest --method post \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://df-msit-scus-redirect.analysis.windows.net/v1/__private/internalCatalog/search" \
-  --body '{"search": "Revenue","filter": "Type eq '\''Report'\''", "pageSize": 5}' \
-  --query "value[].{name:displayName, workspace:workspaceName}" \
-  --output table
-
-# Find item ID by name (cross-workspace — no need to know workspace ID)
-ITEM_ID=$(az rest --method post \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://df-msit-scus-redirect.analysis.windows.net/v1/__private/internalCatalog/search" \
-  --body "{\"search\": \"$ITEM_NAME\", \"filter\": \"Type eq '$ITEM_TYPE'\"}" \
-  --query "value[?displayName=='$ITEM_NAME'] | [0].id" \
-  --output tsv)
-```
-
-> **Note**: Catalog Search returns catalog metadata only. After finding an item, use the type-specific
-> GET endpoint (§2.5, §2.6) with the `workspaceId` and `id` from the search result to get
-> full properties like `connectionString` or `sqlEndpointProperties`.
->
-> **Unsupported types**: Dashboard, Dataflow (Gen1), Dataflow (Gen2) are not returned.
-
-### 2.9 Create Workspace
+### 2.8 Create Workspace
 
 ```bash
 az rest --method post \
@@ -392,7 +346,7 @@ az rest --method post \
   --body '{"displayName": "NewWorkspace", "description": "Created via CLI", "capacityId": "<capacityId>"}'
 ```
 
-### 2.10 Workspace Role Assignment
+### 2.9 Workspace Role Assignment
 
 ```bash
 az rest --method post \
@@ -404,7 +358,7 @@ az rest --method post \
   }'
 ```
 
-### 2.11 Provision Workspace Identity
+### 2.10 Provision Workspace Identity
 
 ```bash
 az rest --method post \
@@ -412,7 +366,7 @@ az rest --method post \
   --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/provisionIdentity"
 ```
 
-### 2.12 List Capacities
+### 2.11 List Capacities
 
 ```bash
 az rest --method get \
@@ -420,23 +374,7 @@ az rest --method get \
   --url "https://api.fabric.microsoft.com/v1/capacities"
 ```
 
-### 2.13 Admin APIs
-
-```bash
-# List all workspaces (tenant-wide, requires Fabric admin)
-az rest --method get \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://api.fabric.microsoft.com/v1/admin/workspaces"
-
-# Filter by name
-az rest --method get \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://api.fabric.microsoft.com/v1/admin/workspaces?name=Marketing"
-```
-
-> **Rate limit**: Admin APIs are capped at **200 requests/hour** per principal.
-
-### 2.14 Item Creation
+### 2.12 Item Creation
 
 **Generic Item Creation**:
 ```bash
@@ -497,7 +435,7 @@ LAKEHOUSE_ID=$(az rest --method post \
 echo "Created lakehouse: $LAKEHOUSE_ID"
 ```
 
-### 2.15 Notebook CRUD Operations
+### 2.14 Notebook CRUD Operations
 
 **Create Empty Notebook**:
 ```bash
@@ -628,7 +566,7 @@ echo "Deployed notebook: $NOTEBOOK_ID"
 
 ## 3. Pagination Pattern
 
-Corresponds to COMMON-CORE.md §5.
+Corresponds to COMMON-CORE.md Pagination.
 
 The Fabric API uses continuation tokens for paged results. `az rest` combined
 with a simple bash loop handles this:
@@ -665,7 +603,7 @@ echo "$ALL_WORKSPACES" | jq '.[].displayName'
 
 ## 4. Long-Running Operations (LRO) Pattern
 
-Corresponds to COMMON-CORE.md §6.
+Corresponds to COMMON-CORE.md Long-Running Operations (LRO).
 
 When an API returns `202 Accepted`, poll the operation status:
 
@@ -761,7 +699,7 @@ fabric_lro() {
 
 ## 5. OneLake Data Access via `curl`
 
-Corresponds to COMMON-CORE.md §8.
+Corresponds to COMMON-CORE.md OneLake Data Access.
 
 OneLake uses ADLS Gen2-compatible REST APIs. `az rest` is **not suitable**
 here because the audience is `https://storage.azure.com`, not the Fabric API.
@@ -864,7 +802,7 @@ curl -s -X PUT \
 
 ## 6. SQL / TDS Data-Plane Access
 
-Corresponds to COMMON-CORE.md §9.
+Corresponds to COMMON-CORE.md SQL / TDS Data-Plane Access.
 
 TDS is a binary protocol — it cannot be invoked via `curl`. The
 lowest-footprint CLI tool is **`sqlcmd`** (Go version), which is a standalone
@@ -954,7 +892,7 @@ az rest --method get \
 
 ## 7. Job Execution
 
-Corresponds to COMMON-CORE.md §10.
+Corresponds to COMMON-CORE.md Job Execution.
 
 ### 7.1 Run a Notebook
 
@@ -989,7 +927,7 @@ az rest --method post \
 ### 7.4 Check Job Status
 
 The POST above returns `202 Accepted` with a `Location` header. Use the LRO
-pattern from §4, or:
+pattern from Long-Running Operations (LRO) Pattern section, or:
 
 ```bash
 JOB_INSTANCE_ID="<jobInstanceId>"
@@ -1010,7 +948,7 @@ az rest --method post \
 
 ## 8. OneLake Shortcuts
 
-Corresponds to COMMON-CORE.md §8.4.
+Corresponds to COMMON-CORE.md OneLake Shortcuts.
 
 ### 8.1 Create a Shortcut
 
@@ -1053,7 +991,7 @@ az rest --method delete \
 
 ## 9. Capacity Management
 
-Corresponds to COMMON-CORE.md §11.
+Corresponds to COMMON-CORE.md Capacity Management.
 
 ### 9.1 List Capacities
 
@@ -1204,19 +1142,19 @@ exit 1
 
 ## 11. Gotchas & Troubleshooting (CLI-Specific)
 
-Extends COMMON-CORE.md §13 with CLI-specific issues.
+Extends COMMON-CORE.md Gotchas & Troubleshooting with CLI-specific issues.
 
 | Symptom | Cause | Fix |
 |---|---|---|
 | `az rest` returns `"Can't derive appropriate Azure AD resource from --url"` | Fabric URL is not a built-in Azure endpoint | Always add `--resource "https://api.fabric.microsoft.com"` |
-| `az account get-access-token` returns `"AADSTS500011: resource not found"` | Wrong resource URI string | Verify exact string from §1.5 — no trailing slash variations |
+| `az account get-access-token` returns `"AADSTS500011: resource not found"` | Wrong resource URI string | Verify exact string from Environment Detection and API Configuration — no trailing slash variations |
 | `401 Unauthorized` on OneLake `curl` call | Using Fabric API token instead of Storage token | Use `--resource https://storage.azure.com` for OneLake |
-| `401` with message "Audience validation failed" | Token audience mismatch | Decode the JWT (§1.7), compare `aud` with COMMON-CORE.md §3.2 |
+| `401` with message "Audience validation failed" | Token audience mismatch | Decode the JWT (Validate a Token), compare `aud` with COMMON-CORE.md Token Audiences / Scopes per Workload |
 | `az login` says "No subscriptions found" | Fabric-only tenant without Azure subscription | Use `az login --allow-no-subscriptions --tenant <tenantId>` |
-| `sqlcmd` connection timeout | Port 1433 blocked outbound, or wrong server FQDN | Verify FQDN from REST API (§6.7); check firewall rules |
+| `sqlcmd` connection timeout | Port 1433 blocked outbound, or wrong server FQDN | Verify FQDN from REST API (Discovering Connection Parameters via REST); check firewall rules |
 | `sqlcmd` auth error with `-G` | `az login` session expired or wrong tenant | Re-run `az login`; verify `az account show` shows correct tenant |
 | `az rest` truncates large JSON bodies | Shell escaping issue with `--body` | Write body to a file and use `--body @body.json` |
-| Pagination returns incomplete results | Only first page fetched | Implement the pagination loop from §3 |
+| Pagination returns incomplete results | Only first page fetched | Implement the pagination loop from Pagination Pattern section |
 | LRO poll returns stale token | Token expired during long operation | Re-acquire token in the poll loop |
 | `jq` "Cannot iterate over null" | API returned error instead of expected shape | Check `az rest` stderr; add `--output json` and inspect raw response |
 

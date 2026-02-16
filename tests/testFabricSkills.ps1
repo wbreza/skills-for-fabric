@@ -20,33 +20,10 @@ else {
         New-Item -ItemType Directory -Path $directoryPath -Force | Out-Null
     }
 }
-
-# Step 3: Create .github directory and copy skills + common (excluding check-updates)
-$githubDir = Join-Path $directoryPath ".github"
-New-Item -ItemType Directory -Path $githubDir -Force | Out-Null
-
-$skillsSrc = Join-Path $repoRoot "skills"
-$skillsDst = Join-Path $githubDir "skills"
-Copy-Item -Path $skillsSrc -Destination $skillsDst -Recurse -Force
-
-$checkUpdatesDir = Join-Path $skillsDst "check-updates"
-if (Test-Path $checkUpdatesDir) {
-    Remove-Item -Path $checkUpdatesDir -Recurse -Force
-}
-
-$commonSrc = Join-Path $repoRoot "common"
-$commonDst = Join-Path $githubDir "common"
-Copy-Item -Path $commonSrc -Destination $commonDst -Recurse -Force
-
-$agentsSrc = Join-Path $repoRoot "agents"
-$agentsDst = Join-Path $githubDir "agents"
-Copy-Item -Path $agentsSrc -Destination $agentsDst -Recurse -Force
-
-$agentsSrc = Join-Path $repoRoot "tests/TEST_AGENT.md"
-$agentsDst = Join-Path $directoryPath "AGENT.md"
-Copy-Item -Path $agentsSrc -Destination $agentsDst -Recurse -Force
-
-Write-Host "Copied skills, common, and agents directories to: $githubDir"
+# Step 3 : Reinstall the local plugin
+copilot plugin marketplace remove fabric-skills-marketplace --force
+copilot plugin marketplace add $repoRoot
+copilot plugin install fabric-skills@fabric-skills-marketplace
 
 # Step 4: Switch current directory to directoryPath
 Push-Location $directoryPath

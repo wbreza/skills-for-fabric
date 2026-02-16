@@ -84,7 +84,7 @@ Create a comparison matrix:
 ```markdown
 | Best Practice | Source | Covered in Skill? | Notes |
 |---------------|--------|-------------------|-------|
-| Use starter pools for Livy sessions | MS Docs | ✅ Yes | §3 Session Management |
+| Use starter pools for Livy sessions | MS Docs | ✅ Yes | Session Management |
 | Enable adaptive query execution | Tech Community | ⚠️ Partial | Mentioned but no config example |
 | Avoid SELECT * on large tables | MS Docs | ✅ Yes | Avoid section |
 | Use V-Order for read-heavy workloads | Fabric Blog | ❌ No | Gap - should add |
@@ -181,8 +181,8 @@ Produce a structured report:
 ### Summary: 8 covered, 2 partial, 3 gaps
 
 ### ✅ Fully Covered
-1. **Session reuse over creation** — Skill explicitly checks for idle sessions (§3)
-2. **Use starter pools** — Configured in session creation (§3)
+1. **Session reuse over creation** — Skill explicitly checks for idle sessions (Must section)
+2. **Use starter pools** — Configured in session creation (Must section)
 3. **Avoid large result sets without LIMIT** — In Avoid section
 
 ### ⚠️ Partial Coverage
@@ -199,7 +199,7 @@ Produce a structured report:
    - Recommendation: Add example of querying across workspaces with proper shortcuts
 
 ### Priority Recommendations
-1. Add caching guidance to §4 Data Exploration
+1. Add caching guidance to Prefer / Data Exploration section
 2. Expand AQE documentation with workload-specific configs
 3. Add cross-workspace query example
 ```

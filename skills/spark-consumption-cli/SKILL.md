@@ -19,8 +19,8 @@ description: >
 
 ## Prerequisites
 
-- [COMMON-CLI.md](../../common/COMMON-CLI.md) §1.5 — API configuration and environment detection. See §2.8 for Catalog Search CLI recipes.
-- [COMMON-CORE.md](../../common/COMMON-CORE.md) §4.8 — Catalog Search API for finding artifacts by name across workspaces.
+- [COMMON-CLI.md](../../common/COMMON-CLI.md) Environment Detection and API Configuration — API configuration and environment detection. See Catalog Search (Cross-Workspace Item Discovery) for CLI recipes.
+- [COMMON-CORE.md](../../common/COMMON-CORE.md) Catalog Search API (Cross-Workspace Item Discovery) — for finding artifacts by name across workspaces.
 - [SPARK-CONSUMPTION-CORE.md](../../common/SPARK-CONSUMPTION-CORE.md) — Core patterns
 
 ## Must/Prefer/Avoid
@@ -50,15 +50,15 @@ description: >
 
 ### 1. Prerequisites
 
-**Environment Setup**: Apply environment detection from COMMON-CORE.md §2.4 to set:
+**Environment Setup**: Apply environment detection from COMMON-CORE.md Environment Detection Pattern to set:
 - `$FABRIC_API_BASE` and `$FABRIC_RESOURCE_SCOPE`
 - `$FABRIC_API_URL` and `$LIVY_API_PATH` for Livy operations
 
-**Authentication**: Use token acquisition from [COMMON-CLI.md](../../common/COMMON-CLI.md) §1.5
+**Authentication**: Use token acquisition from [COMMON-CLI.md](../../common/COMMON-CLI.md) Environment Detection and API Configuration
 
 ### 2. Workspace & Item Discovery
 
-**Preferred**: Use [Catalog Search](../../common/COMMON-CLI.md) §2.8 to find workspaces and items by name across all workspaces in a single call.
+**Preferred**: Use [Catalog Search](../../common/COMMON-CLI.md) (Cross-Workspace Item Discovery) to find workspaces and items by name across all workspaces in a single call.
 
 **Fallback** (when workspace is already known):
 ```bash

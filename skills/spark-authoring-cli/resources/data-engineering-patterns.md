@@ -37,7 +37,7 @@ Essential patterns and principles for PySpark data engineering in Microsoft Fabr
 ### Schema Management
 Guide LLM to define explicit schemas with nullable constraints, data type validation, and business context comments.
 
-> **Note**: This section refers to **data schemas** (DataFrame structure). For **lakehouse schemas** (databases/namespaces for organizing tables), see SPARK-AUTHORING-CORE.md §1.5.
+> **Note**: This section refers to **data schemas** (DataFrame structure). For **lakehouse schemas** (databases/namespaces for organizing tables), see SPARK-AUTHORING-CORE.md Lakehouse Schema Organization.
 
 ### Source Format Handling
 - **CSV/TSV**: Explicit schema, header option

@@ -15,15 +15,15 @@ Consumption and authoring workflows often overlap. This document covers what is 
 
 | Topic | Where Documented |
 |---|---|
-| Lakehouse creation and deployment | `SPARK-AUTHORING-CORE.md` §1 |
-| Notebook deployment and job execution | `SPARK-AUTHORING-CORE.md` §2, §3 |
-| CI/CD and infrastructure automation | `SPARK-AUTHORING-CORE.md` §4, §5 |
-| **Livy session management and configuration** | **This document §1** |
-| **Interactive data exploration via Livy** | **This document §2** |
-| **PySpark analytics patterns** | **This document §3** |
-| **Business intelligence consumption** | **This document §4** |
-| **Data monitoring and observability** | **This document §5** |
-| **Performance monitoring and optimization** | **This document §6** |
+| Lakehouse creation and deployment | `SPARK-AUTHORING-CORE.md` Lakehouse Management |
+| Notebook deployment and job execution | `SPARK-AUTHORING-CORE.md` Notebook Management, Notebook Execution & Job Management |
+| CI/CD and infrastructure automation | `SPARK-AUTHORING-CORE.md` CI/CD & Automation Patterns, Infrastructure-as-Code |
+| **Livy session management and configuration** | **This document — OneLake Table APIs** |
+| **Interactive data exploration via Livy** | **This document — Interactive Data Exploration** |
+| **PySpark analytics patterns** | **This document — PySpark Analytics Patterns** |
+| **Business intelligence consumption** | **This document — Business Intelligence Consumption** |
+| **Data monitoring and observability** | **This document — Data Monitoring & Observability** |
+| **Performance monitoring and optimization** | **This document — Advanced Analytics Patterns** |
 
 ---
 
@@ -53,7 +53,7 @@ OneLake Table APIs provide Unity Catalog-compatible metadata operations for **sc
 **API Version**: Unity Catalog API v2.1
 **Authentication**: **Storage token** with audience `https://storage.azure.com` (NOT Fabric API tokens)
 
-> **Critical**: OneLake Table APIs only work with **schema-enabled lakehouses**. For non-schema lakehouses, use Fabric Tables APIs (COMMON-CORE.md §6).
+> **Critical**: OneLake Table APIs only work with **schema-enabled lakehouses**. For non-schema lakehouses, use Fabric Tables APIs (COMMON-CORE.md Long-Running Operations).
 
 ### 1.2 Schema Discovery
 

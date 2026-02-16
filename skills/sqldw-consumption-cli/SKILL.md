@@ -24,8 +24,8 @@ description: >
 
 Read these companion documents — they contain the foundational context this skill depends on:
 
-- [COMMON-CORE.md](../../common/COMMON-CORE.md) — Fabric REST API patterns, authentication, token audiences, item discovery. Use §4.8 (Catalog Search API) to find artifacts by name across workspaces.
-- [COMMON-CLI.md](../../common/COMMON-CLI.md) — `az rest`, `az login`, token acquisition, Fabric REST via CLI. See §2.8 for Catalog Search CLI recipes.
+- [COMMON-CORE.md](../../common/COMMON-CORE.md) — Fabric REST API patterns, authentication, token audiences, item discovery.
+- [COMMON-CLI.md](../../common/COMMON-CLI.md) — `az rest`, `az login`, token acquisition, Fabric REST via CLI.
 - [SQLEP-CONSUMPTION-CORE.md](../../common/SQLEP-CONSUMPTION-CORE.md) — Full T-SQL surface area: SELECT, views, functions, procedures, temp tables, security, DMVs, Query Insights, performance, troubleshooting.
 
 This skill adds: **how to invoke** all consumption scenarios from an agentic terminal using the lowest-footprint tools.
@@ -53,7 +53,7 @@ This skill adds: **how to invoke** all consumption scenarios from an agentic ter
 
 ### 1.1 Discover the SQL Endpoint FQDN
 
-Per [COMMON-CLI.md](../../common/COMMON-CLI.md) §6.7:
+Per [COMMON-CLI.md](../../common/COMMON-CLI.md) Discovering Connection Parameters via REST:
 
 ```bash
 WS_ID="<workspaceId>"
@@ -156,10 +156,10 @@ $SQLCMD -Q "SELECT name, type_desc FROM sys.objects WHERE type IN ('V','FN','IF'
 
 1. **Discover** → Run Steps 1–3 to understand available tables/columns.
 2. **Sample** → `SELECT TOP 5` on relevant tables.
-3. **Formulate** → Write T-SQL using [SQLEP-CONSUMPTION-CORE.md](../../common/SQLEP-CONSUMPTION-CORE.md) §2.
+3. **Formulate** → Write T-SQL using [SQLEP-CONSUMPTION-CORE.md](../../common/SQLEP-CONSUMPTION-CORE.md) Supported T-SQL Surface Area.
 4. **Execute** → `$SQLCMD -Q "..."`.
 5. **Iterate** → Refine based on results.
-6. **Present** → Show results or generate a reusable script (§3).
+6. **Present** → Show results or generate a reusable script (Script Generation section).
 
 ---
 
@@ -226,7 +226,7 @@ sqlcmd -S "$FABRIC_SERVER" -d "$FABRIC_DB" -G \
 
 ## 4. Monitoring and Performance
 
-All queries from [SQLEP-CONSUMPTION-CORE.md](../../common/SQLEP-CONSUMPTION-CORE.md) §9–§10.
+All queries from [SQLEP-CONSUMPTION-CORE.md](../../common/SQLEP-CONSUMPTION-CORE.md) Monitoring and Diagnostics / Performance sections.
 
 ```bash
 # Active queries
@@ -249,7 +249,7 @@ $SQLCMD -Q "KILL '<distributed_statement_id>'"
 
 ## 5. Gotchas, Rules, Troubleshooting
 
-For full T-SQL/platform gotchas: [SQLEP-CONSUMPTION-CORE.md](../../common/SQLEP-CONSUMPTION-CORE.md) §12 and [COMMON-CLI.md](../../common/COMMON-CLI.md) §11.
+For full T-SQL/platform gotchas: [SQLEP-CONSUMPTION-CORE.md](../../common/SQLEP-CONSUMPTION-CORE.md) Gotchas and Troubleshooting Reference and [COMMON-CLI.md](../../common/COMMON-CLI.md) Gotchas & Troubleshooting (CLI-Specific).
 
 ### MUST DO
 
@@ -265,7 +265,7 @@ For full T-SQL/platform gotchas: [SQLEP-CONSUMPTION-CORE.md](../../common/SQLEP-
 - **Omitting `-W`** in scripts — trailing spaces corrupt CSV.
 - **DML on SQLEP** — Lakehouse/Mirrored DB endpoints are read-only. DML only on Warehouse.
 - **MARS** — not supported. Remove `MultipleActiveResultSets` from connection strings.
-- **Hardcoded FQDNs** — discover via REST API (§1.1).
+- **Hardcoded FQDNs** — discover via REST API (Discover the SQL Endpoint FQDN).
 
 ### PREFER
 
@@ -304,8 +304,8 @@ For full T-SQL/platform gotchas: [SQLEP-CONSUMPTION-CORE.md](../../common/SQLEP-
 ### Claude Code / Cowork
 
 - Use `bash` tool to run `sqlcmd -Q "..."` directly.
-- For exploration: run discovery (§2.1), read results, formulate follow-ups.
-- For scripts: produce self-contained `.sh`/`.ps1` using templates (§3, [references/script-templates.md](references/script-templates.md)).
+- For exploration: run discovery (Schema Discovery Sequence), read results, formulate follow-ups.
+- For scripts: produce self-contained `.sh`/`.ps1` using templates (Script Generation section, [references/script-templates.md](references/script-templates.md)).
 - Always verify `sqlcmd` availability first.
 
 ### Common Agent Pattern

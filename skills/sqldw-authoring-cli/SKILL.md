@@ -24,8 +24,8 @@ description: >
 
 Read these companion documents — they contain the foundational context this skill depends on:
 
-- [COMMON-CORE.md](../../common/COMMON-CORE.md) — Fabric REST API patterns, authentication, token audiences, item discovery. Use §4.8 (Catalog Search API) to find artifacts by name across workspaces.
-- [COMMON-CLI.md](../../common/COMMON-CLI.md) — `az rest`, `az login`, token acquisition, Fabric REST via CLI. See §2.8 for Catalog Search CLI recipes.
+- [COMMON-CORE.md](../../common/COMMON-CORE.md) — Fabric REST API patterns, authentication, token audiences, item discovery. Use Catalog Search API (Cross-Workspace Item Discovery) to find artifacts by name across workspaces.
+- [COMMON-CLI.md](../../common/COMMON-CLI.md) — `az rest`, `az login`, token acquisition, Fabric REST via CLI. See Catalog Search (Cross-Workspace Item Discovery) for CLI recipes.
 - [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) — Full authoring T-SQL surface: DDL, DML, COPY INTO, OPENROWSET, transactions, stored procedures, schema evolution, IDENTITY, time travel, snapshots, CI/CD, gotchas.
 
 Also reference:
@@ -64,7 +64,7 @@ This skill adds: **how to invoke** all authoring scenarios from an agentic termi
 
 ## 1. Connection
 
-Identical to [sqldw-consumption-cli](../sqldw-consumption-cli/SKILL.md) §1. Use the same connection patterns:
+Identical to [sqldw-consumption-cli](../sqldw-consumption-cli/SKILL.md) Connection section. Use the same connection patterns:
 
 ```bash
 # Reusable connection variables (set once)
@@ -76,13 +76,13 @@ SQLCMD="sqlcmd -S $FABRIC_SERVER -d $FABRIC_DB -G"
 $SQLCMD -Q "SELECT DB_NAME() AS [database], USER_NAME() AS [user]" -W
 ```
 
-Discover the FQDN via REST API — see [COMMON-CLI.md](../../common/COMMON-CLI.md) §6.7 or [sqldw-consumption-cli](../sqldw-consumption-cli/SKILL.md) §1.1.
+Discover the FQDN via REST API — see [COMMON-CLI.md](../../common/COMMON-CLI.md) Discovering Connection Parameters via REST or [sqldw-consumption-cli](../sqldw-consumption-cli/SKILL.md) Discover the SQL Endpoint FQDN.
 
 ---
 
 ## 2. Table DDL via CLI (DW Only)
 
-For full DDL patterns (CREATE, CTAS, ALTER, sp_rename, constraints), see [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) §1.
+For full DDL patterns (CREATE, CTAS, ALTER, sp_rename, constraints), see [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) Table DDL.
 
 ```bash
 # CREATE TABLE
@@ -109,7 +109,7 @@ $SQLCMD -Q "DROP TABLE IF EXISTS dbo.StagingTable"
 
 ## 3. DML via CLI (DW Only)
 
-For full DML patterns (INSERT...SELECT, UPDATE with JOIN, DELETE, upsert via DELETE+INSERT), see [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) §2.
+For full DML patterns (INSERT...SELECT, UPDATE with JOIN, DELETE, upsert via DELETE+INSERT), see [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) DML Operations.
 
 ```bash
 # INSERT...SELECT (preferred for bulk)
@@ -131,7 +131,7 @@ See [references/authoring-script-templates.md](references/authoring-script-templ
 
 ## 4. Data Ingestion via CLI (DW Only)
 
-For full ingestion patterns (COPY INTO options, OPENROWSET + CTAS, OneLake sources), see [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) §3.
+For full ingestion patterns (COPY INTO options, OPENROWSET + CTAS, OneLake sources), see [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) Data Ingestion.
 
 ```bash
 # Parquet from ADLS Gen2 (uses caller's Entra ID credentials)
@@ -160,7 +160,7 @@ See [references/authoring-script-templates.md](references/authoring-script-templ
 
 ## 5. Transactions via CLI (DW Only)
 
-For full transaction patterns (TRY/CATCH, retry on snapshot conflicts), see [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) §4.
+For full transaction patterns (TRY/CATCH, retry on snapshot conflicts), see [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) Transactions.
 
 Multi-statement transactions require input files (GO separators needed between batch-scoped statements).
 
@@ -183,7 +183,7 @@ For retry scripts handling error 24556/24706, see [references/authoring-script-t
 
 ## 6. Schema Evolution via CLI (DW Only)
 
-For full schema evolution patterns (add/drop/rename columns, CTAS type-change workaround), see [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) §6.
+For full schema evolution patterns (add/drop/rename columns, CTAS type-change workaround), see [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) Schema Evolution.
 
 ```bash
 # Add nullable column (fast metadata op)
@@ -204,7 +204,7 @@ See [references/authoring-script-templates.md](references/authoring-script-templ
 
 ## 7. Stored Procedures and Programmability via CLI
 
-For full procedure patterns, see [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) §5.
+For full procedure patterns, see [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) Stored Procedures (Authoring Patterns).
 
 ```bash
 # Create procedure (use -i for multi-statement with GO)
@@ -223,7 +223,7 @@ For procedure creation templates, see [references/authoring-script-templates.md]
 
 ## 8. Time Travel and Recovery via CLI (DW Only)
 
-For full time travel and snapshot patterns, see [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) §8.
+For full time travel and snapshot patterns, see [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) Time Travel and Warehouse Snapshots.
 
 ```bash
 # Query data as it existed at a specific time (UTC)
@@ -244,7 +244,7 @@ See [references/authoring-script-templates.md](references/authoring-script-templ
 
 ## 9. Monitoring Authoring Operations
 
-Same tools as consumption monitoring ([SQLEP-CONSUMPTION-CORE.md](../../common/SQLEP-CONSUMPTION-CORE.md) §9). Key authoring-specific queries:
+Same tools as consumption monitoring ([SQLEP-CONSUMPTION-CORE.md](../../common/SQLEP-CONSUMPTION-CORE.md) Monitoring and Diagnostics). Key authoring-specific queries:
 
 ```bash
 # Active DML/DDL operations
@@ -261,12 +261,12 @@ $SQLCMD -Q "SELECT TOP 10 distributed_statement_id, command, start_time, status 
 
 ## 10. Gotchas, Rules, Troubleshooting
 
-For full authoring gotchas: [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) §11 (20-row table).
-For CLI-specific issues: [COMMON-CLI.md](../../common/COMMON-CLI.md) §11.
+For full authoring gotchas: [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) Authoring Gotchas and Troubleshooting (20-row table).
+For CLI-specific issues: [COMMON-CLI.md](../../common/COMMON-CLI.md) Gotchas & Troubleshooting (CLI-Specific).
 
 ### MUST DO
 
-- **Verify workspace has capacity before creating warehouse** — call `GET /v1/workspaces/{id}` and check `capacityId` field (see COMMON-CORE.md §4.10 and §11).
+- **Verify workspace has capacity before creating warehouse** — call `GET /v1/workspaces/{id}` and check `capacityId` field (see COMMON-CORE.md Create Workspace and Capacity Management).
 - **Always `-d <WarehouseName>`** — FQDN alone is insufficient.
 - **Always `-G` or `--authentication-method`** — SQL auth not supported.
 - **`az login` first** — ActiveDirectoryDefault uses az session.
@@ -281,7 +281,7 @@ For CLI-specific issues: [COMMON-CLI.md](../../common/COMMON-CLI.md) §11.
 - **Singleton `INSERT ... VALUES`** at scale — creates tiny Parquet files, destroys performance. Use INSERT...SELECT, CTAS, or COPY INTO.
 - **`DROP TABLE IF EXISTS` + `CREATE TABLE`** to refresh — loses time-travel history. Use `TRUNCATE TABLE` + `INSERT INTO` instead.
 - **MERGE in production** — preview, table-level conflict detection. Use DELETE + INSERT.
-- **ALTER COLUMN** — not supported. Use CTAS workaround (§6).
+- **ALTER COLUMN** — not supported. Use CTAS workaround (Schema Evolution section).
 - **Variables in CTAS** — not allowed. Wrap in dynamic SQL: `EXEC sp_executesql N'CREATE TABLE ...'`.
 - **DML on Lakehouse/Mirrored DB SQLEP** — read-only for table data. Only views/funcs/procs can be authored.
 - **Concurrent UPDATE/DELETE on same table** — snapshot isolation conflicts at table level. Serialize writes.
@@ -333,7 +333,7 @@ Before any write operation, discover the target schema:
 
 1. User describes intent ("load sales data from ADLS", "add a column", "create upsert procedure").
 2. Agent discovers current schema (steps above).
-3. Agent selects appropriate pattern from [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) (§1–§9).
+3. Agent selects appropriate pattern from [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) (Table DDL through Source Control and CI/CD).
 4. Agent generates a self-contained `.sh` or `.ps1` script using templates from [references/authoring-script-templates.md](references/authoring-script-templates.md).
 5. Agent explains what the script does and any prerequisites (storage access, workspace role).
 

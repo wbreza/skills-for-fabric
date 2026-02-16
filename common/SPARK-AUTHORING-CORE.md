@@ -15,16 +15,16 @@ Authoring and consumption workflows often overlap. This document covers what is 
 
 | Topic | Where Documented |
 |---|---|
-| Livy session management, data queries, exploration | `SPARK-CONSUMPTION-CORE.md` §2, §3 |
-| PySpark analytics patterns, SQL via Livy | `SPARK-CONSUMPTION-CORE.md` §4 |
-| Workspace and lakehouse discovery | `COMMON-CORE.md` §3, `COMMON-CLI.md` §2 |
-| **Lakehouse creation and configuration** | **This document §1.1-§1.3** |
-| **Lakehouse schema organization** | **This document §1.5** |
-| **Notebook deployment and management** | **This document §2** |
-| **Notebook execution and job scheduling** | **This document §3** |
-| **CI/CD and automation patterns** | **This document §4** |
-| **Infrastructure-as-code for data engineering** | **This document §5** |
-| **Performance optimization and resource management** | **This document §6** |
+| Livy session management, data queries, exploration | `SPARK-CONSUMPTION-CORE.md` Livy Session Management, Interactive Data Exploration |
+| PySpark analytics patterns, SQL via Livy | `SPARK-CONSUMPTION-CORE.md` PySpark Analytics Patterns |
+| Workspace and lakehouse discovery | `COMMON-CORE.md` Authentication & Token Acquisition, `COMMON-CLI.md` Fabric Control-Plane API |
+| **Lakehouse creation and configuration** | **This document — Lakehouse Management** |
+| **Lakehouse schema organization** | **This document — Lakehouse Schema Organization** |
+| **Notebook deployment and management** | **This document — Notebook Management** |
+| **Notebook execution and job scheduling** | **This document — Notebook Execution & Job Management** |
+| **CI/CD and automation patterns** | **This document — CI/CD & Automation Patterns** |
+| **Infrastructure-as-code for data engineering** | **This document — Infrastructure-as-Code** |
+| **Performance optimization and resource management** | **This document — Performance Optimization & Resource Management** |
 
 ---
 
@@ -73,7 +73,7 @@ Authoring and consumption workflows often overlap. This document covers what is 
 **Schema Support**:
 - Set `enableSchemas: true` in `creationPayload` to enable multi-schema support (recommended)
 - Without this property, lakehouse only supports the default `dbo` schema
-- Schemas can be created post-creation via Spark SQL or SQL Endpoint (see §1.5)
+- Schemas can be created post-creation via Spark SQL or SQL Endpoint (see Lakehouse Schema Organization)
 
 ### 1.2 Lakehouse Configuration
 
