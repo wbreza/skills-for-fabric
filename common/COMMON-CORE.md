@@ -57,10 +57,11 @@ Most of your work will depend on finding items (artifacts) in Fabric.
 Simple algorithm:
 
 - if workspace AND item are specified, then:
-  * if workspace is specified by name, find the workspace id (see below how to find workspace properties by name)
-  * if item is specified by name, use the workspace id and *then* find the item properties within the workspace (see below)
+  * if workspace is specified by name, find the workspace id (follow instructions in section Resolve Workspace Properties by Name)
+  * if item is specified by name, use the workspace id and *then* find the item properties within the workspace (follow instructions in section Resolve Item Properties by Name)
 - if a workspace is *not specified*, *then, and only then* consider using Catalog Search APIs
 
+*Don't try to be creative about the APIs, use them exactly as specified -- they have implementation limitations*
 
 ---
 

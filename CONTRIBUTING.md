@@ -126,6 +126,7 @@ When you submit a PR that modifies files in `skills/`, an automated quality chec
 |-------|-------------|
 | **YAML Frontmatter** | Must have `name` and `description` fields |
 | **Update Notice** | Must include the update check blockquote (except `check-updates`) |
+| **Finding workspaces and items** | Must include instructions and references on how to find workspaces and items |
 | **Cross-References** | All relative links must point to existing files |
 | **Trigger Uniqueness** | Trigger phrases must not conflict with other skills |
 | **Semantic Disambiguation** | Descriptions must not overlap >30% with other skills |

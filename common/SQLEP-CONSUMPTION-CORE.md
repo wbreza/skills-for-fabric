@@ -3,7 +3,9 @@
 > **Scope**: Read-only / consumption-oriented T-SQL patterns for **Lakehouse SQL analytics endpoints**, **Mirrored Database SQL analytics endpoints**, and **Fabric Data Warehouse (DW)**.
 > This document is *language-agnostic* — no C#, Python, CLI, or SDK references. It covers T-SQL syntax, DDL for read-side objects, system views, security, performance, monitoring, and troubleshooting.
 >
-> **Companion files**: `COMMON-CORE.md` (Fabric REST APIs), `COMMON-CLI.md` (CLI invocation patterns).
+> **Companion files**: Read these companion documents:
+  - [COMMON-CORE.md](./COMMON-CORE.md) (Fabric REST APIs)
+  - [COMMON-CLI.md](./COMMON-CLI.md) (CLI invocation patterns).
 
 ---
 

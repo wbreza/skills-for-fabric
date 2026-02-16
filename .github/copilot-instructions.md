@@ -23,8 +23,16 @@ Every skill, other than check-updates, must have a `SKILL.md` with:
    > - **Claude Code / Cowork / Cursor / Windsurf / Codex**: read the local `package.json` version, then compare it against the remote version via `git fetch origin master --quiet && git show origin/master:package.json` (or the GitHub API). If the remote version is newer, show the changelog and update instructions.
    > - Skip if the check was already performed earlier in this session.
    ```
-3. **Must/Prefer/Avoid** sections for clear guidance
-4. **Examples** section with code or prompt/response pairs
+3. Check for instructions on how to find workspaces or items in Fabric
+   ```
+   > **Finding workspaces or items in Fabric (mandatory)**
+   > Whenever trying to find an item or workspace in Fabric,  **Read prereq knowledge (mandatory) -- do not assume you know the APIs before reading**
+   > Read these companion documents — they contain the foundational context this skill depends on:
+   > - [COMMON-CORE.md](../../common/COMMON-CORE.md) — Fabric REST API patterns, authentication, token audiences, item discovery.
+   > - [COMMON-CLI.md](../../common/COMMON-CLI.md) — `az rest`, `az login`, token acquisition, Fabric REST via CLI.
+   ```
+4. **Must/Prefer/Avoid** sections for clear guidance
+5. **Examples** section with code or prompt/response pairs
 
 ### Naming Conventions
 

@@ -121,7 +121,12 @@ Add after frontmatter:
 > - **GitHub Copilot CLI / VS Code**: invoke the `check-updates` skill.
 > - **Claude Code / Cowork / Cursor / Windsurf / Codex**: compare local vs remote package.json version.
 > - Skip if the check was already performed earlier in this session.
-```
+
+> **Finding workspaces or items in Fabric (mandatory)**
+> Whenever trying to find an item or workspace in Fabric,  **Read prereq knowledge (mandatory) -- do not assume you know the APIs before reading**
+> Read these companion documents — they contain the foundational context this skill depends on:
+> - [COMMON-CORE.md](../../common/COMMON-CORE.md) — Fabric REST API patterns, authentication, token audiences, item discovery.
+> - [COMMON-CLI.md](../../common/COMMON-CLI.md) — `az rest`, `az login`, token acquisition, Fabric REST via CLI.
 
 ### Broken Reference
 
