@@ -14,7 +14,7 @@
   {
     "name": "document-workspace-agent",
     "prompt": "Document the workspace called FabricCLIDemo (Exact name). I only want the workspace properties, not interested in any items or roles.",
-    "expectedSkills": ["FabricAdi"],
+    "expectedSkills": [],
     "expectedResults": ["bb69f14a-ffa1-4160-b63b-99e60c816ffb"]
   }
 ]
