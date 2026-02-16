@@ -128,7 +128,7 @@ When you submit a PR that modifies files in `skills/`, an automated quality chec
 | **Update Notice** | Must include the update check blockquote (except `check-updates`) |
 | **Cross-References** | All relative links must point to existing files |
 | **Trigger Uniqueness** | Trigger phrases must not conflict with other skills |
-| **Semantic Disambiguation** | Descriptions must not overlap >70% with other skills |
+| **Semantic Disambiguation** | Descriptions must not overlap >30% with other skills |
 
 ### Warnings (Review Recommended)
 

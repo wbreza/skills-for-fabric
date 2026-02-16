@@ -139,14 +139,14 @@ jobs:
                     const val = matrix[i][j];
                     const pct = Math.round(val * 100);
                     let icon = '';
-                    if (val >= 0.7) icon = ' 🚨';
-                    else if (val >= 0.4) icon = ' ⚠️';
+                    if (val >= 0.3) icon = ' 🚨';
+                    else if (val >= 0.2) icon = ' ⚠️';
                     reportContent += ` ${pct}%${icon} |`;
                   }
                 }
                 reportContent += '\n';
               }
-              reportContent += '\n_Legend: 🚨 >70% (critical overlap), ⚠️ 40-70% (review recommended)_\n\n';
+              reportContent += '\n_Legend: 🚨 >30% (critical overlap), ⚠️ 20-30% (review recommended)_\n\n';
             }
             
             // Structural Issues
