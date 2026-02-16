@@ -30,12 +30,13 @@ skills/my-skill/
 
 - **Developer skills**: `{endpoint}-authoring-cli` (e.g., `sqldw-authoring-cli`)
 - **Consumer skills**: `{endpoint}-consumption-cli` (e.g., `sqldw-consumption-cli`)
-- **Cross-artifact skills**: `e2e-{pattern}` (e.g., `e2e-medallion`)
+- **Agents**: `{persona}` (e.g., `FabricSanthosh`, `FabricAdi`) for cross-endpoint orchestration
 
 ### What Goes Where
 
 | Content Type | Location | See Guide |
 |--------------|----------|-----------|
+| Agent definition | `agents/{persona}/AGENT.md` | [Architecture Overview](docs/architecture-overview.md) |
 | Skill definition | `skills/{name}/SKILL.md` | [Skill Authoring](docs/skill-authoring-guide.md) |
 | Shared reference docs | `common/` | [Common Folder](docs/common-folder-guide.md) |
 | Plugin bundles | `plugins/` | [Plugins](docs/plugins-guide.md) |
@@ -91,7 +92,7 @@ In Copilot CLI, you can check which skills are loaded:
 
 ## Cross-Tool Compatibility
 
-When adding a new skill, update these compatibility files if needed:
+When adding a new skill or agent, update these compatibility files if needed:
 
 - `compatibility/CLAUDE.md` - Add skill reference
 - `compatibility/.cursorrules` - Add relevant rules
@@ -101,6 +102,7 @@ When adding a new skill, update these compatibility files if needed:
 ## Pull Request Checklist
 
 - [ ] Skill folder and `SKILL.md` created
+- [ ] Agent folder and `AGENT.md` created (if introducing cross-endpoint orchestration)
 - [ ] Description is clear and discoverable
 - [ ] Reference documentation links are valid
 - [ ] At least one example provided

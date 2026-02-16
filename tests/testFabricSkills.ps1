@@ -38,7 +38,15 @@ $commonSrc = Join-Path $repoRoot "common"
 $commonDst = Join-Path $githubDir "common"
 Copy-Item -Path $commonSrc -Destination $commonDst -Recurse -Force
 
-Write-Host "Copied skills and common directories to: $githubDir"
+$agentsSrc = Join-Path $repoRoot "agents"
+$agentsDst = Join-Path $githubDir "agents"
+Copy-Item -Path $agentsSrc -Destination $agentsDst -Recurse -Force
+
+$agentsSrc = Join-Path $repoRoot "tests/TEST_AGENT.md"
+$agentsDst = Join-Path $directoryPath "AGENT.md"
+Copy-Item -Path $agentsSrc -Destination $agentsDst -Recurse -Force
+
+Write-Host "Copied skills, common, and agents directories to: $githubDir"
 
 # Step 4: Switch current directory to directoryPath
 Push-Location $directoryPath

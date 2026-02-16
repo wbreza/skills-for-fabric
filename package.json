@@ -25,6 +25,7 @@
   },
   "homepage": "https://github.com/gim-home/FabricSkills#readme",
   "files": [
+    "agents/**",
     "skills/**",
     "mcp-setup/**",
     "compatibility/**",

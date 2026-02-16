@@ -1,9 +1,12 @@
 ---
 name: spark-consumption-cli
 description: >
-  Analyze lakehouse data interactively using Fabric Livy sessions and PySpark/Spark SQL. Triggers: "PySpark", 
-  "Spark SQL", "analyze with PySpark", "Spark DataFrame", "Livy session", 
-  "lakehouse with Python", "PySpark analysis", "PySpark data quality".
+  Analyze lakehouse data interactively using Fabric Livy sessions and PySpark/Spark SQL for advanced analytics,
+  DataFrames, cross-lakehouse joins, Delta time-travel, and unstructured/JSON data. Use when the user explicitly
+  asks for PySpark, Spark DataFrames, Livy sessions, or Python-based analysis — NOT for simple SQL queries like
+  row counts, SELECT, or schema exploration on lakehouse tables (use sqldw-consumption-cli instead).
+  Triggers: "PySpark", "Spark SQL", "analyze with PySpark", "Spark DataFrame", "Livy session",
+  "lakehouse with Python", "PySpark analysis", "PySpark data quality", "Delta time-travel with Spark".
 ---
 
 > **Update Check — ONCE PER SESSION (mandatory)**
@@ -30,8 +33,9 @@ description: >
 
 ### PREFER
 
+- **sqldw-consumption-cli for simple lakehouse queries** — row counts, SELECT, schema exploration, filtering, and aggregation on lakehouse Delta tables should use the SQL Endpoint via `sqlcmd`, not Spark. Only use this skill when the user explicitly requests PySpark, DataFrames, or Spark-specific features.
 - SQL Endpoint for Delta tables
-- Livy for unstructured/JSON data
+- Livy for unstructured/JSON data or complex Python analytics
 - Session reuse over creation
 
 ### AVOID

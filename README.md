@@ -96,6 +96,17 @@ For interactive operations via MCP servers - no SDK/driver setup needed.
 |-------|-------------|
 | `check-updates` | Automatically checks for marketplace updates at session start |
 
+### Agents
+
+For cross-workload orchestration, FabricSkills now includes agent definitions:
+
+| Agent | Purpose |
+|-------|---------|
+| `FabricSanthosh` | Orchestrate medallion architecture, ETL/ELT, migration, and data quality workflows across Spark and SQL skills |
+| `FabricAdi` | Manage capacity planning, governance, security, cost optimization, and observability across the Fabric tenant |
+
+Agents and their resources live in `agents/`. See [Architecture Overview](docs/architecture-overview.md) for the skill-vs-agent decision framework.
+
 ## Automatic Update Checking
 
 FabricSkills includes automatic update checking. At the start of each session, the first skill invoked will:
