@@ -43,6 +43,35 @@ Simple algorithm:
 
 *Don't try to be creative about the APIs, use them exactly as specified -- they have implementation limitations*
 
+To find a workspace's details (including it's ID) by name use JMESPath filtering (see also COMMON-CORE.md Resolve Workspace Properties by Name):
+
+```bash
+WS_NAME="Marketing"
+az rest --method get \
+  --resource "https://api.fabric.microsoft.com" \
+  --url "https://api.fabric.microsoft.com/v1/workspaces" \
+  --query "value[?displayName=='$WS_NAME'] | [0].id" \
+  --output tsv
+```
+
+> **Caution**: This only searches the first page.  For tenants with many
+> workspaces, pagination may be needed (see Pagination Pattern section below).
+
+To find an item's details (including it's ID) by name within a workspace, use JMESPath filtering (see also COMMON-CORE.md Resolve Item Properties by Name):
+
+```bash
+ITEM_NAME="SalesLakehouse"
+ITEM_TYPE="Lakehouse"
+az rest --method get \
+  --resource "https://api.fabric.microsoft.com" \
+  --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items?type=$ITEM_TYPE" \
+  --query "value[?displayName=='$ITEM_NAME'] | [0].id" \
+  --output tsv
+```
+
+> **Caution**: This only searches the first page.  For tenants with many
+> workspaces, pagination may be needed (see Pagination Pattern section below).
+
 ---
 
 ## 1. Authentication Recipes
