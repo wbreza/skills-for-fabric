@@ -10,6 +10,8 @@ This guide explains how to test FabricSkills before submitting changes.
 | Semantic Tests | `tests/test_semantic.py` | Naming, similarity, description quality |
 | Routing Tests | `tests/test_skill_routing.py` | Prompts route to correct skills |
 
+> Current automated tests target `skills/` content. Agent definitions should still be validated manually for routing boundaries, reference integrity, and delegation clarity.
+
 ## Quick Start
 
 ### Install Dependencies

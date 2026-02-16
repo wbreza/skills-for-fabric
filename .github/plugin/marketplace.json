@@ -16,11 +16,15 @@
       "version": "0.1.15",
       "skills": [
         "./skills/check-updates",
-        "./skills/e2e-medallion-architecture",
         "./skills/sqldw-consumption-cli",
         "./skills/sqldw-authoring-cli",
         "./skills/spark-consumption-cli",
-        "./skills/spark-authoring-cli"
+        "./skills/spark-authoring-cli",
+        "./skills/e2e-medallion-architecture"
+      ],
+      "agents":[
+        "./agents/FabricAdi.agent.md",
+        "./agents/FabricSanthosh.agent.md"
       ],
       "keywords": [
         "fabric",
@@ -38,9 +42,13 @@
       "version": "0.1.15",
       "skills": [
         "./skills/check-updates",
-        "./skills/e2e-medallion-architecture",
         "./skills/sqldw-authoring-cli",
-        "./skills/spark-authoring-cli"
+        "./skills/spark-authoring-cli",
+        "./skills/e2e-medallion-architecture"
+      ],
+      "agents":[
+        "./agents/FabricAdi.agent.md",
+        "./agents/FabricSanthosh.agent.md"
       ],
       "mcpServers": {},
       "repository": "https://github.com/gim-home/FabricSkills",
@@ -64,6 +72,10 @@
         "./skills/check-updates",
         "./skills/sqldw-consumption-cli",
         "./skills/spark-consumption-cli"
+      ],
+      "agents":[
+        "./agents/FabricAdi.agent.md",
+        "./agents/FabricSanthosh.agent.md"
       ],
       "mcpServers": {},
       "repository": "https://github.com/gim-home/FabricSkills",

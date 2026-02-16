@@ -16,7 +16,6 @@
       "version": "0.1.15",
       "skills": [
         "./skills/check-updates",
-        "./skills/e2e-medallion-architecture",
         "./skills/sqldw-consumption-cli",
         "./skills/sqldw-authoring-cli",
         "./skills/spark-consumption-cli",
@@ -38,7 +37,6 @@
       "version": "0.1.15",
       "skills": [
         "./skills/check-updates",
-        "./skills/e2e-medallion-architecture",
         "./skills/sqldw-authoring-cli",
         "./skills/spark-authoring-cli"
       ],

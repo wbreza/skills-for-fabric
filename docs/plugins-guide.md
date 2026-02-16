@@ -2,6 +2,8 @@
 
 Plugins bundle multiple skills together for easy installation. This guide explains how plugins work and how to add skills to them.
 
+> Plugins currently package **skills** for Copilot CLI routing. Cross-endpoint orchestration agents are maintained separately under `agents/` and reflected through compatibility files.
+
 ## Overview
 
 FabricSkills offers two plugin bundles targeting different user personas:

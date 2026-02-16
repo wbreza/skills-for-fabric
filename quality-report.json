@@ -10,6 +10,10 @@
       "trigger_phrase": "describe schema",
       "skills": [
         {
+          "skill": "spark-consumption-cli",
+          "match": "description contains \"schema\""
+        },
+        {
           "skill": "sqldw-authoring-cli",
           "match": "description contains \"schema\""
         },
@@ -18,7 +22,7 @@
           "match": "description contains \"describe\""
         }
       ],
-      "ambiguity": "Could match 2 skills"
+      "ambiguity": "Could match 3 skills"
     }
   ],
   "broken_references": [],
@@ -32,11 +36,11 @@
   "content_warnings": [
     {
       "skill": "check-updates",
-      "message": "Link may be broken (HTTP 404): https://api.github.com/repos/<owner..."
+      "message": "Link may be broken (HTTP 404): https://github.com/<owner..."
     },
     {
       "skill": "check-updates",
-      "message": "Link may be broken (HTTP 404): https://github.com/<owner..."
+      "message": "Link may be broken (HTTP 404): https://api.github.com/repos/<owner..."
     },
     {
       "skill": "e2e-medallion-architecture",
@@ -128,20 +132,16 @@
       ]
     },
     "e2e-medallion-architecture": {
-      "total": 3677,
+      "total": 2447,
       "files": [
         {
-          "path": "resources\\medallion-architecture-example.md",
-          "tokens": 2238
-        },
-        {
           "path": "SKILL.md",
-          "tokens": 1439
+          "tokens": 2447
         }
       ]
     },
     "spark-authoring-cli": {
-      "total": 7103,
+      "total": 7102,
       "files": [
         {
           "path": "resources\\infrastructure-orchestration.md",
@@ -157,25 +157,25 @@
         },
         {
           "path": "SKILL.md",
-          "tokens": 1377
+          "tokens": 1376
         }
       ]
     },
     "spark-consumption-cli": {
-      "total": 1567,
+      "total": 1724,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 1567
+          "tokens": 1724
         }
       ]
     },
     "sqldw-authoring-cli": {
-      "total": 8053,
+      "total": 7204,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 5271
+          "tokens": 4422
         },
         {
           "path": "references\\authoring-script-templates.md",
@@ -184,11 +184,11 @@
       ]
     },
     "sqldw-consumption-cli": {
-      "total": 6998,
+      "total": 7015,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 3774
+          "tokens": 3791
         },
         {
           "path": "references\\script-templates.md",
@@ -204,16 +204,9 @@
   "recommendations": [
     {
       "severity": "WARNING",
-      "skill": "sqldw-authoring-cli",
-      "category": "token_cost",
-      "message": "Skill uses 8,053 tokens (>8,000) - consider splitting or trimming",
-      "impact": "Moderate token costs may impact performance"
-    },
-    {
-      "severity": "WARNING",
       "skill": null,
       "category": "disambiguation",
-      "message": "Trigger \"describe schema\" matches multiple skills: sqldw-authoring-cli, sqldw-consumption-cli",
+      "message": "Trigger \"describe schema\" matches multiple skills: spark-consumption-cli, sqldw-authoring-cli, sqldw-consumption-cli",
       "impact": "May cause incorrect skill routing"
     }
   ],
@@ -228,37 +221,37 @@
     "matrix": [
       [
         1.0,
-        0.16,
-        0.11,
-        0.08,
-        0.08
-      ],
-      [
-        0.16,
-        1.0,
-        0.15,
-        0.09,
-        0.08
-      ],
-      [
-        0.11,
-        0.15,
-        1.0,
+        0.22,
+        0.12,
         0.07,
         0.08
       ],
       [
-        0.08,
-        0.09,
-        0.07,
+        0.22,
         1.0,
-        0.24
+        0.13,
+        0.09,
+        0.09
+      ],
+      [
+        0.12,
+        0.13,
+        1.0,
+        0.1,
+        0.21
+      ],
+      [
+        0.07,
+        0.09,
+        0.1,
+        1.0,
+        0.17
       ],
       [
         0.08,
-        0.08,
-        0.08,
-        0.24,
+        0.09,
+        0.21,
+        0.17,
         1.0
       ]
     ]

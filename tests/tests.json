@@ -10,5 +10,11 @@
     "prompt": "in my msit fabric, i have a lakehouse in the CristianTest workspace - named LSEGDemo. Get me the average trip distance broken down by vendor id",
     "expectedSkills": ["sqldw-consumption-cli"],
     "expectedResults": ["2.85", "2.92"]
+  },
+  {
+    "name": "document-workspace-agent",
+    "prompt": "Find the workspace called FabricCLIDemo (Exact name), and document it",
+    "expectedSkills": ["FabricAdi"],
+    "expectedResults": ["bb69f14a-ffa1-4160-b63b-99e60c816ffb"]
   }
 ]
