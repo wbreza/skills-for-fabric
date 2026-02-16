@@ -11,7 +11,7 @@ project_context: |
   Primary API reference: https://learn.microsoft.com/en-us/rest/api/fabric/articles/
   For authentication and deployment patterns, see DEVELOPMENT-GUIDE.md at repository root.
   Repository layering is Agents -> Skills -> Common.
-  For cross-endpoint orchestration (like medallion architecture), use agents/FabricSanthosh/AGENT.md first, then delegate depth work to skills/.
+  For cross-endpoint orchestration (like medallion architecture), use agents/FabricSanthosh.agent.md first, then delegate depth work to skills/.
 
 rules:
   # Lakehouse & Spark

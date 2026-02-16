@@ -61,11 +61,8 @@ Do **not** count authentication and catalog/workspace discovery toward this thre
 ```text
 FabricSkills/
 ├── agents/                    # Cross-workload orchestration definitions
-│   ├── FabricSanthosh/
-│   │   ├── AGENT.md
-│   │   └── resources/
-│   └── FabricAdi/
-│       └── AGENT.md
+│   ├── FabricSanthosh.agent.md
+│   └── FabricAdi.agent.md
 ├── skills/                    # Individual skill definitions
 │   ├── check-updates/
 │   ├── spark-authoring-cli/
@@ -90,20 +87,16 @@ FabricSkills/
 
 ### `agents/` — Agent Definitions
 
-Each subfolder defines one agent persona for cross-endpoint orchestration.
+Each file defines one agent persona for cross-endpoint orchestration.
 
 ```text
 agents/
-├── FabricSanthosh/
-│   ├── AGENT.md              # Data engineering orchestration agent
-│   └── resources/
-│       └── medallion-architecture.md
-└── FabricAdi/
-    └── AGENT.md              # Fabric administration agent
+├── FabricSanthosh.agent.md   # Data engineering orchestration agent
+└── FabricAdi.agent.md        # Fabric administration agent
 ```
 
 **Key points:**
-- One folder = one agent persona
+- One file = one agent persona (flat structure, no subfolders)
 - Agents coordinate cross-endpoint workflows and delegate endpoint depth to skills
 - Agents should avoid duplicating deep endpoint references already covered by skills/common
 

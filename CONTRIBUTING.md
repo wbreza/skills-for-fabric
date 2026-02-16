@@ -36,7 +36,7 @@ skills/my-skill/
 
 | Content Type | Location | See Guide |
 |--------------|----------|-----------|
-| Agent definition | `agents/{persona}/AGENT.md` | [Architecture Overview](docs/architecture-overview.md) |
+| Agent definition | `agents/{persona}.agent.md` | [Architecture Overview](docs/architecture-overview.md) |
 | Skill definition | `skills/{name}/SKILL.md` | [Skill Authoring](docs/skill-authoring-guide.md) |
 | Shared reference docs | `common/` | [Common Folder](docs/common-folder-guide.md) |
 | Plugin bundles | `plugins/` | [Plugins](docs/plugins-guide.md) |
@@ -102,7 +102,7 @@ When adding a new skill or agent, update these compatibility files if needed:
 ## Pull Request Checklist
 
 - [ ] Skill folder and `SKILL.md` created
-- [ ] Agent folder and `AGENT.md` created (if introducing cross-endpoint orchestration)
+- [ ] Agent file `{persona}.agent.md` created in `agents/` (if introducing cross-endpoint orchestration)
 - [ ] Description is clear and discoverable
 - [ ] Reference documentation links are valid
 - [ ] At least one example provided

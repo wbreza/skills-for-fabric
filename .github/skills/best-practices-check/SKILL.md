@@ -29,13 +29,13 @@ Parse the user's request to identify which skill to verify:
 |--------------|--------------|
 | "check best practices for spark consumption" | `spark-consumption-cli` |
 | "validate best practices for sqldw authoring" | `sqldw-authoring-cli` |
-| "best practices for medallion" | `agents/FabricSanthosh/resources/medallion-architecture.md` |
+| "best practices for medallion" | `skills/e2e-medallion-architecture/SKILL.md` |
 | "check best practices for SQL endpoint" | `sqldw-consumption-cli` |
 
 **Skill name normalization:**
 - "spark" → `spark-authoring-cli` or `spark-consumption-cli` (ask if ambiguous)
 - "sqldw", "warehouse", "SQL endpoint" → `sqldw-authoring-cli` or `sqldw-consumption-cli`
-- "medallion", "bronze/silver/gold" → `agents/FabricSanthosh/resources/medallion-architecture.md`
+- "medallion", "bronze/silver/gold" → `skills/e2e-medallion-architecture/SKILL.md`
 - "data engineering" → `spark-authoring-cli`
 
 ### Step 2: Read Skill Content

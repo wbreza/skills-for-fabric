@@ -41,7 +41,7 @@ Route to specialized skills for endpoint-specific implementation:
 
 ## Resources
 
-- [medallion-architecture.md](resources/medallion-architecture.md) — End-to-end medallion reference (NYC Taxi example, Bronze/Silver/Gold flow, orchestration guidance)
+- Medallion architecture patterns are covered by the `e2e-medallion-architecture` skill
 
 ## Must
 
