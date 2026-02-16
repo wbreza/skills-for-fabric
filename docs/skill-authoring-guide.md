@@ -112,6 +112,7 @@ Every skill except `check-updates` must include this notice:
 | Pattern | Use For |
 |---------|---------|
 | `agents/{persona}` | Cross-endpoint orchestration (e.g., `agents/FabricSanthosh`, `agents/FabricAdi`) |
+| `e2e-{pattern}` | End-to-end cross-cutting patterns (e.g., `e2e-medallion-architecture`) |
 | `check-updates` | Utility skills |
 
 ## Skill vs Agent: When to Build Which
@@ -120,8 +121,9 @@ Use this framework before creating new content:
 
 1. **Single endpoint + single persona** → create/update a **skill**
 2. **Cross-endpoint or cross-cutting workflow** → create/update an **agent**
-3. **Utility behavior** (session checks/tooling) → create/update a **utility skill**
-4. **Reference-only shared content** → place in `common/`
+3. **End-to-end pattern** spanning a single workload (e.g., medallion architecture) → create/update an **e2e skill**
+4. **Utility behavior** (session checks/tooling) → create/update a **utility skill**
+5. **Reference-only shared content** → place in `common/`
 
 ### Two-Endpoint Test
 

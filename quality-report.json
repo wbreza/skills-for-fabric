@@ -1,6 +1,6 @@
 {
   "overall_status": "WARNING",
-  "files_scanned": 5,
+  "files_scanned": 6,
   "critical_count": 0,
   "warning_count": 8,
   "semantic_conflicts": [],
@@ -32,11 +32,15 @@
   "content_warnings": [
     {
       "skill": "check-updates",
-      "message": "Link may be broken (HTTP 404): https://api.github.com/repos/<owner..."
+      "message": "Link may be broken (HTTP 404): https://github.com/<owner..."
     },
     {
       "skill": "check-updates",
-      "message": "Link may be broken (HTTP 404): https://github.com/<owner..."
+      "message": "Link may be broken (HTTP 404): https://api.github.com/repos/<owner..."
+    },
+    {
+      "skill": "e2e-medallion-architecture",
+      "message": "Description should start with an action verb"
     },
     {
       "skill": "spark-authoring-cli",
@@ -49,14 +53,20 @@
     {
       "skill": "sqldw-authoring-cli",
       "message": "Description approaching limit (904/1023 chars) - consider shortening"
-    },
-    {
-      "skill": "sqldw-authoring-cli",
-      "message": "Link may be broken (HTTP 401): https://onelake.dfs.fabric.microsoft.com/<workspaceId..."
     }
   ],
   "skills": {
     "check-updates": {
+      "has_frontmatter": true,
+      "has_name": true,
+      "has_description": true,
+      "has_update_notice": true,
+      "has_must_prefer_avoid": true,
+      "has_examples": true,
+      "code_blocks_tagged": true,
+      "untagged_code_blocks": 0
+    },
+    "e2e-medallion-architecture": {
       "has_frontmatter": true,
       "has_name": true,
       "has_description": true,
@@ -117,8 +127,17 @@
         }
       ]
     },
+    "e2e-medallion-architecture": {
+      "total": 2447,
+      "files": [
+        {
+          "path": "SKILL.md",
+          "tokens": 2447
+        }
+      ]
+    },
     "spark-authoring-cli": {
-      "total": 7107,
+      "total": 7102,
       "files": [
         {
           "path": "resources\\infrastructure-orchestration.md",
@@ -134,7 +153,7 @@
         },
         {
           "path": "SKILL.md",
-          "tokens": 1381
+          "tokens": 1376
         }
       ]
     },
@@ -148,11 +167,11 @@
       ]
     },
     "sqldw-authoring-cli": {
-      "total": 8053,
+      "total": 7204,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 5271
+          "tokens": 4422
         },
         {
           "path": "references\\authoring-script-templates.md",
@@ -181,13 +200,6 @@
   "recommendations": [
     {
       "severity": "WARNING",
-      "skill": "sqldw-authoring-cli",
-      "category": "token_cost",
-      "message": "Skill uses 8,053 tokens (>8,000) - consider splitting or trimming",
-      "impact": "Moderate token costs may impact performance"
-    },
-    {
-      "severity": "WARNING",
       "skill": null,
       "category": "disambiguation",
       "message": "Trigger \"describe schema\" matches multiple skills: sqldw-authoring-cli, sqldw-consumption-cli",
@@ -196,6 +208,7 @@
   ],
   "similarity_matrix": {
     "skills": [
+      "e2e-medallion-architecture",
       "spark-authoring-cli",
       "spark-consumption-cli",
       "sqldw-authoring-cli",
@@ -204,23 +217,34 @@
     "matrix": [
       [
         1.0,
+        0.22,
+        0.14,
+        0.07,
+        0.07
+      ],
+      [
+        0.22,
+        1.0,
         0.15,
         0.09,
         0.08
       ],
       [
+        0.14,
         0.15,
         1.0,
         0.07,
         0.08
       ],
       [
+        0.07,
         0.09,
         0.07,
         1.0,
         0.24
       ],
       [
+        0.07,
         0.08,
         0.08,
         0.24,

@@ -5,7 +5,8 @@ description: >
   and observability. Use when the request involves workspace administration, capacity monitoring, access control,
   compliance policies, cross-workload operational concerns, or workspace documentation and inventory.
   Delegates endpoint-specific implementation to specialized skills where available.
-delegates_to: []
+delegates_to: 
+- e2e-medallion-architecture
 ---
 
 # FabricAdi — Fabric Administration Agent
@@ -18,24 +19,20 @@ Adi is a pragmatic, security-conscious platform administrator who sees the Fabri
 
 Use this agent for cross-cutting Fabric administration tasks: capacity management, governance, security posture, cost optimization, and observability. As administration-focused skills are developed, Adi will delegate endpoint-specific depth to them.
 
-## Core Responsibilities
+## Core workflows
 
-- Capacity planning, monitoring, and scaling decisions
-- Workspace governance: naming standards, lifecycle policies, access control
-- Workspace documentation: artifact inventory, lineage mapping, business logic extraction
-- Security posture: RBAC patterns, sensitivity labels, data loss prevention
-- Cost optimization: throttling, pause/resume, SKU right-sizing
-- Observability: audit logs, usage metrics, alerting thresholds
+### Workspace documentation
+When asked to "document my workspace" or similar, first make sure to confirm the workspace (find it and display its properties, Id, description).
+Then, take a look at the Fabric workspace. 
+Please document the data solution, the role of each artifact, the lineage, and what happens in which artifact with my data. 
+Look at notebooks and pipelines to understand what they do.
+See if there is any interesting business logic in views or stored procedures in warehouses or SQL Endpoints.
+Look at the semantic models to see what they do. 
+Write all results to a WorkspaceReport folder, in markdown format, with a top level overview plus one report per artifact type.
+** Save full documentation in markdown files in the WorkspaceReport folder, and also write a summary of the documentation in the conversation.**
 
-## Delegation Rules
 
-No administration-specific skills exist yet. When they are created, Adi will route to them for depth. In the meantime, Adi provides guidance using Fabric REST APIs and the patterns in `common/COMMON-CORE.md`.
-
-## Resources
-
-- [workspace-documentation.md](resources/workspace-documentation.md) — Document a workspace: inventory artifacts, extract business logic from notebooks/pipelines/views/procedures, map data lineage, produce structured markdown reports. Ask the user where to save the reports (local folder is best choice)
-
-Relevant Fabric documentation:
+## Relevant Fabric documentation:
 
 - [Fabric Admin APIs](https://learn.microsoft.com/en-us/rest/api/fabric/admin)
 - [Capacity Management](https://learn.microsoft.com/en-us/fabric/enterprise/licenses)

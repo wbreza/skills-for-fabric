@@ -35,7 +35,7 @@ Route user requests to specialized resources:
 | [infrastructure-orchestration.md](resources/infrastructure-orchestration.md) | workspace provisioning, pipeline, CI/CD, infrastructure as code, RBAC |
 | (This document) | workspace management, Livy sessions, authentication |
 
-> **For Medallion Architecture** (Bronze/Silver/Gold), use the FabricSanthosh agent resource: [medallion-architecture.md](../../agents/FabricSanthosh/resources/medallion-architecture.md)
+> **For Medallion Architecture** (Bronze/Silver/Gold), use the [e2e-medallion-architecture](../e2e-medallion-architecture/SKILL.md) skill.
 
 ---
 
