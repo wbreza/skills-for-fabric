@@ -28,7 +28,7 @@ This repository includes comprehensive automated security checks to prevent prom
 
 ### 🚨 Security Check Categories
 
-#### 1. **CRITICAL Issues** (Block PR/Build)
+#### **CRITICAL Issues** (Block PR/Build)
 - **Prompt Injection Risks**:
   - Instruction override attempts (`ignore previous instructions`)
   - Role manipulation (`act as if you are`)
@@ -40,7 +40,7 @@ This repository includes comprehensive automated security checks to prevent prom
   - Shell injection with user input (`subprocess.call(shell=True)`)
   - Unsafe deserialization (`pickle.loads(input())`)
 
-#### 2. **WARNING Issues** (Allow with Review)
+#### **WARNING Issues** (Allow with Review)
 - **Non-Critical Patterns**:
   - Template injection attempts (context-dependent)
   - Information extraction attempts

@@ -32,7 +32,7 @@ Essential patterns and principles for PySpark data engineering in Microsoft Fabr
 
 ---
 
-## 1. Data Ingestion Principles
+## Data Ingestion Principles
 
 ### Schema Management
 Guide LLM to define explicit schemas with nullable constraints, data type validation, and business context comments.
@@ -60,7 +60,7 @@ Guide LLM to define explicit schemas with nullable constraints, data type valida
 
 ---
 
-## 2. Transformation Patterns
+## Transformation Patterns
 
 ### When to Use Different Operations
 
@@ -77,7 +77,7 @@ Guide LLM to define explicit schemas with nullable constraints, data type valida
 
 ---
 
-## 3. Delta Lake Best Practices
+## Delta Lake Best Practices
 
 ### MERGE Operations (Upserts)
 When to use:
@@ -141,7 +141,7 @@ Guide LLM to configure Spark sessions based on workload type:
 
 ---
 
-## 4. Quality Assurance Strategies
+## Quality Assurance Strategies
 
 ### Testing Levels
 Guide LLM to implement:

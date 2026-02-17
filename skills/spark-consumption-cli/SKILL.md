@@ -15,18 +15,16 @@ description: >
 > - **Claude Code / Cowork / Cursor / Windsurf / Codex**: compare local vs remote package.json version.
 > - Skip if the check was already performed earlier in this session.
 
-> **Finding workspaces or items in Fabric (mandatory)**
-> Whenever trying to find an item or workspace in Fabric,  **Read prereq knowledge (mandatory) -- do not assume you know the APIs before reading**
-> Read these companion documents — they contain the foundational context this skill depends on:
-> - [COMMON-CORE.md](../../common/COMMON-CORE.md) — Fabric REST API patterns, authentication, token audiences, item discovery.
-> - [COMMON-CLI.md](../../common/COMMON-CLI.md) — `az rest`, `az login`, token acquisition, Fabric REST via CLI.
+> **CRITICAL NOTES**
+> 1. To find the workspace details (including its ID) from workspace name: list all workspaces and, then, use JMESPath filtering
+> 2. To find the item details (including its ID) from workspace ID, item type, and item name: list all items of that type in that workspace and, then, use JMESPath filtering
 
 # Data Engineering Consumption — CLI Skill
 
 ## Prerequisites
 
-- [COMMON-CLI.md](../../common/COMMON-CLI.md) Environment Detection and API Configuration — API configuration and environment detection. See Catalog Search (Cross-Workspace Item Discovery) for CLI recipes.
-- [COMMON-CORE.md](../../common/COMMON-CORE.md) Catalog Search API (Cross-Workspace Item Discovery) — for finding artifacts by name across workspaces.
+- [COMMON-CLI.md](../../common/COMMON-CLI.md) — API configuration, environment detection, `az rest` patterns.
+- [COMMON-CORE.md](../../common/COMMON-CORE.md) — Fabric REST API patterns, authentication, item discovery (see Finding Things in Fabric).
 - [SPARK-CONSUMPTION-CORE.md](../../common/SPARK-CONSUMPTION-CORE.md) — Core patterns
 
 ## Must/Prefer/Avoid
@@ -54,7 +52,7 @@ description: >
 
 ## Quick Start
 
-### 1. Prerequisites
+### Prerequisites
 
 **Environment Setup**: Apply environment detection from COMMON-CORE.md Environment Detection Pattern to set:
 - `$FABRIC_API_BASE` and `$FABRIC_RESOURCE_SCOPE`
@@ -62,9 +60,9 @@ description: >
 
 **Authentication**: Use token acquisition from [COMMON-CLI.md](../../common/COMMON-CLI.md) Environment Detection and API Configuration
 
-### 2. Workspace & Item Discovery
+### Workspace & Item Discovery
 
-**Preferred**: Use [Catalog Search](../../common/COMMON-CLI.md) (Cross-Workspace Item Discovery) to find workspaces and items by name across all workspaces in a single call.
+**Preferred**: Use [COMMON-CLI.md](../../common/COMMON-CLI.md) item discovery patterns (Finding things in Fabric) to find workspaces and items by name.
 
 **Fallback** (when workspace is already known):
 ```bash
@@ -77,7 +75,7 @@ az rest --method get --resource "$FABRIC_RESOURCE_SCOPE" --url "$FABRIC_API_URL/
 read -p "Lakehouse ID: " lakehouseId
 ```
 
-### 3. Session Management
+### Session Management
 ```bash
 # Check for existing idle session (avoid resource waste)
 sessionId=$(az rest --method get --resource "$FABRIC_RESOURCE_SCOPE" --url "$FABRIC_API_URL/workspaces/$workspaceId/lakehouses/$lakehouseId/$LIVY_API_PATH/sessions" --query "sessions[?state=='idle'][0].id" --output tsv)
@@ -114,7 +112,7 @@ if [[ -z "$sessionId" ]]; then
 fi
 ```
 
-### 4. Data Exploration (Fabric-Specific Patterns)
+### Data Exploration (Fabric-Specific Patterns)
 ```bash
 # Execute statement (LLM knows Python/Spark syntax)
 az rest --method post --resource "$FABRIC_RESOURCE_SCOPE" --url "$FABRIC_API_URL/workspaces/$workspaceId/lakehouses/$lakehouseId/$LIVY_API_PATH/sessions/$sessionId/statements" --body '{

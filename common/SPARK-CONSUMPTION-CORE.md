@@ -9,7 +9,7 @@
 
 ---
 
-## 0. Relationship to SPARK-AUTHORING-CORE.md
+## Relationship to SPARK-AUTHORING-CORE.md
 
 Consumption and authoring workflows often overlap. This document covers what is **exclusive to consumption**:
 
@@ -27,7 +27,7 @@ Consumption and authoring workflows often overlap. This document covers what is 
 
 ---
 
-## 0.1 Data Engineering Consumption Capability Matrix
+## Data Engineering Consumption Capability Matrix
 
 | Capability | Livy Session | Direct SQL | Notebook Output | Data Pipeline |
 |---|---|---|---|---|
@@ -40,9 +40,9 @@ Consumption and authoring workflows often overlap. This document covers what is 
 
 ---
 
-## 1. OneLake Table APIs (Schema-enabled Lakehouses)
+## OneLake Table APIs (Schema-enabled Lakehouses)
 
-### 1.1 Overview
+### Overview
 
 OneLake Table APIs provide Unity Catalog-compatible metadata operations for **schema-enabled lakehouses**. These APIs are essential for:
 - Schema discovery in schema-enabled lakehouses
@@ -55,7 +55,7 @@ OneLake Table APIs provide Unity Catalog-compatible metadata operations for **sc
 
 > **Critical**: OneLake Table APIs only work with **schema-enabled lakehouses**. For non-schema lakehouses, use Fabric Tables APIs (COMMON-CORE.md Long-Running Operations).
 
-### 1.2 Schema Discovery
+### Schema Discovery
 
 **List Schemas**:
 ```
@@ -77,7 +77,7 @@ GET https://onelake.table.fabric.microsoft.com/delta/{workspaceId}/{lakehouseId}
 }
 ```
 
-### 1.3 Table Discovery
+### Table Discovery
 
 **List Tables**:
 ```
@@ -110,7 +110,7 @@ GET https://onelake.table.fabric.microsoft.com/delta/{workspaceId}/{lakehouseId}
 }
 ```
 
-### 1.4 Table Schema Details
+### Table Schema Details
 
 **Get Table Schema**:
 ```
@@ -123,7 +123,7 @@ GET https://onelake.table.fabric.microsoft.com/delta/{workspaceId}/{lakehouseId}
 - Table properties and statistics
 - Partitioning information
 
-### 1.5 Error Handling
+### Error Handling
 
 **URL Format**: Use `{workspaceId}/{lakehouseId}` in path:
 ```
@@ -149,9 +149,9 @@ https://onelake.table.fabric.microsoft.com/delta/{workspaceId}/{lakehouseId}/api
 
 ---
 
-## 2. Livy Session Management
+## Livy Session Management
 
-### 2.1 Session Creation
+### Session Creation
 
 **Endpoint**: `POST /workspaces/{workspaceId}/lakehouses/{lakehouseId}/sessions`
 
@@ -186,7 +186,7 @@ https://onelake.table.fabric.microsoft.com/delta/{workspaceId}/{lakehouseId}/api
 }
 ```
 
-### 1.2 Session States and Lifecycle
+### Session States and Lifecycle
 
 **Session State Transitions**:
 - `not_started` → `starting` → `idle` → `busy` → `idle`
@@ -197,7 +197,7 @@ https://onelake.table.fabric.microsoft.com/delta/{workspaceId}/{lakehouseId}/api
 - **Session Timeout**: Automatic termination after inactivity period
 - **Resource Cleanup**: Sessions automatically cleaned up on termination
 
-### 1.3 Session Information Retrieval
+### Session Information Retrieval
 
 **List Sessions**: `GET /workspaces/{workspaceId}/lakehouses/{lakehouseId}/sessions`
 
@@ -218,7 +218,7 @@ https://onelake.table.fabric.microsoft.com/delta/{workspaceId}/{lakehouseId}/api
 }
 ```
 
-### 1.4 Session Termination
+### Session Termination
 
 **Delete Session**: `DELETE /workspaces/{workspaceId}/lakehouses/{lakehouseId}/sessions/{sessionId}`
 
@@ -230,9 +230,9 @@ https://onelake.table.fabric.microsoft.com/delta/{workspaceId}/{lakehouseId}/api
 
 ---
 
-## 2. Interactive Data Exploration
+## Interactive Data Exploration
 
-### 2.1 Statement Execution
+### Statement Execution
 
 **Execute Code**: `POST /workspaces/{workspaceId}/lakehouses/{lakehouseId}/sessions/{sessionId}/statements`
 
@@ -255,7 +255,7 @@ https://onelake.table.fabric.microsoft.com/delta/{workspaceId}/{lakehouseId}/api
 }
 ```
 
-### 2.2 Output Retrieval
+### Output Retrieval
 
 **Statement Status**: `GET /workspaces/{workspaceId}/lakehouses/{lakehouseId}/sessions/{sessionId}/statements/{statementId}`
 
@@ -276,7 +276,7 @@ https://onelake.table.fabric.microsoft.com/delta/{workspaceId}/{lakehouseId}/api
 }
 ```
 
-### 2.3 Data Discovery Patterns
+### Data Discovery Patterns
 
 **Schema Exploration**:
 ```python
@@ -307,9 +307,9 @@ df.groupBy(df.columns).count().filter("count > 1").show()
 
 ---
 
-## 3. PySpark Analytics Patterns
+## PySpark Analytics Patterns
 
-### 3.1 Data Filtering and Aggregation
+### Data Filtering and Aggregation
 
 **Filtering Patterns**:
 ```python
@@ -344,7 +344,7 @@ window = Window.partitionBy("category").orderBy("date")
 ranked_data = df.withColumn("rank", row_number().over(window))
 ```
 
-### 3.2 Cross-Lakehouse Analytics
+### Cross-Lakehouse Analytics
 
 **Multi-Lakehouse Queries**:
 ```python
@@ -374,7 +374,7 @@ new_data = spark.sql("""
 new_data.write.mode("append").saveAsTable("target_lakehouse.default.table_name")
 ```
 
-### 3.3 Performance Optimization for Consumption
+### Performance Optimization for Consumption
 
 **Caching Strategies**:
 ```python
@@ -402,9 +402,9 @@ result = large_df.join(broadcast(small_df), "key")
 
 ---
 
-## 4. Business Intelligence Consumption
+## Business Intelligence Consumption
 
-### 4.1 Analytical Query Patterns
+### Analytical Query Patterns
 
 **Business Metrics Calculations**:
 ```python
@@ -440,7 +440,7 @@ customer_segments = spark.sql("""
 """)
 ```
 
-### 4.2 Time-Series Analysis
+### Time-Series Analysis
 
 **Trend Analysis**:
 ```python
@@ -474,7 +474,7 @@ seasonal_analysis = spark.sql("""
 """)
 ```
 
-### 4.3 Cohort Analysis
+### Cohort Analysis
 
 **User Retention Analysis**:
 ```python
@@ -509,9 +509,9 @@ cohort_analysis = spark.sql("""
 
 ---
 
-## 5. Data Monitoring & Observability
+## Data Monitoring & Observability
 
-### 5.1 Data Quality Monitoring
+### Data Quality Monitoring
 
 **Automated Data Quality Checks**:
 ```python
@@ -554,7 +554,7 @@ freshness_check = spark.sql("""
 """)
 ```
 
-### 5.2 Schema Drift Detection
+### Schema Drift Detection
 
 **Schema Comparison**:
 ```python
@@ -580,7 +580,7 @@ expected_schema = {
 schema_issues = compare_schemas(expected_schema, customers_df)
 ```
 
-### 5.3 Performance Monitoring
+### Performance Monitoring
 
 **Query Performance Tracking**:
 ```python
@@ -616,9 +616,9 @@ print(f"Active jobs: {metrics['active_jobs']}, Executors: {metrics['executors']}
 
 ---
 
-## 6. Advanced Analytics Patterns
+## Advanced Analytics Patterns
 
-### 6.1 Statistical Analysis
+### Statistical Analysis
 
 **Descriptive Statistics**:
 ```python
@@ -651,7 +651,7 @@ correlation_matrix = Correlation.corr(feature_df, "features").head()[0]
 correlation_array = correlation_matrix.toArray()
 ```
 
-### 6.2 Data Profiling
+### Data Profiling
 
 **Comprehensive Data Profiling**:
 ```python
@@ -684,7 +684,7 @@ def profile_dataframe(df):
     return profile
 ```
 
-### 6.3 Anomaly Detection
+### Anomaly Detection
 
 **Statistical Anomaly Detection**:
 ```python

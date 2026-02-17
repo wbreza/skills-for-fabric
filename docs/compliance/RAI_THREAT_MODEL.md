@@ -6,7 +6,7 @@ FabricSkills provides AI-powered automation for Microsoft Fabric data engineerin
 
 ## Threat Categories
 
-### 1. Prompt Injection (LLM01)
+### Prompt Injection (LLM01)
 
 **Description**: Attackers manipulate model behavior by injecting malicious instructions through user inputs, file contents, or external data sources.
 
@@ -73,7 +73,7 @@ FabricSkills provides AI-powered automation for Microsoft Fabric data engineerin
 
 ---
 
-### 2. Sensitive Information Disclosure (LLM06)
+### Sensitive Information Disclosure (LLM06)
 
 **Description**: Unintentional exposure of confidential data through model outputs, including system prompts, API keys, training data, or PII.
 
@@ -137,7 +137,7 @@ FabricSkills provides AI-powered automation for Microsoft Fabric data engineerin
 
 ---
 
-### 3. Excessive Agency (LLM08)
+### Excessive Agency (LLM08)
 
 **Description**: The model performs actions beyond intended scope, causing unintended consequences through over-privileged tool access or lack of confirmation.
 
@@ -196,7 +196,7 @@ if any(keyword in sql_query.upper() for keyword in HIGH_RISK_OPERATIONS):
 
 ---
 
-### 4. Supply Chain Vulnerabilities (LLM05)
+### Supply Chain Vulnerabilities (LLM05)
 
 **Description**: Compromised dependencies, plugins, or training data introduce vulnerabilities.
 
@@ -263,7 +263,7 @@ if any(keyword in sql_query.upper() for keyword in HIGH_RISK_OPERATIONS):
 
 ---
 
-### 5. Improper Output Handling (LLM02)
+### Improper Output Handling (LLM02)
 
 **Description**: Blindly trusting model outputs without validation, leading to XSS, code injection, or other downstream issues.
 
@@ -320,7 +320,7 @@ cursor.execute("SELECT * FROM customers WHERE name = ?", (user_name,))
 
 ---
 
-### 6. Insecure Plugin Design (LLM07)
+### Insecure Plugin Design (LLM07)
 
 **Description**: Skills lack proper input validation, access controls, or error handling.
 
@@ -366,30 +366,30 @@ cursor.execute("SELECT * FROM customers WHERE name = ?", (user_name,))
 
 ## Security Testing Strategy
 
-### 1. Unit Tests (`tests/`)
+### Unit Tests (`tests/`)
 - Input validation edge cases
 - Error handling
 - Output sanitization
 
-### 2. Integration Tests (`tests/integration/`)
+### Integration Tests (`tests/integration/`)
 - End-to-end skill execution
 - Tool call workflows
 - Permission enforcement
 
-### 3. Red-Team Tests (`tests/redteam/`)
+### Red-Team Tests (`tests/redteam/`)
 - Prompt injection attempts
 - Privilege escalation
 - Secret extraction
 - Data exfiltration
 
-### 4. CI Security Checks
+### CI Security Checks
 - CodeQL (SAST)
 - Secret scanning
 - Dependency review
 - Prompt linting
 - License compliance
 
-### 5. Manual Penetration Testing
+### Manual Penetration Testing
 - Periodic security audits
 - External researcher bug bounty (future)
 

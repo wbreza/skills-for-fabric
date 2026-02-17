@@ -95,7 +95,7 @@ Users can install the full bundle or individual plugins:
 
 ## Adding a Skill to a Plugin
 
-### 1. Determine the Correct Plugin
+### Determine the Correct Plugin
 
 | If your skill is for... | Add to... |
 |------------------------|-----------|
@@ -104,7 +104,7 @@ Users can install the full bundle or individual plugins:
 | Both personas | Both plugin.json files |
 | Utility (like check-updates) | Both plugin.json files |
 
-### 2. Add the Skill Path
+### Add the Skill Path
 
 Edit the appropriate `plugin.json`:
 
@@ -119,7 +119,7 @@ Edit the appropriate `plugin.json`:
 }
 ```
 
-### 3. Verify the Path
+### Verify the Path
 
 Ensure the path resolves correctly:
 

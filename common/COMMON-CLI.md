@@ -1,20 +1,17 @@
 # COMMON-CLI.md — CLI Implementation Patterns for Microsoft Fabric
 
 > **Purpose**: This document translates every REST specification in
-> [COMMON-CORE.md](./COMMON-CORE.md) into concrete, copy-pasteable CLI
+> `COMMON-CORE.md` into concrete, copy-pasteable CLI
 > invocations using **the lowest-footprint tooling available** in the target
 > agent environments (GitHub Copilot CLI, Claude Code / Cowork).
 >
 > **Assumed tools**: `az` (Azure CLI ≥ 2.55), `curl`, standard POSIX shell
 > (`bash`), and `jq`.  These are pre-installed or trivially available in most
 > development environments. No Python, no Node, no PowerShell modules, no SDKs.
->
-> **Cross-reference**: This document assumes full knowledge of
-> [COMMON-CORE.md](./COMMON-CORE.md).  Section numbers below match.
 
 ---
 
-## 0. Tool Selection Rationale
+## Tool Selection Rationale
 
 | Tool | Role | Why |
 |---|---|---|
@@ -30,7 +27,9 @@
 > a token with the correct audience.  Without `--resource`, `az rest` will
 > try to derive the audience from the URL and fail.
 
-### 0.1 Finding things in Fabric
+---
+
+## Finding Workspaces and Items in Fabric
 
 Most of your work will depend on finding items (artifacts) in Fabric.
 
@@ -43,7 +42,7 @@ Simple algorithm:
 
 *Don't try to be creative about the APIs, use them exactly as specified -- they have implementation limitations*
 
-To find a workspace's details (including it's ID) by name use JMESPath filtering (see also COMMON-CORE.md Resolve Workspace Properties by Name):
+To find a workspace's details (including its ID) by name use JMESPath filtering (see also COMMON-CORE.md Resolve Workspace Properties by Name):
 
 ```bash
 WS_NAME="Marketing"
@@ -57,7 +56,7 @@ az rest --method get \
 > **Caution**: This only searches the first page.  For tenants with many
 > workspaces, pagination may be needed (see Pagination Pattern section below).
 
-To find an item's details (including it's ID) by name within a workspace, use JMESPath filtering (see also COMMON-CORE.md Resolve Item Properties by Name):
+To find an item's details (including its ID) by name within a workspace, use JMESPath filtering (see also COMMON-CORE.md Resolve Item Properties by Name):
 
 ```bash
 ITEM_NAME="SalesLakehouse"
@@ -74,71 +73,36 @@ az rest --method get \
 
 ---
 
-## 1. Authentication Recipes
+## Authentication Recipes
 
-All recipes below correspond to COMMON-CORE.md Authentication & Token Acquisition
-section.
-
-### 1.1 Interactive Login (User Principal)
-
-The standard flow for a developer working at a terminal.
+All recipes below correspond to COMMON-CORE.md Authentication & Token Acquisition section. See COMMON-CORE.md for detailed prerequisites, Entra app registration requirements, and permission models.
 
 ```bash
-# Basic interactive login (opens browser)
+# Interactive login (opens browser)
 az login
 
-# If Fabric tenant has no Azure subscription:
+# Fabric tenant with no Azure subscription:
 az login --allow-no-subscriptions --tenant <tenantId>
 
 # Headless / SSH / no-browser (device code):
 az login --use-device-code --tenant <tenantId>
-```
 
-> **When to use `--allow-no-subscriptions`**: Many Fabric users do not have
-> an Azure subscription.  Without this flag, `az login` will report
-> "No subscriptions found" and subsequent `az rest` / `az account get-access-token`
-> calls may fail.
+# Service Principal (client secret) — for CI/CD:
+az login --service-principal --username <appId> --password <clientSecret> --tenant <tenantId>
 
-### 1.2 Service Principal Login (Client Secret)
+# Service Principal (certificate) — preferred, no secret to rotate:
+az login --service-principal --username <appId> --certificate /path/to/cert.pem --tenant <tenantId>
 
-For CI/CD pipelines, automated agents, and headless automation.
-
-```bash
-az login --service-principal \
-  --username <appId> \
-  --password <clientSecret> \
-  --tenant <tenantId>
-```
-
-> **Prerequisites** (see COMMON-CORE.md Entra App Registration Requirements):
-> - Entra app registration with Redirect URI (if needed)
-> - Application permissions granted with admin consent
-> - Fabric admin portal: "Service principals can use Fabric APIs" → Enabled
-
-### 1.3 Service Principal Login (Certificate)
-
-Preferred over client secrets — no secret to rotate, more secure.
-
-```bash
-az login --service-principal \
-  --username <appId> \
-  --certificate /path/to/cert.pem \
-  --tenant <tenantId>
-```
-
-### 1.4 Managed Identity Login
-
-For code running on Azure VMs, App Service, Container Apps, etc.
-
-```bash
-# System-assigned managed identity
+# Managed Identity (system-assigned):
 az login --identity
 
-# User-assigned managed identity (by client ID)
+# Managed Identity (user-assigned):
 az login --identity --username <clientId>
 ```
 
-### 1.5 Environment Detection and API Configuration
+> **`--allow-no-subscriptions`**: Many Fabric users lack an Azure subscription. Without this flag, `az login` reports "No subscriptions found" and subsequent commands may fail.
+
+### Environment Detection and API Configuration
 
 **All Fabric skills use environment-aware API configuration** (see COMMON-CORE.md Environment Detection Pattern for centralized pattern):
 
@@ -156,122 +120,72 @@ FABRIC_API_URL="$FABRIC_API_BASE/$FABRIC_API_VERSION"
 LIVY_API_PATH="livyapi/versions/$LIVY_API_VERSION"
 ```
 
-```powershell
-# PowerShell version - implemented per COMMON-CORE.md Environment Detection Pattern
-$FabricApiBase = "https://api.fabric.microsoft.com"
-$FabricResourceScope = "https://api.fabric.microsoft.com"
+### Token Acquisition for Specific Audiences
 
-$FabricApiVersion = "v1"
-$LivyApiVersion = "2023-12-01"
-$FabricApiUrl = "$FabricApiBase/$FabricApiVersion"
-$LivyApiPath = "livyapi/versions/$LivyApiVersion"
-```
-
-### 1.6 Token Acquisition for Specific Audiences
-
-After login, acquire tokens targeting the correct audience (COMMON-CORE.md Token Audiences / Scopes per Workload):
+After login, acquire tokens targeting the correct audience (COMMON-CORE.md Token Audiences / Scopes per Workload). Template:
 
 ```bash
-# ── Fabric REST API ──
-az account get-access-token \
-  --resource https://api.fabric.microsoft.com \
-  --query accessToken --output tsv
-
-# ── OneLake (Storage audience ONLY) ──
-az account get-access-token \
-  --resource https://storage.azure.com \
-  --query accessToken --output tsv
-
-# ── SQL / TDS (Warehouse, SQL Endpoint, SQL Database) ──
-az account get-access-token \
-  --resource https://database.windows.net \
-  --query accessToken --output tsv
-
-# ── Power BI / XMLA ──
-az account get-access-token \
-  --resource https://analysis.windows.net/powerbi/api \
-  --query accessToken --output tsv
-
-# ── OneLake Table APIs (Schema-enabled Lakehouses) ──
-az account get-access-token \
-  --resource https://storage.azure.com \
-  --query accessToken --output tsv
+az account get-access-token --resource <AUDIENCE> --query accessToken --output tsv
 ```
 
-> **Note**: OneLake Table APIs require **storage token** authentication (`--resource https://storage.azure.com`), NOT Fabric API tokens.
-> **Note**: `az account get-access-token --resource` uses the v1.0 token
-> endpoint internally.  The double-slash gotcha for `database.windows.net`
-> (COMMON-CORE.md Token Audiences / Scopes per Workload) does **not** apply here — `az` handles it correctly.
+| Audience | Use For |
+|---|---|
+| `https://api.fabric.microsoft.com` | Fabric REST API |
+| `https://storage.azure.com` | OneLake (DFS/Blob) and OneLake Table APIs |
+| `https://database.windows.net` | SQL / TDS (Warehouse, SQL Endpoint, SQL Database) |
+| `https://analysis.windows.net/powerbi/api` | Power BI / XMLA |
 
-### 1.6 Token-in-Variable Pattern
+> **Note**: `az account get-access-token --resource` uses the v1.0 token endpoint internally. The double-slash gotcha for `database.windows.net` (COMMON-CORE.md) does **not** apply here — `az` handles it correctly.
 
-For all `curl` calls, capture the token once and reuse:
+### Token-in-Variable Pattern
+
+For `curl` calls, capture tokens once and reuse:
 
 ```bash
-FABRIC_TOKEN=$(az account get-access-token \
-  --resource https://api.fabric.microsoft.com \
-  --query accessToken --output tsv)
-
-STORAGE_TOKEN=$(az account get-access-token \
-  --resource https://storage.azure.com \
-  --query accessToken --output tsv)
-
-SQL_TOKEN=$(az account get-access-token \
-  --resource https://database.windows.net \
-  --query accessToken --output tsv)
+FABRIC_TOKEN=$(az account get-access-token --resource https://api.fabric.microsoft.com --query accessToken --output tsv)
+STORAGE_TOKEN=$(az account get-access-token --resource https://storage.azure.com --query accessToken --output tsv)
+SQL_TOKEN=$(az account get-access-token --resource https://database.windows.net --query accessToken --output tsv)
 ```
 
-> **Token lifetime**: Entra tokens typically expire after **60–90 minutes**.
-> For long-running scripts, re-acquire before expiry:
-> ```bash
-> EXPIRES_ON=$(az account get-access-token \
->   --resource https://api.fabric.microsoft.com \
->   --query expiresOn --output tsv)
-> ```
+> **Token lifetime**: Entra tokens typically expire after 60–90 minutes. For long-running scripts, check `--query expiresOn` and re-acquire before expiry.
 
-### 1.7 Validate a Token (Debugging)
-
-Decode a token to inspect its claims (audience, expiry, identity):
+### Validate a Token (Debugging)
 
 ```bash
-# Decode JWT payload (no external tools)
-TOKEN=$(az account get-access-token \
-  --resource https://api.fabric.microsoft.com \
-  --query accessToken --output tsv)
-
+TOKEN=$(az account get-access-token --resource https://api.fabric.microsoft.com --query accessToken --output tsv)
 echo "$TOKEN" | cut -d'.' -f2 | base64 -d 2>/dev/null | jq .
 ```
 
-Check key claims: `aud` (must match target resource), `exp` (Unix timestamp),
-`oid` (principal object ID), `tid` (tenant ID).
+Check key claims: `aud` (must match target resource), `exp` (Unix timestamp), `oid` (principal object ID), `tid` (tenant ID).
 
 ---
 
-## 2. Fabric Control-Plane API via `az rest`
+## Fabric Control-Plane API via `az rest`
 
 All calls in this section correspond to COMMON-CORE.md Core Control-Plane REST APIs.
 The `--resource` parameter ensures `az rest` acquires the correct Fabric token.
 
-### 2.1 List Workspaces
+### Common Operations Reference
 
+All operations use the `az rest` template from the Quick Reference section. Key endpoints:
+
+| Operation | Method | URL Path | Notes |
+|---|---|---|---|
+| List Workspaces | GET | `/v1/workspaces` | Add `?roles=Admin` to filter by role |
+| Get Workspace by ID | GET | `/v1/workspaces/$WS_ID` | |
+| List Items | GET | `/v1/workspaces/$WS_ID/items` | Add `?type=Lakehouse` to filter |
+| Get Item by ID | GET | `/v1/workspaces/$WS_ID/items/$ITEM_ID` | |
+| List Items by Type | GET | `/v1/workspaces/$WS_ID/{type}s` | Returns richer `properties` (connection strings, etc.) |
+| Get Item by Type + ID | GET | `/v1/workspaces/$WS_ID/{type}s/$ITEM_ID` | Returns richer `properties` |
+| Create Workspace | POST | `/v1/workspaces` | Body: `displayName`, `description`, `capacityId` |
+| Workspace Role Assignment | POST | `/v1/workspaces/$WS_ID/roleAssignments` | Body: `principal` (id, type), `role` |
+| Provision Workspace Identity | POST | `/v1/workspaces/$WS_ID/provisionIdentity` | |
+| List Capacities | GET | `/v1/capacities` | |
+
+Where `{type}` is one of: `lakehouse`, `warehouse`, `sqlDatabase`, `notebook`, etc.
+
+**Example — List workspaces as table**:
 ```bash
-az rest --method get \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://api.fabric.microsoft.com/v1/workspaces"
-```
-
-Filter by role:
-
-```bash
-az rest --method get \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://api.fabric.microsoft.com/v1/workspaces?roles=Admin"
-```
-
-Extract specific fields with `--query` (JMESPath):
-
-```bash
-# List workspace names and IDs
 az rest --method get \
   --resource "https://api.fabric.microsoft.com" \
   --url "https://api.fabric.microsoft.com/v1/workspaces" \
@@ -279,334 +193,99 @@ az rest --method get \
   --output table
 ```
 
-### 2.2 Get Workspace by ID
-
-```bash
-WS_ID="<workspaceId>"
-az rest --method get \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID"
-```
-
-### 2.3 Resolve Workspace Properties by Name
-
-To find a workspace's details (including it's ID) by name use JMESPath filtering (see also COMMON-CORE.md Resolve Workspace Properties by Name):
-
-```bash
-WS_NAME="Marketing"
-az rest --method get \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://api.fabric.microsoft.com/v1/workspaces" \
-  --query "value[?displayName=='$WS_NAME'] | [0].id" \
-  --output tsv
-```
-
-> **Caution**: This only searches the first page.  For tenants with many
-> workspaces, pagination may be needed (see Pagination Pattern section below).
-
-### 2.4 List Items in a Workspace
-
-```bash
-WS_ID="<workspaceId>"
-az rest --method get \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items"
-```
-
-Filter by type:
-
-```bash
-az rest --method get \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items?type=Lakehouse"
-```
-
-### 2.5 List Items by Specific Type (with Properties)
-
-Type-specific endpoints return additional `properties` (connection strings, etc.):
-
+**Example — List type-specific items with properties**:
 ```bash
 # Lakehouses — returns sqlEndpointProperties, oneLakeTablesPath, etc.
 az rest --method get \
   --resource "https://api.fabric.microsoft.com" \
   --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/lakehouses"
-
-# Warehouses — returns connectionString, etc.
-az rest --method get \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/warehouses"
-
-# SQL Databases
-az rest --method get \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/sqlDatabases"
-
-# Notebooks
-az rest --method get \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/notebooks"
 ```
 
-### 2.6 Get Item by ID
+### Resolve Workspace Properties by Name
 
+See the canonical code in the Finding Workspaces and Items in Fabric section above.
+
+### Resolve Item Properties by Name
+
+See the canonical code in the Finding Workspaces and Items in Fabric section above.
+
+### Item CRUD Operations
+
+**Create** (generic — works for any item type):
 ```bash
-ITEM_ID="<itemId>"
-az rest --method get \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items/$ITEM_ID"
-```
-
-Type-specific variant (returns richer `properties`):
-
-```bash
-# Get specific lakehouse with connection info
-az rest --method get \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/lakehouses/$ITEM_ID"
-```
-
-### 2.7 Resolve Item Properties by Name
-
-To find an item's details (including it's ID) by name within a workspace, use JMESPath filtering (see also COMMON-CORE.md Resolve Item Properties by Name):
-
-```bash
-ITEM_NAME="SalesLakehouse"
-ITEM_TYPE="Lakehouse"
-az rest --method get \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items?type=$ITEM_TYPE" \
-  --query "value[?displayName=='$ITEM_NAME'] | [0].id" \
-  --output tsv
-```
-
-### 2.8 Create Workspace
-
-```bash
-az rest --method post \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://api.fabric.microsoft.com/v1/workspaces" \
-  --body '{"displayName": "NewWorkspace", "description": "Created via CLI", "capacityId": "<capacityId>"}'
-```
-
-### 2.9 Workspace Role Assignment
-
-```bash
-az rest --method post \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/roleAssignments" \
-  --body '{
-    "principal": {"id": "<principalId>", "type": "User"},
-    "role": "Contributor"
-  }'
-```
-
-### 2.10 Provision Workspace Identity
-
-```bash
-az rest --method post \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/provisionIdentity"
-```
-
-### 2.11 List Capacities
-
-```bash
-az rest --method get \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://api.fabric.microsoft.com/v1/capacities"
-```
-
-### 2.12 Item Creation
-
-**Generic Item Creation**:
-```bash
-WS_ID="<workspaceId>"
 az rest --method post \
   --resource "https://api.fabric.microsoft.com" \
   --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items" \
   --body '{"displayName": "MyItem", "type": "Lakehouse", "description": "Optional description"}'
 ```
 
-**Lakehouse Creation Example**:
+Common item types: `Lakehouse`, `Warehouse`, `Notebook`, `DataPipeline`, `SemanticModel`.
+
+**Create with inline definition** (e.g., notebook with content):
 ```bash
+# Base64-encode your .ipynb file, then:
+ENCODED_CONTENT=$(base64 -w 0 < ./notebook.ipynb)
 az rest --method post \
   --resource "https://api.fabric.microsoft.com" \
   --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items" \
-  --body '{"displayName": "DataLakehouse", "type": "Lakehouse", "description": "Lakehouse for analytics workloads"}'
+  --body "{
+    \"displayName\": \"MyNotebook\",
+    \"type\": \"Notebook\",
+    \"definition\": {
+      \"format\": \"ipynb\",
+      \"parts\": [{
+        \"path\": \"notebook-content.ipynb\",
+        \"payload\": \"$ENCODED_CONTENT\",
+        \"payloadType\": \"InlineBase64\"
+      }]
+    }
+  }"
 ```
 
-**Common Item Types**:
-- `Lakehouse` — Creates lakehouse with auto-generated SQL analytics endpoint
-- `Warehouse` — Creates full transactional data warehouse  
-- `Notebook` — Creates empty notebook (content deployed separately)
-- `DataPipeline` — Creates empty data pipeline
-- `SemanticModel` — Creates semantic model
-
-**Get Item with Properties** (includes connection strings):
+**Update definition** (deploy content to existing item):
 ```bash
-# Get lakehouse with connection info
-az rest --method get \
+az rest --method patch \
   --resource "https://api.fabric.microsoft.com" \
-  --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/lakehouses/$LAKEHOUSE_ID" \
-  --query "properties"
+  --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items/$ITEM_ID/definition" \
+  --body "{
+    \"definition\": {
+      \"format\": \"ipynb\",
+      \"parts\": [{
+        \"path\": \"notebook-content.ipynb\",
+        \"payload\": \"$ENCODED_CONTENT\",
+        \"payloadType\": \"InlineBase64\"
+      }]
+    }
+  }"
 ```
 
-**Update Item Metadata**:
+**Update metadata**:
 ```bash
-ITEM_ID="<itemId>"
 az rest --method patch \
   --resource "https://api.fabric.microsoft.com" \
   --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items/$ITEM_ID" \
   --body '{"displayName": "Updated Name", "description": "Updated description"}'
 ```
 
-**Delete Item**:
+**Delete**:
 ```bash
 az rest --method delete \
   --resource "https://api.fabric.microsoft.com" \
   --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items/$ITEM_ID"
 ```
 
-**Extract Created Item ID**:
+**Extract created item ID**:
 ```bash
-LAKEHOUSE_ID=$(az rest --method post \
+ITEM_ID=$(az rest --method post \
   --resource "https://api.fabric.microsoft.com" \
   --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items" \
   --body '{"displayName": "DataLakehouse", "type": "Lakehouse"}' \
   --query "id" --output tsv)
-echo "Created lakehouse: $LAKEHOUSE_ID"
-```
-
-### 2.14 Notebook CRUD Operations
-
-**Create Empty Notebook**:
-```bash
-WS_ID="<workspaceId>"
-NOTEBOOK_ID=$(az rest --method post \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items" \
-  --body '{"displayName": "DataProcessingNotebook", "type": "Notebook", "description": "PySpark notebook"}' \
-  --query "id" --output tsv)
-```
-
-**Create Notebook with Content** (single operation):
-```bash
-# First, create the notebook JSON and encode it
-NOTEBOOK_CONTENT='{
-  "nbformat": 4,
-  "nbformat_minor": 5,
-  "cells": [
-    {
-      "cell_type": "markdown",
-      "source": ["# Data Processing Notebook"],
-      "metadata": {}
-    },
-    {
-      "cell_type": "code",
-      "source": ["from pyspark.sql import SparkSession", "spark = SparkSession.builder.appName(\"DataProcessing\").getOrCreate()"],
-      "execution_count": null,
-      "outputs": [],
-      "metadata": {}
-    }
-  ],
-  "metadata": {"language_info": {"name": "python"}}
-}'
-
-# Base64 encode the content
-ENCODED_CONTENT=$(echo "$NOTEBOOK_CONTENT" | base64 -w 0)
-
-# Create notebook with content
-az rest --method post \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items" \
-  --body "{
-    \"displayName\": \"DataProcessingNotebook\",
-    \"type\": \"Notebook\",
-    \"description\": \"PySpark notebook with initial content\",
-    \"definition\": {
-      \"format\": \"ipynb\",
-      \"parts\": [{
-        \"path\": \"notebook-content.ipynb\",
-        \"payload\": \"$ENCODED_CONTENT\",
-        \"payloadType\": \"InlineBase64\"
-      }]
-    }
-  }"
-```
-
-**Deploy Content to Existing Notebook**:
-```bash
-NOTEBOOK_ID="<notebookId>"
-ENCODED_CONTENT="<base64-encoded-notebook-json>"
-
-az rest --method patch \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items/$NOTEBOOK_ID/definition" \
-  --body "{
-    \"definition\": {
-      \"format\": \"ipynb\",
-      \"parts\": [{
-        \"path\": \"notebook-content.ipynb\",
-        \"payload\": \"$ENCODED_CONTENT\",
-        \"payloadType\": \"InlineBase64\"
-      }]
-    }
-  }"
-```
-
-**Update Notebook Metadata**:
-```bash
-az rest --method patch \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items/$NOTEBOOK_ID" \
-  --body '{"displayName": "Updated Notebook Name", "description": "Updated description"}'
-```
-
-**Delete Notebook**:
-```bash
-az rest --method delete \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items/$NOTEBOOK_ID"
-```
-
-**Helper: Create Notebook from Local File**:
-```bash
-# Helper function to deploy local .ipynb file
-deploy_notebook_file() {
-  local ws_id=$1
-  local notebook_path=$2
-  local display_name=$3
-  
-  # Read and encode the notebook file
-  local encoded_content=$(base64 -w 0 < "$notebook_path")
-  
-  # Create notebook with content
-  az rest --method post \
-    --resource "https://api.fabric.microsoft.com" \
-    --url "https://api.fabric.microsoft.com/v1/workspaces/$ws_id/items" \
-    --body "{
-      \"displayName\": \"$display_name\",
-      \"type\": \"Notebook\",
-      \"definition\": {
-        \"format\": \"ipynb\",
-        \"parts\": [{
-          \"path\": \"notebook-content.ipynb\",
-          \"payload\": \"$encoded_content\",
-          \"payloadType\": \"InlineBase64\"
-        }]
-      }
-    }" \
-    --query "id" --output tsv
-}
-
-# Usage
-NOTEBOOK_ID=$(deploy_notebook_file "$WS_ID" "./notebooks/data_processing.ipynb" "DataProcessingNotebook")
-echo "Deployed notebook: $NOTEBOOK_ID"
 ```
 
 ---
 
-## 3. Pagination Pattern
+## Pagination Pattern
 
 Corresponds to COMMON-CORE.md Pagination.
 
@@ -643,59 +322,11 @@ echo "$ALL_WORKSPACES" | jq '.[].displayName'
 
 ---
 
-## 4. Long-Running Operations (LRO) Pattern
+## Long-Running Operations (LRO) Pattern
 
 Corresponds to COMMON-CORE.md Long-Running Operations (LRO).
 
-When an API returns `202 Accepted`, poll the operation status:
-
-```bash
-# Step 1: Initiate a long-running operation (example: provision workspace identity)
-RESPONSE_HEADERS=$(az rest --method post \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/provisionIdentity" \
-  --output none --include-response-headers 2>&1)
-
-# Unfortunately, az rest doesn't natively expose response headers well.
-# For LRO, the curl approach is more reliable:
-
-FABRIC_TOKEN=$(az account get-access-token \
-  --resource https://api.fabric.microsoft.com \
-  --query accessToken --output tsv)
-
-# Initiate LRO
-RESPONSE=$(curl -si -X POST \
-  "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/provisionIdentity" \
-  -H "Authorization: Bearer $FABRIC_TOKEN" \
-  -H "Content-Type: application/json")
-
-# Extract operation URL and retry interval from headers
-OPERATION_URL=$(echo "$RESPONSE" | grep -i '^location:' | tr -d '\r' | awk '{print $2}')
-RETRY_AFTER=$(echo "$RESPONSE" | grep -i '^retry-after:' | tr -d '\r' | awk '{print $2}')
-RETRY_AFTER=${RETRY_AFTER:-5}
-
-# Step 2: Poll until terminal state
-while true; do
-  sleep "$RETRY_AFTER"
-
-  STATUS_RESPONSE=$(curl -s \
-    "$OPERATION_URL" \
-    -H "Authorization: Bearer $FABRIC_TOKEN")
-
-  STATUS=$(echo "$STATUS_RESPONSE" | jq -r '.status')
-  echo "Operation status: $STATUS"
-
-  case "$STATUS" in
-    Succeeded) echo "Done!"; echo "$STATUS_RESPONSE" | jq '.'; break ;;
-    Failed)    echo "FAILED:"; echo "$STATUS_RESPONSE" | jq '.error'; exit 1 ;;
-    *)         continue ;;  # Running, NotStarted, etc.
-  esac
-done
-```
-
-### 4.1 LRO Helper Function
-
-Reusable helper for any LRO:
+When an API returns `202 Accepted`, poll the `Location` header URL until a terminal state. Use this reusable helper:
 
 ```bash
 # Usage: fabric_lro POST "https://api.fabric.microsoft.com/v1/..." '{"body":"..."}'
@@ -739,7 +370,7 @@ fabric_lro() {
 
 ---
 
-## 5. OneLake Data Access via `curl`
+## OneLake Data Access via `curl`
 
 Corresponds to COMMON-CORE.md OneLake Data Access.
 
@@ -747,102 +378,69 @@ OneLake uses ADLS Gen2-compatible REST APIs. `az rest` is **not suitable**
 here because the audience is `https://storage.azure.com`, not the Fabric API.
 Use `curl` with a Storage-audience token.
 
-### 5.1 Token Acquisition
+> **All OneLake curl calls require** `-H "x-ms-version: 2021-06-08"`.
 
 ```bash
-STORAGE_TOKEN=$(az account get-access-token \
-  --resource https://storage.azure.com \
-  --query accessToken --output tsv)
-```
+STORAGE_TOKEN=$(az account get-access-token --resource https://storage.azure.com --query accessToken --output tsv)
+ONELAKE="https://onelake.dfs.fabric.microsoft.com"
+AUTH=(-H "Authorization: Bearer $STORAGE_TOKEN" -H "x-ms-version: 2021-06-08")
 
-### 5.2 List Files in a Lakehouse
-
-```bash
-WS_NAME="<workspaceGuid>"        # or display name
+WS_NAME="<workspaceGuid>"
 LH_NAME="SalesLakehouse.Lakehouse"
-
-# List filesystem contents (recursive=false for top level)
-curl -s -X GET \
-  "https://onelake.dfs.fabric.microsoft.com/$WS_NAME/$LH_NAME?resource=filesystem&recursive=false" \
-  -H "Authorization: Bearer $STORAGE_TOKEN" \
-  -H "x-ms-version: 2021-06-08" | jq .
 ```
 
-### 5.3 List Files in a Subdirectory
+### List Files in a Lakehouse
 
 ```bash
-# List files under Tables/
-curl -s -X GET \
-  "https://onelake.dfs.fabric.microsoft.com/$WS_NAME/$LH_NAME?resource=filesystem&recursive=true&directory=Tables" \
-  -H "Authorization: Bearer $STORAGE_TOKEN" \
-  -H "x-ms-version: 2021-06-08" | jq .
+# Top-level listing
+curl -s "$ONELAKE/$WS_NAME/$LH_NAME?resource=filesystem&recursive=false" "${AUTH[@]}" | jq .
+
+# Subdirectory listing
+curl -s "$ONELAKE/$WS_NAME/$LH_NAME?resource=filesystem&recursive=true&directory=Tables" "${AUTH[@]}" | jq .
 ```
 
-### 5.4 Read a File
+### Read a File
 
 ```bash
-FILE_PATH="Files/raw/data.csv"
-curl -s -X GET \
-  "https://onelake.dfs.fabric.microsoft.com/$WS_NAME/$LH_NAME/$FILE_PATH" \
-  -H "Authorization: Bearer $STORAGE_TOKEN" \
-  -H "x-ms-version: 2021-06-08"
+curl -s "$ONELAKE/$WS_NAME/$LH_NAME/Files/raw/data.csv" "${AUTH[@]}"
 ```
 
-### 5.5 Upload a File
+### Upload a File
 
-OneLake upload requires a two-step process: create the file, then append + flush.
+OneLake upload is a three-step process: create → append → flush.
 
 ```bash
 FILE_PATH="Files/uploads/data.csv"
 LOCAL_FILE="./data.csv"
 FILE_SIZE=$(wc -c < "$LOCAL_FILE" | tr -d ' ')
 
-# Step 1: Create (empty file resource)
-curl -s -X PUT \
-  "https://onelake.dfs.fabric.microsoft.com/$WS_NAME/$LH_NAME/$FILE_PATH?resource=file" \
-  -H "Authorization: Bearer $STORAGE_TOKEN" \
-  -H "x-ms-version: 2021-06-08" \
-  -H "Content-Length: 0"
+# Step 1: Create empty file resource
+curl -s -X PUT "$ONELAKE/$WS_NAME/$LH_NAME/$FILE_PATH?resource=file" "${AUTH[@]}" -H "Content-Length: 0"
 
 # Step 2: Append data
-curl -s -X PATCH \
-  "https://onelake.dfs.fabric.microsoft.com/$WS_NAME/$LH_NAME/$FILE_PATH?action=append&position=0" \
-  -H "Authorization: Bearer $STORAGE_TOKEN" \
-  -H "x-ms-version: 2021-06-08" \
-  -H "Content-Length: $FILE_SIZE" \
-  --data-binary @"$LOCAL_FILE"
+curl -s -X PATCH "$ONELAKE/$WS_NAME/$LH_NAME/$FILE_PATH?action=append&position=0" "${AUTH[@]}" \
+  -H "Content-Length: $FILE_SIZE" --data-binary @"$LOCAL_FILE"
 
 # Step 3: Flush (finalize)
-curl -s -X PATCH \
-  "https://onelake.dfs.fabric.microsoft.com/$WS_NAME/$LH_NAME/$FILE_PATH?action=flush&position=$FILE_SIZE" \
-  -H "Authorization: Bearer $STORAGE_TOKEN" \
-  -H "x-ms-version: 2021-06-08" \
+curl -s -X PATCH "$ONELAKE/$WS_NAME/$LH_NAME/$FILE_PATH?action=flush&position=$FILE_SIZE" "${AUTH[@]}" \
   -H "Content-Length: 0"
 ```
 
-### 5.6 Delete a File
+### Delete a File
 
 ```bash
-curl -s -X DELETE \
-  "https://onelake.dfs.fabric.microsoft.com/$WS_NAME/$LH_NAME/$FILE_PATH" \
-  -H "Authorization: Bearer $STORAGE_TOKEN" \
-  -H "x-ms-version: 2021-06-08"
+curl -s -X DELETE "$ONELAKE/$WS_NAME/$LH_NAME/$FILE_PATH" "${AUTH[@]}"
 ```
 
-### 5.7 Create a Directory
+### Create a Directory
 
 ```bash
-DIR_PATH="Files/new_folder"
-curl -s -X PUT \
-  "https://onelake.dfs.fabric.microsoft.com/$WS_NAME/$LH_NAME/$DIR_PATH?resource=directory" \
-  -H "Authorization: Bearer $STORAGE_TOKEN" \
-  -H "x-ms-version: 2021-06-08" \
-  -H "Content-Length: 0"
+curl -s -X PUT "$ONELAKE/$WS_NAME/$LH_NAME/Files/new_folder?resource=directory" "${AUTH[@]}" -H "Content-Length: 0"
 ```
 
 ---
 
-## 6. SQL / TDS Data-Plane Access
+## SQL / TDS Data-Plane Access
 
 Corresponds to COMMON-CORE.md SQL / TDS Data-Plane Access.
 
@@ -850,14 +448,14 @@ TDS is a binary protocol — it cannot be invoked via `curl`. The
 lowest-footprint CLI tool is **`sqlcmd`** (Go version), which is a standalone
 binary with built-in Entra ID authentication.
 
-### 6.1 Tool: sqlcmd (Go)
+### Tool: sqlcmd (Go)
 
 - **Install**: `winget install sqlcmd` (Windows), `brew install sqlcmd` (macOS),
   or download from https://aka.ms/go-sqlcmd
 - **Zero-config auth**: Uses `az login` context automatically via `-G` flag
 - **Standalone**: Single binary, no ODBC driver required
 
-### 6.2 Connect with Interactive Entra Auth
+### Connect with Interactive Entra Auth
 
 ```bash
 # Uses the az login identity automatically
@@ -867,7 +465,7 @@ sqlcmd -S <server>.datawarehouse.fabric.microsoft.com -d "<DatabaseName>" -G
 sqlcmd -S abc123.datawarehouse.fabric.microsoft.com -d "SalesWarehouse" -G
 ```
 
-### 6.3 Run a Query Non-Interactively
+### Run a Query Non-Interactively
 
 ```bash
 sqlcmd -S <server>.datawarehouse.fabric.microsoft.com \
@@ -875,7 +473,7 @@ sqlcmd -S <server>.datawarehouse.fabric.microsoft.com \
   -Q "SELECT TOP 10 * FROM dbo.SalesFactTable"
 ```
 
-### 6.4 Run a SQL Script File
+### Run a SQL Script File
 
 ```bash
 sqlcmd -S <server>.datawarehouse.fabric.microsoft.com \
@@ -883,7 +481,7 @@ sqlcmd -S <server>.datawarehouse.fabric.microsoft.com \
   -i ./my_query.sql
 ```
 
-### 6.5 Output to CSV
+### Output to CSV
 
 ```bash
 sqlcmd -S <server>.datawarehouse.fabric.microsoft.com \
@@ -892,7 +490,7 @@ sqlcmd -S <server>.datawarehouse.fabric.microsoft.com \
   -s "," -W -h -1 > output.csv
 ```
 
-### 6.6 Service Principal Authentication
+### Service Principal Authentication
 
 ```bash
 # First, login as SPN
@@ -904,7 +502,7 @@ sqlcmd -S <server>.datawarehouse.fabric.microsoft.com \
   -Q "SELECT @@VERSION"
 ```
 
-### 6.7 Discovering Connection Parameters via REST
+### Discovering Connection Parameters via REST
 
 Before connecting via `sqlcmd`, discover the server FQDN and database name
 from the Fabric REST API:
@@ -932,11 +530,11 @@ az rest --method get \
 
 ---
 
-## 7. Job Execution
+## Job Execution
 
 Corresponds to COMMON-CORE.md Job Execution.
 
-### 7.1 Run a Notebook
+### Run a Notebook
 
 ```bash
 NOTEBOOK_ID="<notebookId>"
@@ -948,7 +546,7 @@ az rest --method post \
 > **Critical**: Use `jobType=RunNotebook`, NOT `DefaultJob`.
 > `DefaultJob` silently fails for most item types.
 
-### 7.2 Run a Pipeline
+### Run a Pipeline
 
 ```bash
 PIPELINE_ID="<pipelineId>"
@@ -957,7 +555,7 @@ az rest --method post \
   --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items/$PIPELINE_ID/jobs/instances?jobType=Pipeline"
 ```
 
-### 7.3 Refresh a Semantic Model
+### Refresh a Semantic Model
 
 ```bash
 MODEL_ID="<semanticModelId>"
@@ -966,7 +564,7 @@ az rest --method post \
   --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items/$MODEL_ID/jobs/instances?jobType=Refresh"
 ```
 
-### 7.4 Check Job Status
+### Check Job Status
 
 The POST above returns `202 Accepted` with a `Location` header. Use the LRO
 pattern from Long-Running Operations (LRO) Pattern section, or:
@@ -978,7 +576,7 @@ az rest --method get \
   --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items/$NOTEBOOK_ID/jobs/instances/$JOB_INSTANCE_ID"
 ```
 
-### 7.5 Cancel a Running Job
+### Cancel a Running Job
 
 ```bash
 az rest --method post \
@@ -988,11 +586,11 @@ az rest --method post \
 
 ---
 
-## 8. OneLake Shortcuts
+## OneLake Shortcuts
 
 Corresponds to COMMON-CORE.md OneLake Shortcuts.
 
-### 8.1 Create a Shortcut
+### Create a Shortcut
 
 ```bash
 az rest --method post \
@@ -1011,7 +609,7 @@ az rest --method post \
   }'
 ```
 
-### 8.2 List Shortcuts
+### List Shortcuts
 
 ```bash
 az rest --method get \
@@ -1019,7 +617,7 @@ az rest --method get \
   --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items/$LH_ID/shortcuts"
 ```
 
-### 8.3 Delete a Shortcut
+### Delete a Shortcut
 
 ```bash
 SHORTCUT_NAME="my_shortcut"
@@ -1031,11 +629,11 @@ az rest --method delete \
 
 ---
 
-## 9. Capacity Management
+## Capacity Management
 
 Corresponds to COMMON-CORE.md Capacity Management.
 
-### 9.1 List Capacities
+### List Capacities
 
 ```bash
 az rest --method get \
@@ -1045,7 +643,7 @@ az rest --method get \
   --output table
 ```
 
-### 9.2 Assign Workspace to Capacity
+### Assign Workspace to Capacity
 
 ```bash
 az rest --method post \
@@ -1056,11 +654,12 @@ az rest --method post \
 
 ---
 
-## 10. Composite Recipes
+## Composite Recipes
 
 These recipes combine multiple calls into common real-world workflows.
+They use the helpers and patterns defined above (workspace resolution, token acquisition, `fabric_lro`).
 
-### 10.1 End-to-End: Find Workspace → List Lakehouses → Read OneLake File
+### End-to-End: Find Workspace → List Lakehouses → Read OneLake File
 
 ```bash
 #!/usr/bin/env bash
@@ -1070,13 +669,12 @@ WS_NAME="Marketing"
 LH_NAME="SalesLakehouse"
 FILE_PATH="Files/raw/latest_export.csv"
 
-# Step 1: Resolve workspace ID
+# Step 1: Resolve workspace ID (see Finding Workspaces and Items)
 WS_ID=$(az rest --method get \
   --resource "https://api.fabric.microsoft.com" \
   --url "https://api.fabric.microsoft.com/v1/workspaces" \
   --query "value[?displayName=='$WS_NAME'] | [0].id" \
   --output tsv)
-echo "Workspace: $WS_ID"
 
 # Step 2: Resolve lakehouse ID
 LH_ID=$(az rest --method get \
@@ -1084,20 +682,14 @@ LH_ID=$(az rest --method get \
   --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/lakehouses" \
   --query "value[?displayName=='$LH_NAME'] | [0].id" \
   --output tsv)
-echo "Lakehouse: $LH_ID"
 
-# Step 3: Read file from OneLake
-STORAGE_TOKEN=$(az account get-access-token \
-  --resource https://storage.azure.com \
-  --query accessToken --output tsv)
-
-curl -s \
-  "https://onelake.dfs.fabric.microsoft.com/$WS_ID/$LH_NAME.Lakehouse/$FILE_PATH" \
-  -H "Authorization: Bearer $STORAGE_TOKEN" \
-  -H "x-ms-version: 2021-06-08"
+# Step 3: Read file from OneLake (Storage token, not Fabric token)
+STORAGE_TOKEN=$(az account get-access-token --resource https://storage.azure.com --query accessToken --output tsv)
+curl -s "https://onelake.dfs.fabric.microsoft.com/$WS_ID/$LH_NAME.Lakehouse/$FILE_PATH" \
+  -H "Authorization: Bearer $STORAGE_TOKEN" -H "x-ms-version: 2021-06-08"
 ```
 
-### 10.2 End-to-End: Discover SQL Endpoint → Query via sqlcmd
+### End-to-End: Discover SQL Endpoint → Query via sqlcmd
 
 ```bash
 #!/usr/bin/env bash
@@ -1106,26 +698,22 @@ set -euo pipefail
 WS_ID="<workspaceId>"
 LH_NAME="SalesLakehouse"
 
-# Step 1: Get lakehouse ID
+# Step 1: Resolve lakehouse and get SQL endpoint info
 LH_ID=$(az rest --method get \
   --resource "https://api.fabric.microsoft.com" \
   --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/lakehouses" \
   --query "value[?displayName=='$LH_NAME'] | [0].id" \
   --output tsv)
 
-# Step 2: Get SQL endpoint connection string
 SQL_INFO=$(az rest --method get \
   --resource "https://api.fabric.microsoft.com" \
   --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/lakehouses/$LH_ID" \
-  --query "properties.sqlEndpointProperties" \
-  --output json)
+  --query "properties.sqlEndpointProperties" --output json)
 
 SERVER=$(echo "$SQL_INFO" | jq -r '.connectionString')
 STATUS=$(echo "$SQL_INFO" | jq -r '.provisioningStatus')
 
-echo "SQL Endpoint: $SERVER (status: $STATUS)"
-
-# Step 3: Query (wait for provisioning if needed)
+# Step 2: Query (if endpoint is ready)
 if [ "$STATUS" = "Success" ]; then
   sqlcmd -S "$SERVER" -d "$LH_NAME" -G \
     -Q "SELECT TABLE_SCHEMA, TABLE_NAME FROM INFORMATION_SCHEMA.TABLES"
@@ -1134,7 +722,9 @@ else
 fi
 ```
 
-### 10.3 Run Notebook and Wait for Completion
+### Run Notebook and Wait for Completion
+
+Uses the `fabric_lro` helper from the Long-Running Operations (LRO) Pattern section:
 
 ```bash
 #!/usr/bin/env bash
@@ -1142,47 +732,17 @@ set -euo pipefail
 
 WS_ID="<workspaceId>"
 NOTEBOOK_ID="<notebookId>"
-TIMEOUT=600  # 10 minutes max
 
-TOKEN=$(az account get-access-token \
-  --resource https://api.fabric.microsoft.com \
-  --query accessToken --output tsv)
+# fabric_lro handles the 202 → poll → terminal-state cycle
+RESULT=$(fabric_lro POST \
+  "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items/$NOTEBOOK_ID/jobs/instances?jobType=RunNotebook")
 
-# Start the notebook
-RESPONSE=$(curl -si -X POST \
-  "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items/$NOTEBOOK_ID/jobs/instances?jobType=RunNotebook" \
-  -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json")
-
-LOCATION=$(echo "$RESPONSE" | grep -i '^location:' | tr -d '\r' | awk '{print $2}')
-RETRY=$(echo "$RESPONSE" | grep -i '^retry-after:' | tr -d '\r' | awk '{print $2}')
-RETRY=${RETRY:-10}
-
-echo "Notebook started.  Polling every ${RETRY}s (timeout: ${TIMEOUT}s)..."
-ELAPSED=0
-
-while [ "$ELAPSED" -lt "$TIMEOUT" ]; do
-  sleep "$RETRY"
-  ELAPSED=$((ELAPSED + RETRY))
-
-  STATUS_JSON=$(curl -s "$LOCATION" -H "Authorization: Bearer $TOKEN")
-  STATUS=$(echo "$STATUS_JSON" | jq -r '.status')
-  echo "  [$ELAPSED/${TIMEOUT}s] status: $STATUS"
-
-  case "$STATUS" in
-    Succeeded) echo "Notebook completed successfully."; exit 0 ;;
-    Failed)    echo "Notebook FAILED:"; echo "$STATUS_JSON" | jq '.error'; exit 1 ;;
-    Cancelled) echo "Notebook was cancelled."; exit 1 ;;
-  esac
-done
-
-echo "TIMEOUT reached after ${TIMEOUT}s."
-exit 1
+echo "$RESULT" | jq .
 ```
 
 ---
 
-## 11. Gotchas & Troubleshooting (CLI-Specific)
+## Gotchas & Troubleshooting (CLI-Specific)
 
 Extends COMMON-CORE.md Gotchas & Troubleshooting with CLI-specific issues.
 
@@ -1199,49 +759,13 @@ Extends COMMON-CORE.md Gotchas & Troubleshooting with CLI-specific issues.
 | Pagination returns incomplete results | Only first page fetched | Implement the pagination loop from Pagination Pattern section |
 | LRO poll returns stale token | Token expired during long operation | Re-acquire token in the poll loop |
 | `jq` "Cannot iterate over null" | API returned error instead of expected shape | Check `az rest` stderr; add `--output json` and inspect raw response |
-
-### 11.1 Shell Escaping Tips
-
-```bash
-# For complex JSON bodies, always use a file:
-cat > /tmp/body.json << 'EOF'
-{
-  "displayName": "My Workspace",
-  "description": "Contains \"special\" characters"
-}
-EOF
-az rest --method post \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://api.fabric.microsoft.com/v1/workspaces" \
-  --body @/tmp/body.json
-
-# For JMESPath queries with single quotes in names:
-az rest --method get \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://api.fabric.microsoft.com/v1/workspaces" \
-  --query "value[?displayName==\`Alice's Workspace\`]"
-```
-
-### 11.2 Verifying az CLI is Correctly Configured
-
-```bash
-# Check current identity
-az account show --output table
-
-# Check which tenant you're in
-az account show --query tenantId --output tsv
-
-# List all accessible tenants
-az account tenant list --output table
-
-# Verify a Fabric token can be acquired
-az account get-access-token --resource https://api.fabric.microsoft.com \
-  --query "{audience:resourceType, expires:expiresOn}" --output table
-```
+| Complex JSON with special characters | Shell escaping breaks JSON | Write body to file: `cat > /tmp/body.json << 'EOF' ... EOF` then use `--body @/tmp/body.json` |
+| JMESPath query with single quotes in names | Standard quoting doesn't work | Use backtick escaping: `--query "value[?displayName==\`Alice's Workspace\`]"` |
+| Unsure which tenant/identity is active | Multiple `az login` sessions | Run `az account show --output table` to check current identity and tenant |
 
 ---
 
-## 12. Quick Reference: `az rest` Template
+## Quick Reference: `az rest` Template
 
 Every Fabric REST API call follows this pattern:
 
@@ -1261,7 +785,7 @@ resource" error.
 
 ---
 
-## 13. Quick Reference: Token Audience ↔ CLI Tool Matrix
+## Quick Reference: Token Audience ↔ CLI Tool Matrix
 
 | Access Target | Audience for `--resource` | Primary CLI Tool |
 |---|---|---|
@@ -1271,7 +795,3 @@ resource" error.
 | Power BI / XMLA | `https://analysis.windows.net/powerbi/api` | `curl` or dedicated tools |
 | KQL / Kusto | `https://kusto.kusto.windows.net` (or per-cluster URI) | `curl` |
 | Azure Resource Manager | `https://management.azure.com` | `az rest` (native) |
-
----
-
-*Last updated: 2025-06 · This document is maintained as part of the Fabric data-plane skill ecosystem.*

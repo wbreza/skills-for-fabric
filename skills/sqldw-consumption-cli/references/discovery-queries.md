@@ -142,17 +142,8 @@ FROM sys.stats s
 JOIN sys.stats_columns sc ON s.object_id = sc.object_id AND s.stats_id = sc.stats_id
 ORDER BY [schema], [table], stat_name" -W
 
-# Data clustering info (DW only)
-$SQLCMD -Q "
-SELECT
-    OBJECT_SCHEMA_NAME(ic.object_id) AS [schema],
-    OBJECT_NAME(ic.object_id) AS [table],
-    COL_NAME(ic.object_id, ic.column_id) AS cluster_column,
-    ic.key_ordinal
-FROM sys.index_columns ic
-JOIN sys.indexes i ON ic.object_id = i.object_id AND ic.index_id = i.index_id
-WHERE i.type_desc = 'CLUSTERED COLUMNSTORE'
-ORDER BY [schema], [table], ic.key_ordinal" -W
+# Data clustering info (DW only) — see SQLEP-CONSUMPTION-CORE.md § Performance for full query
+$SQLCMD -Q "SELECT OBJECT_SCHEMA_NAME(ic.object_id) AS [schema], OBJECT_NAME(ic.object_id) AS [table], COL_NAME(ic.object_id, ic.column_id) AS cluster_column FROM sys.index_columns ic JOIN sys.indexes i ON ic.object_id = i.object_id AND ic.index_id = i.index_id WHERE i.type_desc = 'CLUSTERED COLUMNSTORE' ORDER BY [schema], [table], ic.key_ordinal" -W
 ```
 
 ## Cross-Database Discovery

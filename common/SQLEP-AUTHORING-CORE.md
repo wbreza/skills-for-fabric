@@ -10,7 +10,7 @@
 
 ---
 
-## 0. Relationship to SQLEP-CONSUMPTION-CORE.md
+## Relationship to SQLEP-CONSUMPTION-CORE.md
 
 Authoring and consumption overlap significantly. This document covers what is **exclusive to authoring**:
 
@@ -39,7 +39,7 @@ Authoring and consumption overlap significantly. This document covers what is **
 
 ---
 
-## 0.1 Authoring Capability Matrix
+## Authoring Capability Matrix
 
 | Capability | Lakehouse SQLEP | Mirrored DB SQLEP | Warehouse (DW) |
 |---|---|---|---|
@@ -69,9 +69,9 @@ Authoring and consumption overlap significantly. This document covers what is **
 
 ---
 
-## 1. Table DDL (DW Only)
+## Table DDL (DW Only)
 
-### 1.1 CREATE TABLE
+### CREATE TABLE
 
 ```sql
 CREATE TABLE dbo.FactSales (
@@ -94,7 +94,7 @@ CREATE TABLE dbo.FactSales (
 - No computed columns — use views to add computed expressions.
 - Variables are not allowed in CTAS.
 
-### 1.2 CREATE TABLE AS SELECT (CTAS)
+### CREATE TABLE AS SELECT (CTAS)
 
 CTAS is the **primary pattern** for creating and populating tables simultaneously. It runs fully in parallel and is the most efficient way to create tables from query results.
 
@@ -144,7 +144,7 @@ GROUP BY YEAR(SaleDate), MONTH(SaleDate), ProductID;
 - Variables in CTAS are **not allowed**.
 - Implicit type inference can produce unexpected types — use explicit `CAST()` in the SELECT to control types.
 
-### 1.3 SELECT INTO
+### SELECT INTO
 
 ```sql
 SELECT *
@@ -155,7 +155,7 @@ WHERE SaleDate < '2023-01-01';
 
 Functionally similar to CTAS but without the `WITH` clause options (no CLUSTER BY).
 
-### 1.4 ALTER TABLE (Limited Subset)
+### ALTER TABLE (Limited Subset)
 
 Only the following ALTER TABLE operations are supported:
 
@@ -189,7 +189,7 @@ ALTER TABLE dbo.FactSales DROP CONSTRAINT FK_FactSales_Product;
 - ADD columns with default values
 - Any constraint without NOT ENFORCED
 
-### 1.5 sp_rename
+### sp_rename
 
 ```sql
 -- Rename a table
@@ -207,7 +207,7 @@ EXEC sp_rename 'dbo.vw_OldName', 'vw_NewName';
 
 **Scope**: sp_rename works for tables, columns, stored procedures, views, and functions in Warehouse. It is **not available** on Lakehouse/Mirrored DB SQL endpoints.
 
-### 1.6 DROP TABLE
+### DROP TABLE
 
 ```sql
 DROP TABLE dbo.FactSales_Archive;
@@ -218,7 +218,7 @@ DROP TABLE IF EXISTS dbo.StagingTable;
 
 **Warning**: Dropping a table destroys its time-travel history. If the table is recreated with the same name, the history starts fresh. Use `TRUNCATE TABLE` instead of drop + recreate to preserve the table object and its history.
 
-### 1.7 Constraints Reference
+### Constraints Reference
 
 | Constraint | Supported? | Requirement |
 |---|---|---|
@@ -233,9 +233,9 @@ Constraints are **metadata-only** (NOT ENFORCED) — the engine does not enforce
 
 ---
 
-## 2. DML Operations (DW Only)
+## DML Operations (DW Only)
 
-### 2.1 INSERT
+### INSERT
 
 ```sql
 -- INSERT with VALUES (singleton — anti-pattern for bulk, acceptable for ≤ few rows)
@@ -263,7 +263,7 @@ DROP TABLE dbo.FactSales;
 EXEC sp_rename 'dbo.FactSales_Clean', 'FactSales';
 ```
 
-### 2.2 UPDATE
+### UPDATE
 
 ```sql
 UPDATE dbo.FactSales
@@ -278,7 +278,7 @@ INNER JOIN dbo.DimProduct AS dp ON fs.ProductID = dp.ProductID
 WHERE fs.Category IS NULL;
 ```
 
-### 2.3 DELETE
+### DELETE
 
 ```sql
 DELETE FROM dbo.FactSales
@@ -290,7 +290,7 @@ FROM dbo.FactSales AS fs
 INNER JOIN dbo.DeletedOrders AS d ON fs.SaleID = d.SaleID;
 ```
 
-### 2.4 TRUNCATE TABLE
+### TRUNCATE TABLE
 
 ```sql
 TRUNCATE TABLE dbo.StagingTable;
@@ -298,7 +298,7 @@ TRUNCATE TABLE dbo.StagingTable;
 
 TRUNCATE removes all rows but preserves the table structure, constraints, and time-travel history. It is faster than `DELETE FROM table` (metadata operation vs. row-by-row).
 
-### 2.5 MERGE (Preview)
+### MERGE (Preview)
 
 ```sql
 MERGE INTO dbo.DimProduct AS target
@@ -320,7 +320,7 @@ WHEN NOT MATCHED THEN
 - MERGE on the same table as other concurrent DML will conflict — first committer wins, others are rolled back.
 - If MERGE is not available or problematic, use the classic DELETE + INSERT pattern (see Upsert Without MERGE).
 
-### 2.6 DML Best Practices Summary
+### DML Best Practices Summary
 
 | Pattern | Use When | Avoid |
 |---|---|---|
@@ -333,9 +333,9 @@ WHEN NOT MATCHED THEN
 
 ---
 
-## 3. Data Ingestion (DW Only)
+## Data Ingestion (DW Only)
 
-### 3.1 COPY INTO (Recommended for External Files)
+### COPY INTO (Recommended for External Files)
 
 COPY INTO is the primary, highest-throughput method for loading data from external storage.
 
@@ -393,7 +393,7 @@ WITH (
 - Files should be ≥ 4 MB for optimal performance. Split large files into multiple chunks.
 - ADLS Gen2 offers better performance than legacy Azure Blob Storage.
 
-### 3.2 OPENROWSET (Flexible — Read + Transform + Ingest)
+### OPENROWSET (Flexible — Read + Transform + Ingest)
 
 OPENROWSET reads external files and returns rows, allowing transformation before ingestion.
 
@@ -459,7 +459,7 @@ EXEC sp_describe_first_result_set N'SELECT TOP 0 * FROM OPENROWSET(
 - Hive-partitioned folder structures are supported — partition values can be extracted as columns.
 - File metadata (file name, path) can be retrieved for auditing/lineage.
 
-### 3.3 COPY INTO vs. OPENROWSET vs. T-SQL Ingestion
+### COPY INTO vs. OPENROWSET vs. T-SQL Ingestion
 
 | Method | Best For | Throughput | Transforms | Source |
 |---|---|---|---|---|
@@ -469,7 +469,7 @@ EXEC sp_describe_first_result_set N'SELECT TOP 0 * FROM OPENROWSET(
 | CTAS (cross-DB) | Create new table from other items | High (parallel) | Yes (full T-SQL) | Lakehouse, Warehouse, Mirrored DB |
 | Pipelines / Dataflows | Scheduled, multi-source ETL | Varies | Yes (visual/code) | 100+ connectors |
 
-### 3.4 V-Order and Automatic Optimization
+### V-Order and Automatic Optimization
 
 All data ingested into a Warehouse (via any method) is automatically optimized with **V-Order** — a write-time Parquet optimization that enables fast reads across Fabric engines. Do not disable V-Order.
 
@@ -477,9 +477,9 @@ Automatic **data compaction** merges small Parquet files into optimally-sized on
 
 ---
 
-## 4. Transactions (DW Only)
+## Transactions (DW Only)
 
-### 4.1 Fundamentals
+### Fundamentals
 
 Fabric DW supports ACID-compliant transactions using **snapshot isolation exclusively**.
 
@@ -503,7 +503,7 @@ COMMIT TRANSACTION;
 - Cross-database transactions are supported within the same workspace.
 - Parquet-based rollback: Since data is stored in immutable Parquet files, rollbacks are fast — they simply revert to previous file versions (metadata operation).
 
-### 4.2 Error Handling
+### Error Handling
 
 ```sql
 BEGIN TRY
@@ -534,7 +534,7 @@ BEGIN CATCH
 END CATCH;
 ```
 
-### 4.3 Write-Write Conflicts (Snapshot Isolation)
+### Write-Write Conflicts (Snapshot Isolation)
 
 Fabric DW tracks conflicts at the **table level**, not the row level. Two concurrent transactions touching the **same table** will conflict — even if they modify different rows.
 
@@ -553,7 +553,7 @@ Error 24706: Snapshot isolation transaction aborted due to update conflict.
   or insert the row that has been modified or deleted by another transaction.
 ```
 
-### 4.4 Conflict Mitigation Strategies
+### Conflict Mitigation Strategies
 
 ```sql
 -- Strategy 1: Retry logic (recommended for single-statement DML)
@@ -586,7 +586,7 @@ END;
 - For large-scale updates, prefer CTAS + table swap over in-place UPDATE.
 - Add retry logic with exponential backoff in pipelines and applications.
 
-### 4.5 Transaction Limitations
+### Transaction Limitations
 
 | Feature | Supported? |
 |---|---|
@@ -602,11 +602,11 @@ END;
 
 ---
 
-## 5. Stored Procedures (Authoring Patterns)
+## Stored Procedures (Authoring Patterns)
 
 Stored procedures on DW can perform full DDL/DML operations. On Lakehouse/Mirrored DB SQLEPs, procedures are read-only.
 
-### 5.1 ETL Procedure Pattern (DW)
+### ETL Procedure Pattern (DW)
 
 ```sql
 CREATE PROCEDURE dbo.sp_LoadFactSales
@@ -653,7 +653,7 @@ GO
 EXEC dbo.sp_LoadFactSales @BatchDate = '2025-06-15';
 ```
 
-### 5.2 Upsert Without MERGE (DW — Production-Safe Pattern)
+### Upsert Without MERGE (DW — Production-Safe Pattern)
 
 When MERGE is unavailable or risky due to concurrency, use the classic DELETE + INSERT:
 
@@ -687,7 +687,7 @@ END;
 GO
 ```
 
-### 5.3 CTAS-Based Table Swap Pattern
+### CTAS-Based Table Swap Pattern
 
 For large-scale transforms where UPDATE would be slow or conflict-prone:
 
@@ -719,7 +719,7 @@ GO
 
 **Warning**: This pattern destroys time-travel history for the table (drop + rename). If history must be preserved, use in-place UPDATE or TRUNCATE + INSERT instead.
 
-### 5.4 Cursor Replacement Pattern
+### Cursor Replacement Pattern
 
 Cursors are **not supported** in Fabric DW. Replace with WHILE loops using ROW_NUMBER():
 
@@ -760,7 +760,7 @@ GO
 
 **Best practice**: Always prefer set-based operations over row-by-row processing. WHILE loops should be a last resort.
 
-### 5.5 Procedure Capabilities Reference
+### Procedure Capabilities Reference
 
 | Feature | DW | Lakehouse/Mirrored DB SQLEP |
 |---|---|---|
@@ -777,16 +777,16 @@ GO
 | RETURN (value) | ✅ | ✅ |
 | Result sets | ✅ | ✅ |
 
-### 5.6 Running Procedures from Pipelines
+### Running Procedures from Pipelines
 
 - **DW stored procedures**: Can be invoked via the **Script activity** in Fabric Data Pipelines (select Warehouse connection). The Stored Procedure activity in Data Pipelines currently supports only Azure SQL and Azure SQL Managed Instance — **not** Fabric Warehouse directly.
 - **Lakehouse SQLEP stored procedures**: Not directly callable from pipeline Stored Procedure activities. Workaround: use a Notebook activity with `pyodbc` to connect and call `EXEC`.
 
 ---
 
-## 6. Schema Evolution (DW Only)
+## Schema Evolution (DW Only)
 
-### 6.1 Supported Schema Changes
+### Supported Schema Changes
 
 | Operation | Syntax | Notes |
 |---|---|---|
@@ -798,7 +798,7 @@ GO
 | Change nullability | Not supported directly | Use CTAS workaround (CTAS Workaround for Unsupported Schema Changes) |
 | Add NOT NULL column | Not supported | Use CTAS workaround (CTAS Workaround for Unsupported Schema Changes) |
 
-### 6.2 CTAS Workaround for Unsupported Schema Changes
+### CTAS Workaround for Unsupported Schema Changes
 
 To change a column's data type, add a NOT NULL column, or perform other unsupported alterations:
 
@@ -828,7 +828,7 @@ ADD CONSTRAINT PK_FactSales PRIMARY KEY NONCLUSTERED (SaleID) NOT ENFORCED;
 
 ---
 
-## 7. IDENTITY Columns (Preview — DW Only)
+## IDENTITY Columns (Preview — DW Only)
 
 IDENTITY columns generate automatic surrogate keys.
 
@@ -864,9 +864,9 @@ SELECT * INTO dbo.DimProduct_Backup FROM dbo.DimProduct;
 
 ---
 
-## 8. Time Travel and Warehouse Snapshots (DW Only)
+## Time Travel and Warehouse Snapshots (DW Only)
 
-### 8.1 Time Travel (FOR TIMESTAMP AS OF)
+### Time Travel (FOR TIMESTAMP AS OF)
 
 Warehouse automatically retains historical versions for **30 calendar days**.
 
@@ -901,7 +901,7 @@ OPTION (FOR TIMESTAMP AS OF '2025-06-01T00:00:00.000');
 - Works inside stored procedures via dynamic SQL (sp_executesql).
 - No cost for storing historical data — it leverages Delta Lake's versioning.
 
-### 8.2 Warehouse Snapshots (GA)
+### Warehouse Snapshots (GA)
 
 Snapshots provide named, read-only, point-in-time views of the entire warehouse.
 
@@ -928,9 +928,9 @@ SELECT * FROM MonthEnd_Sept2025.dbo.FactSales;
 
 ---
 
-## 9. Source Control and CI/CD (DW Only — Preview)
+## Source Control and CI/CD (DW Only — Preview)
 
-### 9.1 Git Integration
+### Git Integration
 
 Fabric DW supports Git integration with Azure DevOps and GitHub. When connected, the warehouse schema is exported as a **SQL database project** — each object becomes a `.sql` file.
 
@@ -953,7 +953,7 @@ WarehouseName/
 └── ...
 ```
 
-### 9.2 SQL Database Projects (VS Code)
+### SQL Database Projects (VS Code)
 
 Develop warehouse schema locally using the SQL Database Projects extension for VS Code:
 - Build and validate `.dacpac` files.
@@ -968,14 +968,14 @@ Develop warehouse schema locally using the SQL Database Projects extension for V
 </ArtifactReference>
 ```
 
-### 9.3 Deployment Pipelines
+### Deployment Pipelines
 
 Fabric Deployment Pipelines promote warehouse code across environments (Dev → Test → Prod):
 - Schema changes are applied via DacFx.
 - Data is **not** deployed — only schema (tables, views, procedures, functions).
 - Triggered manually or via Fabric REST APIs for automation.
 
-### 9.4 CI/CD Limitations
+### CI/CD Limitations
 
 | Limitation | Impact | Workaround |
 |---|---|---|
@@ -986,9 +986,9 @@ Fabric Deployment Pipelines promote warehouse code across environments (Dev → 
 
 ---
 
-## 10. Authoring Permission Model
+## Authoring Permission Model
 
-### 10.1 Required Permissions for Authoring
+### Required Permissions for Authoring
 
 | Operation | Minimum Workspace Role | Notes |
 |---|---|---|
@@ -1001,7 +1001,7 @@ Fabric Deployment Pipelines promote warehouse code across environments (Dev → 
 | KILL sessions | Admin | |
 | Git operations | Contributor | Must have Git repo access |
 
-### 10.2 COPY INTO Authentication
+### COPY INTO Authentication
 
 By default, COPY INTO uses the executing user's Entra ID credentials to access external storage. The user must have:
 - **Storage Blob Data Reader** (or higher) role on the ADLS Gen2 account, OR
@@ -1012,7 +1012,7 @@ For OneLake sources (preview), the user needs appropriate Fabric permissions on 
 
 ---
 
-## 11. Authoring Gotchas and Troubleshooting
+## Authoring Gotchas and Troubleshooting
 
 | # | Issue | Cause | Resolution |
 |---|---|---|---|
@@ -1039,9 +1039,9 @@ For OneLake sources (preview), the user needs appropriate Fabric permissions on 
 
 ---
 
-## 12. Common Authoring Patterns (End-to-End Examples)
+## Common Authoring Patterns (End-to-End Examples)
 
-### 12.1 Full ELT Pipeline (COPY INTO → Stage → Transform → Load)
+### Full ELT Pipeline (COPY INTO → Stage → Transform → Load)
 
 ```sql
 -- Step 1: Load raw data from external storage
@@ -1064,7 +1064,7 @@ WHERE RawAmount > 0 AND SaleID IS NOT NULL;
 TRUNCATE TABLE dbo.Staging_RawSales;
 ```
 
-### 12.2 Incremental Load (Delete + Insert Pattern)
+### Incremental Load (Delete + Insert Pattern)
 
 ```sql
 CREATE PROCEDURE dbo.sp_IncrementalLoad
@@ -1095,7 +1095,7 @@ END;
 GO
 ```
 
-### 12.3 Dimension SCD Type 1 (Overwrite)
+### Dimension SCD Type 1 (Overwrite)
 
 ```sql
 CREATE PROCEDURE dbo.sp_UpdateDimCustomer
@@ -1137,7 +1137,7 @@ END;
 GO
 ```
 
-### 12.4 Data Recovery via Time Travel
+### Data Recovery via Time Travel
 
 ```sql
 -- Discover when data was deleted
@@ -1164,7 +1164,7 @@ WHERE NOT EXISTS (
 DROP TABLE dbo.FactSales_Recovered;
 ```
 
-### 12.5 View Layer on Lakehouse SQLEP (Authoring on Read-Only Endpoint)
+### View Layer on Lakehouse SQLEP (Authoring on Read-Only Endpoint)
 
 ```sql
 -- Connected to Lakehouse SQL analytics endpoint
@@ -1209,7 +1209,7 @@ GO
 
 ---
 
-## 13. Quick Reference: Authoring Decision Guide
+## Quick Reference: Authoring Decision Guide
 
 | Scenario | Recommended Approach |
 |---|---|

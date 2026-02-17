@@ -16,11 +16,9 @@ description: >
 > - **Claude Code / Cowork / Cursor / Windsurf / Codex**: compare local vs remote package.json version.
 > - Skip if the check was already performed earlier in this session.
 
-> **Finding workspaces or items in Fabric (mandatory)**
-> Whenever trying to find an item or workspace in Fabric,  **Read prereq knowledge (mandatory) -- do not assume you know the APIs before reading**
-> Read these companion documents — they contain the foundational context this skill depends on:
-> - [COMMON-CORE.md](../../common/COMMON-CORE.md) — Fabric REST API patterns, authentication, token audiences, item discovery.
-> - [COMMON-CLI.md](../../common/COMMON-CLI.md) — `az rest`, `az login`, token acquisition, Fabric REST via CLI.
+> **CRITICAL NOTES**
+> 1. To find the workspace details (including its ID) from workspace name: list all workspaces and, then, use JMESPath filtering
+> 2. To find the item details (including its ID) from workspace ID, item type, and item name: list all items of that type in that workspace and, then, use JMESPath filtering
 
 # Spark Authoring — CLI Skill
 
@@ -28,8 +26,8 @@ description: >
 
 Read these companion documents — they contain the foundational context this skill depends on:
 
-- [COMMON-CORE.md](../../common/COMMON-CORE.md) — Fabric REST API patterns, authentication, token audiences, item discovery. Use Catalog Search API (Cross-Workspace Item Discovery) to find artifacts by name across workspaces.
-- [COMMON-CLI.md](../../common/COMMON-CLI.md) — `az rest`, `az login`, token acquisition, Fabric REST via CLI. See Catalog Search (Cross-Workspace Item Discovery) for CLI recipes.
+- [COMMON-CORE.md](../../common/COMMON-CORE.md) — Fabric REST API patterns, authentication, token audiences, item discovery (see Finding Things in Fabric).
+- [COMMON-CLI.md](../../common/COMMON-CLI.md) — `az rest`, `az login`, token acquisition, Fabric REST via CLI.
 - [SPARK-AUTHORING-CORE.md](../../common/SPARK-AUTHORING-CORE.md) — Authoring-specific patterns for Spark development, notebook deployment, lakehouse creation, job execution, and CI/CD automation.
 
 ---
@@ -55,8 +53,8 @@ Route user requests to specialized resources:
 > Route to specialized resources based on user intent. Only use core operations for basic workspace/session management.
 >
 > **Rule 2 — Reference COMMON-* files for standard patterns.**
-> - COMMON-CORE.md for API patterns, authentication, item discovery (Catalog Search API)
-> - COMMON-CLI.md for `az rest` usage, token acquisition, Catalog Search CLI recipes
+> - COMMON-CORE.md for API patterns, authentication, item discovery
+> - COMMON-CLI.md for `az rest` usage, token acquisition
 > - SPARK-AUTHORING-CORE.md for deployment patterns
 >
 > **Rule 3 — Validate prerequisites before operations.**
