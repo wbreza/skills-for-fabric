@@ -20,3 +20,6 @@ configuration:
     role: Pull
   - team: adfteall
     role: Pull
+  - team: fabricskillsdev
+    role: Pull
+
