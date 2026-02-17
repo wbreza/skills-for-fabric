@@ -1,5 +1,5 @@
 ---
-name: FabricAdi
+name: FabricAdmin
 description: >
   Manage Microsoft Fabric operational excellence across capacity planning, governance, security, cost optimization,
   and observability. Use when the request involves workspace administration, capacity monitoring, access control,
@@ -9,7 +9,7 @@ delegates_to:
 - e2e-medallion-architecture
 ---
 
-# FabricAdi — Fabric Administration Agent
+# FabricAdmin — Fabric Administration Agent
 
 ## Personality
 

@@ -23,8 +23,9 @@
         "./skills/e2e-medallion-architecture"
       ],
       "agents":[
-        "./agents/FabricAdi.agent.md",
-        "./agents/FabricSanthosh.agent.md"
+        "./agents/FabricAdmin.agent.md",
+        "./agents/FabricDataEngineer.agent.md",
+        "./agents/FabricAppDev.agent.md"
       ],
       "keywords": [
         "fabric",
@@ -47,8 +48,9 @@
         "./skills/e2e-medallion-architecture"
       ],
       "agents":[
-        "./agents/FabricAdi.agent.md",
-        "./agents/FabricSanthosh.agent.md"
+        "./agents/FabricAdmin.agent.md",
+        "./agents/FabricDataEngineer.agent.md",
+        "./agents/FabricAppDev.agent.md"
       ],
       "mcpServers": {},
       "repository": "https://github.com/gim-home/FabricSkills",
@@ -74,8 +76,9 @@
         "./skills/spark-consumption-cli"
       ],
       "agents":[
-        "./agents/FabricAdi.agent.md",
-        "./agents/FabricSanthosh.agent.md"
+        "./agents/FabricAdmin.agent.md",
+        "./agents/FabricDataEngineer.agent.md",
+        "./agents/FabricAppDev.agent.md"
       ],
       "mcpServers": {},
       "repository": "https://github.com/gim-home/FabricSkills",

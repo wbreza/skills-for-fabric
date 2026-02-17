@@ -8,13 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- New `agents/FabricSanthosh/` data engineering orchestration layer with `AGENT.md` and medallion resource guidance.
-- New `agents/FabricAdi/` administration orchestration layer with `AGENT.md` for capacity, governance, cost optimization, and workspace documentation.
-- Workspace documentation resource (`agents/FabricAdi/resources/workspace-documentation.md`) for generating structured workspace reports.
+- New `agents/FabricDataEngineer.agent.md` data engineering orchestration agent for medallion resource guidance.
+- New `agents/FabricAdmin.agent.md` administration orchestration agent for capacity, governance, cost optimization, and workspace documentation.
+- New `agents/FabricAppDev.agent.md` application developer agents, for building applications connected to Fabric 
+
 - Hybrid architecture documentation updates describing Agents → Skills → Common layering and the skill-vs-agent decision framework.
 
 ### Changed
-- Refactored `e2e-medallion-architecture` from a standalone skill into `agents/FabricSanthosh/resources/medallion-architecture.md`.
 - Updated contributor and compatibility documentation to reflect agent-based orchestration in addition to skills.
 
 ## [0.1.6] - 2026-02-10

@@ -30,7 +30,7 @@ skills/my-skill/
 
 - **Developer skills**: `{endpoint}-authoring-cli` (e.g., `sqldw-authoring-cli`)
 - **Consumer skills**: `{endpoint}-consumption-cli` (e.g., `sqldw-consumption-cli`)
-- **Agents**: `{persona}` (e.g., `FabricSanthosh`, `FabricAdi`) for cross-endpoint orchestration
+- **Agents**: `{persona}` (e.g., `FabricDataEngineer`, `FabricAdmin`) for cross-endpoint orchestration
 
 ### What Goes Where
 

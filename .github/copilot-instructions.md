@@ -39,7 +39,7 @@ Every skill, other than check-updates, must have a `SKILL.md` with:
 - End-to-end skills: `e2e-{task-name}` (e.g., `e2e-medallion-architecture`)
 - Developer skills: `{endpoint_or_engine}-authoring-{access_method}` (e.g., `sqldw-authoring-cli`)
 - Consumer skills: `{endpoint_or_engine}-consumption-{access_method}` (e.g., `sqldw-consumption-cli`)
-- Agents: `{persona}` (e.g., `FabricSanthosh`) for cross-endpoint orchestration
+- Agents: `{persona}` (e.g., `FabricDataEngineer`) for cross-endpoint orchestration
 
 ### Description Field
 

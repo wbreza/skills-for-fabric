@@ -6,7 +6,10 @@ AI coding assistant skills for Microsoft Fabric developers and consumers. Optimi
 ## How you can use Fabric Skills (CLI/Claude Code/VSCode prompts)
 - **[Analytics PDF report](prompt_examples/skills-user/NYC_AnalyzeExistingDataCreatePDF.txt)** — Analyzes Fabric data and produces a PDF report
 - **[Document My Workspace](prompt_examples/skills-user/DocumentMyWorkspace.txt)** — Analyzes Fabric data and produces a PDF report
-- **[NYC Taxi - Fabric Medallion Project](prompt_examples/skills-user/NYCTaxi_MedallionArchitecture.txt)** — Downloads a public dataset, prepares it in Spark and creates T-SQL views for consumption
+- **[NYC Taxi - Fabric Medallion Project](prompt_examples/skills-user/NYCTaxi_MedallionArchitecture.txt)** — Downloads a public dataset, prepares it in Spark and creates T-SQL 
+views for consumption
+- **[Dashboard App](prompt_examples/skills-user/DashboardApp.txt)** — Generates an interactive dashboard which connects to Fabric data
+
 
 ## Installation
 
@@ -102,8 +105,8 @@ For cross-workload orchestration, FabricSkills now includes agent definitions:
 
 | Agent | Purpose |
 |-------|---------|
-| `FabricSanthosh` | Orchestrate medallion architecture, ETL/ELT, migration, and data quality workflows across Spark and SQL skills |
-| `FabricAdi` | Manage capacity planning, governance, security, cost optimization, and observability across the Fabric tenant |
+| `FabricDataEngineer` | Orchestrate medallion architecture, ETL/ELT, migration, and data quality workflows across Spark and SQL skills |
+| `FabricAdmin` | Manage capacity planning, governance, security, cost optimization, and observability across the Fabric tenant |
 
 Agents and their resources live in `agents/`. See [Architecture Overview](docs/architecture-overview.md) for the skill-vs-agent decision framework.
 

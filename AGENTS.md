@@ -11,7 +11,7 @@ The files under /common should only be modified manually
 ## Architecture Mode
 
 - Repository layering: **Agents → Skills → Common**
-- For cross-workload orchestration, use `agents/FabricSanthosh/AGENT.md`
+- For cross-workload orchestration, use `agents/FabricDataEngineer/AGENT.md`
 - Keep endpoint-specific implementation detail in `skills/`
 
 ## Quick Reference
@@ -31,7 +31,7 @@ The files under /common should only be modified manually
 
 - **Naming**: `{endpoint}-authoring-cli` (developers) or `{endpoint}-consumption-cli` (consumers)
 - **Structure**: Each skill in `skills/{name}/SKILL.md`
-- **Agents**: Cross-endpoint orchestration in `agents/{persona}/AGENT.md` (e.g., `FabricSanthosh`, `FabricAdi`)
+- **Agents**: Cross-endpoint orchestration in `agents/{persona}/AGENT.md` (e.g., `FabricDataEngineer`, `FabricAdmin`)
 - **Quality check**: `python .github/workflows/quality_checker.py`
 
 ## Must/Avoid (Summary)
