@@ -2,7 +2,7 @@
   "name": "fabric-skills-marketplace",
   "metadata": {
     "description": "Microsoft Fabric Skills marketplace for GitHub Copilot CLI",
-    "version": "0.1.15"
+    "version": "0.2.0"
   },
   "owner": {
     "name": "bocrivat_microsoft",
@@ -13,7 +13,7 @@
       "name": "fabric-skills",
       "source": "./",
       "description": "Complete bundle: all Microsoft Fabric skills for developers and consumers",
-      "version": "0.1.15",
+      "version": "0.2.0",
       "skills": [
         "./skills/check-updates",
         "./skills/sqldw-consumption-cli",
@@ -22,7 +22,7 @@
         "./skills/spark-authoring-cli",
         "./skills/e2e-medallion-architecture"
       ],
-      "agents":[
+      "agents": [
         "./agents/FabricAdmin.agent.md",
         "./agents/FabricDataEngineer.agent.md",
         "./agents/FabricAppDev.agent.md"
@@ -40,14 +40,14 @@
       "name": "fabric-authoring",
       "source": "./",
       "description": "Developer skills for authoring Microsoft Fabric solutions - SDKs, APIs, automation scripts, CI/CD",
-      "version": "0.1.15",
+      "version": "0.2.0",
       "skills": [
         "./skills/check-updates",
         "./skills/sqldw-authoring-cli",
         "./skills/spark-authoring-cli",
         "./skills/e2e-medallion-architecture"
       ],
-      "agents":[
+      "agents": [
         "./agents/FabricAdmin.agent.md",
         "./agents/FabricDataEngineer.agent.md",
         "./agents/FabricAppDev.agent.md"
@@ -69,13 +69,13 @@
       "name": "fabric-consumption",
       "source": "./",
       "description": "Consumer skills for interactive Microsoft Fabric operations - queries, exploration, monitoring",
-      "version": "0.1.15",
+      "version": "0.2.0",
       "skills": [
         "./skills/check-updates",
         "./skills/sqldw-consumption-cli",
         "./skills/spark-consumption-cli"
       ],
-      "agents":[
+      "agents": [
         "./agents/FabricAdmin.agent.md",
         "./agents/FabricDataEngineer.agent.md",
         "./agents/FabricAppDev.agent.md"
