@@ -16,5 +16,7 @@ configuration:
     role: Maintain
   - member: xuancao
     role: Maintain
+  - member: evanboyle
+    role: Pull
   - team: adfteall
     role: Pull
