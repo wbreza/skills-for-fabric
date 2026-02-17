@@ -36,11 +36,11 @@
   "content_warnings": [
     {
       "skill": "check-updates",
-      "message": "Link may be broken (HTTP 404): https://github.com/<owner..."
+      "message": "Link may be broken (HTTP 404): https://api.github.com/repos/<owner..."
     },
     {
       "skill": "check-updates",
-      "message": "Link may be broken (HTTP 404): https://api.github.com/repos/<owner..."
+      "message": "Link may be broken (HTTP 404): https://github.com/<owner..."
     },
     {
       "skill": "e2e-medallion-architecture",
@@ -123,59 +123,59 @@
   },
   "token_costs": {
     "check-updates": {
-      "total": 1746,
+      "total": 1941,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 1746
+          "tokens": 1941
         }
       ]
     },
     "e2e-medallion-architecture": {
-      "total": 2447,
+      "total": 2470,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 2447
+          "tokens": 2470
         }
       ]
     },
     "spark-authoring-cli": {
-      "total": 7102,
+      "total": 7179,
       "files": [
         {
           "path": "resources\\infrastructure-orchestration.md",
-          "tokens": 2085
+          "tokens": 2073
         },
         {
           "path": "resources\\data-engineering-patterns.md",
-          "tokens": 2035
+          "tokens": 2023
         },
         {
           "path": "resources\\development-workflow.md",
-          "tokens": 1606
+          "tokens": 1594
         },
         {
           "path": "SKILL.md",
-          "tokens": 1376
+          "tokens": 1489
         }
       ]
     },
     "spark-consumption-cli": {
-      "total": 1724,
+      "total": 1725,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 1724
+          "tokens": 1725
         }
       ]
     },
     "sqldw-authoring-cli": {
-      "total": 7204,
+      "total": 7200,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 4422
+          "tokens": 4418
         },
         {
           "path": "references\\authoring-script-templates.md",
@@ -184,11 +184,11 @@
       ]
     },
     "sqldw-consumption-cli": {
-      "total": 7015,
+      "total": 9053,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 3791
+          "tokens": 5825
         },
         {
           "path": "references\\script-templates.md",
@@ -196,12 +196,19 @@
         },
         {
           "path": "references\\discovery-queries.md",
-          "tokens": 1450
+          "tokens": 1454
         }
       ]
     }
   },
   "recommendations": [
+    {
+      "severity": "WARNING",
+      "skill": "sqldw-consumption-cli",
+      "category": "token_cost",
+      "message": "Skill uses 9,053 tokens (>8,000) - consider splitting or trimming",
+      "impact": "Moderate token costs may impact performance"
+    },
     {
       "severity": "WARNING",
       "skill": null,
