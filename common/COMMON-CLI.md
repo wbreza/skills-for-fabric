@@ -1,16 +1,13 @@
 # COMMON-CLI.md — CLI Implementation Patterns for Microsoft Fabric
 
 > **Purpose**: This document translates every REST specification in
-> [COMMON-CORE.md](./COMMON-CORE.md) into concrete, copy-pasteable CLI
+> `COMMON-CORE.md` into concrete, copy-pasteable CLI
 > invocations using **the lowest-footprint tooling available** in the target
 > agent environments (GitHub Copilot CLI, Claude Code / Cowork).
 >
 > **Assumed tools**: `az` (Azure CLI ≥ 2.55), `curl`, standard POSIX shell
 > (`bash`), and `jq`.  These are pre-installed or trivially available in most
 > development environments. No Python, no Node, no PowerShell modules, no SDKs.
->
-> **Cross-reference**: This document assumes full knowledge of
-> [COMMON-CORE.md](./COMMON-CORE.md).  Section names below match.
 
 ---
 
@@ -32,7 +29,7 @@
 
 ---
 
-### Finding things in Fabric
+## Finding Workspaces and Items in Fabric
 
 Most of your work will depend on finding items (artifacts) in Fabric.
 
@@ -45,7 +42,7 @@ Simple algorithm:
 
 *Don't try to be creative about the APIs, use them exactly as specified -- they have implementation limitations*
 
-To find a workspace's details (including it's ID) by name use JMESPath filtering (see also COMMON-CORE.md Resolve Workspace Properties by Name):
+To find a workspace's details (including its ID) by name use JMESPath filtering (see also COMMON-CORE.md Resolve Workspace Properties by Name):
 
 ```bash
 WS_NAME="Marketing"

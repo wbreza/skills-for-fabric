@@ -18,24 +18,77 @@ description: >
 > - **Claude Code / Cowork / Cursor / Windsurf / Codex**: compare local vs remote package.json version.
 > - Skip if the check was already performed earlier in this session.
 
-> **Finding workspaces or items in Fabric (mandatory)**
-> Whenever trying to find an item or workspace in Fabric,  **Read prereq knowledge (mandatory) -- do not assume you know the APIs before reading**
-> Read these companion documents — they contain the foundational context this skill depends on:
-> - [COMMON-CORE.md](../../common/COMMON-CORE.md) — Fabric REST API patterns, authentication, token audiences, item discovery.
-> - [COMMON-CLI.md](../../common/COMMON-CLI.md) — `az rest`, `az login`, token acquisition, Fabric REST via CLI.
-
-
-## Prerequisite Knowledge
-> **Read prereq knowledge (mandatory) -- do not assume you know the APIs before reading**
-Read these companion documents — they contain the foundational context this skill depends on:
-
-- [COMMON-CORE.md](../../common/COMMON-CORE.md) — Fabric REST API patterns, authentication, token audiences, item discovery.
-- [COMMON-CLI.md](../../common/COMMON-CLI.md) — `az rest`, `az login`, token acquisition, Fabric REST via CLI.
-- [SQLEP-CONSUMPTION-CORE.md](../../common/SQLEP-CONSUMPTION-CORE.md) — Full T-SQL surface area: SELECT, views, functions, procedures, temp tables, security, DMVs, Query Insights, performance, troubleshooting.
-
-This skill adds: **how to invoke** all consumption scenarios from an agentic terminal using the lowest-footprint tools.
+> **CRITICAL NOTES**
+> 1. To find the workspace details (including its ID) from workspace name: list all workspaces and, then, use JMESPath filtering
+> 2. To find the item details (including its ID) from workspace ID, item type, and item name: list all items of that type in that workspace and, then, use JMESPath filtering
 
 # SQL Endpoint Consumption — CLI Skill
+
+## Table of Contents
+
+| Task | Reference | Notes |
+|---|---|---|
+| Finding Workspaces and Items in Fabric | [COMMON-CLI.md § Finding Workspaces and Items in Fabric](../../common/COMMON-CLI.md#finding-workspaces-and-items-in-fabric) | **Mandatory** to follow (*READ link first*) when you want to find a workspace id by its name or an item id by its name, item type, and workspace id |
+| Fabric Topology & Key Concepts | [COMMON-CORE.md § Fabric Topology & Key Concepts](../../common/COMMON-CORE.md#fabric-topology--key-concepts) | Tenant → Capacity → Workspace → Item hierarchy; how to locate items |
+| Environment URLs | [COMMON-CORE.md § Environment URLs](../../common/COMMON-CORE.md#environment-urls) | All Fabric service FQDNs (API, OneLake, TDS, XMLA, KQL, Entra) |
+| Authentication & Token Acquisition | [COMMON-CORE.md § Authentication & Token Acquisition](../../common/COMMON-CORE.md#authentication--token-acquisition) | Token audiences per workload; wrong audience = 401. Read before any auth issue |
+| Core Control-Plane REST APIs | [COMMON-CORE.md § Core Control-Plane REST APIs](../../common/COMMON-CORE.md#core-control-plane-rest-apis) | REST specs for workspace/item CRUD, role assignment, identity provisioning |
+| Pagination | [COMMON-CORE.md § Pagination](../../common/COMMON-CORE.md#pagination) | Continuation-token pattern for all list APIs |
+| Long-Running Operations (LRO) | [COMMON-CORE.md § Long-Running Operations (LRO)](../../common/COMMON-CORE.md#long-running-operations-lro) | Poll pattern for 202 Accepted responses |
+| Rate Limiting & Throttling | [COMMON-CORE.md § Rate Limiting & Throttling](../../common/COMMON-CORE.md#rate-limiting--throttling) ||
+| OneLake Data Access | [COMMON-CORE.md § OneLake Data Access](../../common/COMMON-CORE.md#onelake-data-access) | ADLS Gen2 REST API for file operations; requires `storage.azure.com` token, not Fabric token |
+| Job Execution | [COMMON-CORE.md § Job Execution](../../common/COMMON-CORE.md#job-execution) | Run notebooks/pipelines/refreshes; use `RunNotebook` not `DefaultJob` |
+| Capacity Management | [COMMON-CORE.md § Capacity Management](../../common/COMMON-CORE.md#capacity-management) ||
+| Gotchas & Troubleshooting | [COMMON-CORE.md § Gotchas & Troubleshooting](../../common/COMMON-CORE.md#gotchas--troubleshooting) | Common 401/403/404 errors and resolutions |
+| Best Practices | [COMMON-CORE.md § Best Practices](../../common/COMMON-CORE.md#best-practices) ||
+| Tool Selection Rationale | [COMMON-CLI.md § Tool Selection Rationale](../../common/COMMON-CLI.md#tool-selection-rationale) | Why `az rest` + `curl` + `sqlcmd` — no SDKs needed |
+| Authentication Recipes | [COMMON-CLI.md § Authentication Recipes](../../common/COMMON-CLI.md#authentication-recipes) | `az login` flows (interactive, SPN, managed identity, device code) and token acquisition |
+| Fabric Control-Plane API via `az rest` | [COMMON-CLI.md § Fabric Control-Plane API via az rest](../../common/COMMON-CLI.md#fabric-control-plane-api-via-az-rest) | **Always pass `--resource https://api.fabric.microsoft.com`** or `az rest` fails |
+| Pagination Pattern | [COMMON-CLI.md § Pagination Pattern](../../common/COMMON-CLI.md#pagination-pattern) | Bash loop for continuation-token pagination |
+| Long-Running Operations (LRO) Pattern | [COMMON-CLI.md § Long-Running Operations (LRO) Pattern](../../common/COMMON-CLI.md#long-running-operations-lro-pattern) | Reusable `fabric_lro` bash helper for polling |
+| OneLake Data Access via `curl` | [COMMON-CLI.md § OneLake Data Access via curl](../../common/COMMON-CLI.md#onelake-data-access-via-curl) | List/read/upload/delete files; use `curl` not `az rest` (different token audience) |
+| SQL / TDS Data-Plane Access | [COMMON-CLI.md § SQL / TDS Data-Plane Access](../../common/COMMON-CLI.md#sql--tds-data-plane-access) | `sqlcmd` (Go) install, connect, query, output to CSV |
+| Job Execution (CLI) | [COMMON-CLI.md § Job Execution](../../common/COMMON-CLI.md#job-execution) ||
+| OneLake Shortcuts | [COMMON-CLI.md § OneLake Shortcuts](../../common/COMMON-CLI.md#onelake-shortcuts) ||
+| Capacity Management (CLI) | [COMMON-CLI.md § Capacity Management](../../common/COMMON-CLI.md#capacity-management) ||
+| Composite Recipes | [COMMON-CLI.md § Composite Recipes](../../common/COMMON-CLI.md#composite-recipes) | End-to-end bash scripts: find workspace → query data → export |
+| Gotchas & Troubleshooting (CLI-Specific) | [COMMON-CLI.md § Gotchas & Troubleshooting (CLI-Specific)](../../common/COMMON-CLI.md#gotchas--troubleshooting-cli-specific) | `az rest` audience errors, shell escaping, token expiry during LRO |
+| Quick Reference: `az rest` Template | [COMMON-CLI.md § Quick Reference: az rest Template](../../common/COMMON-CLI.md#quick-reference-az-rest-template) | Copy-paste template for every Fabric REST call |
+| Quick Reference: Token Audience / CLI Tool Matrix | [COMMON-CLI.md § Quick Reference: Token Audience ↔ CLI Tool Matrix](../../common/COMMON-CLI.md#quick-reference-token-audience--cli-tool-matrix) | Which `--resource` value + which tool for each Fabric service |
+| Item-Type Capability Matrix | [SQLEP-CONSUMPTION-CORE.md § Item-Type Capability Matrix](../../common/SQLEP-CONSUMPTION-CORE.md#item-type-capability-matrix) | **Read first** — shows what's read-only (SQLEP) vs read-write (DW) |
+| Connection Fundamentals | [SQLEP-CONSUMPTION-CORE.md § Connection Fundamentals](../../common/SQLEP-CONSUMPTION-CORE.md#connection-fundamentals) | TDS endpoint, port 1433, Entra-only auth, MARS not supported |
+| Supported T-SQL Surface Area (Consumption Focus) | [SQLEP-CONSUMPTION-CORE.md § Supported T-SQL Surface Area](../../common/SQLEP-CONSUMPTION-CORE.md#supported-t-sql-surface-area-consumption-focus) | **Read before writing T-SQL** — what's supported and what's not (no FOR XML, no recursive CTEs) |
+| Data Types | [SQLEP-CONSUMPTION-CORE.md § Data Types](../../common/SQLEP-CONSUMPTION-CORE.md#data-types) | No `nvarchar`/`datetime`/`money`; use `varchar`/`datetime2`/`decimal` instead |
+| Read-Side Objects You Can Create | [SQLEP-CONSUMPTION-CORE.md § Read-Side Objects You Can Create](../../common/SQLEP-CONSUMPTION-CORE.md#read-side-objects-you-can-create) | Views, inline TVFs, scalar UDFs, stored procedures — even on read-only SQLEP |
+| Temporary Tables | [SQLEP-CONSUMPTION-CORE.md § Temporary Tables](../../common/SQLEP-CONSUMPTION-CORE.md#temporary-tables) | Use `DISTRIBUTION = ROUND_ROBIN` for INSERT INTO SELECT support |
+| Cross-Database Queries | [SQLEP-CONSUMPTION-CORE.md § Cross-Database Queries](../../common/SQLEP-CONSUMPTION-CORE.md#cross-database-queries) | 3-part naming across items in same workspace |
+| Security for Consumption | [SQLEP-CONSUMPTION-CORE.md § Security for Consumption](../../common/SQLEP-CONSUMPTION-CORE.md#security-for-consumption) | GRANT/DENY, RLS, CLS, DDM; Viewer role + SQL grants for least privilege |
+| Query Labels | [SQLEP-CONSUMPTION-CORE.md § Query Labels](../../common/SQLEP-CONSUMPTION-CORE.md#query-labels) | `OPTION (LABEL = '...')` for tracing in Query Insights |
+| Monitoring and Diagnostics | [SQLEP-CONSUMPTION-CORE.md § Monitoring and Diagnostics](../../common/SQLEP-CONSUMPTION-CORE.md#monitoring-and-diagnostics) | DMVs for live state; `queryinsights.*` views for 30-day history |
+| Performance: Best Practices and Troubleshooting | [SQLEP-CONSUMPTION-CORE.md § Performance: Best Practices and Troubleshooting](../../common/SQLEP-CONSUMPTION-CORE.md#performance-best-practices-and-troubleshooting) | Statistics, result set caching, data clustering, query writing tips |
+| REST API: Refresh SQL Endpoint Metadata | [SQLEP-CONSUMPTION-CORE.md § REST API: Refresh SQL Endpoint Metadata](../../common/SQLEP-CONSUMPTION-CORE.md#rest-api-refresh-sql-endpoint-metadata) | Force metadata sync when SQLEP data is stale after ETL |
+| System Catalog Queries (Metadata Exploration) | [SQLEP-CONSUMPTION-CORE.md § System Catalog Queries](../../common/SQLEP-CONSUMPTION-CORE.md#system-catalog-queries-metadata-exploration) | `sys.tables`, `sys.columns`, `sys.views`, `sys.stats` queries |
+| Common Consumption Patterns (End-to-End Examples) | [SQLEP-CONSUMPTION-CORE.md § Common Consumption Patterns](../../common/SQLEP-CONSUMPTION-CORE.md#common-consumption-patterns-end-to-end-examples) | Reporting views, cross-DB analytics, temp table staging, performance audit |
+| Gotchas and Troubleshooting Reference | [SQLEP-CONSUMPTION-CORE.md § Gotchas and Troubleshooting Reference](../../common/SQLEP-CONSUMPTION-CORE.md#gotchas-and-troubleshooting-reference) | 18 numbered issues with cause and resolution |
+| Quick Reference: Consumption Capabilities by Scenario | [SQLEP-CONSUMPTION-CORE.md § Quick Reference: Consumption Capabilities](../../common/SQLEP-CONSUMPTION-CORE.md#quick-reference-consumption-capabilities-by-scenario) | Scenario → recommended approach lookup table |
+| Table and Column Metadata | [discovery-queries.md § Table and Column Metadata](references/discovery-queries.md#table-and-column-metadata) | Extended column types, row counts, constraints, FK relationships |
+| View and Function Definitions | [discovery-queries.md § View and Function Definitions](references/discovery-queries.md#view-and-function-definitions) | Source SQL for views, functions, procedures + procedure parameters |
+| Security Discovery | [discovery-queries.md § Security Discovery](references/discovery-queries.md#security-discovery) | Current user, principals, role memberships, object-level permissions |
+| Statistics and Performance Metadata | [discovery-queries.md § Statistics and Performance Metadata](references/discovery-queries.md#statistics-and-performance-metadata) ||
+| Cross-Database Discovery | [discovery-queries.md § Cross-Database Discovery](references/discovery-queries.md#cross-database-discovery) | List accessible databases and their tables |
+| Bash — Query to CSV | [script-templates.md § Bash — Query to CSV](references/script-templates.md#bash--query-to-csv) ||
+| Bash — Parameterized Date Range Export | [script-templates.md § Bash — Parameterized Date Range Export](references/script-templates.md#bash--parameterized-date-range-export) | Uses `sqlcmd -v` for parameterized date filtering |
+| Bash — Schema Discovery Report | [script-templates.md § Bash — Schema Discovery Report](references/script-templates.md#bash--schema-discovery-report) | Full schema dump: tables, views, procedures, functions with row counts |
+| Bash — Performance Investigation | [script-templates.md § Bash — Performance Investigation](references/script-templates.md#bash--performance-investigation) | Active queries + top 20 slowest + top 10 most frequent |
+| PowerShell — Query to CSV | [script-templates.md § PowerShell — Query to CSV](references/script-templates.md#powershell--query-to-csv) ||
+| PowerShell — Schema Discovery | [script-templates.md § PowerShell — Schema Discovery](references/script-templates.md#powershell--schema-discovery) ||
+| Tool Stack | [SKILL.md § Tool Stack](#tool-stack) | `sqlcmd` (Go) + `az` + `jq`; verify `sqlcmd` before first query |
+| Connection | [SKILL.md § Connection](#connection) | Discover FQDN via REST, connect with `sqlcmd -G`, reusable env vars |
+| Agentic Exploration ("Chat With My Data") | [SKILL.md § Agentic Exploration](#agentic-exploration-chat-with-my-data) | **Start here** for data exploration: 6-step discover → sample → query workflow |
+| Script Generation | [SKILL.md § Script Generation](#script-generation) | Output formatting flags (`-W`, `-s`, `-h`), piped input, parameterized queries |
+| Monitoring and Performance | [SKILL.md § Monitoring and Performance](#monitoring-and-performance) | CLI-wrapped monitoring queries (active, slowest, frequent, long-running) |
+| Gotchas, Rules, Troubleshooting | [SKILL.md § Gotchas, Rules, Troubleshooting](#gotchas-rules-troubleshooting) | **MUST DO / AVOID / PREFER** checklists + CLI-specific troubleshooting table |
+| Agent Integration Notes | [SKILL.md § Agent Integration Notes](#agent-integration-notes) | Copilot CLI and Claude Code/Cowork integration patterns |
 
 ---
 
@@ -55,7 +108,6 @@ This skill adds: **how to invoke** all consumption scenarios from an agentic ter
 > ```
 
 ---
-
 
 ## Connection
 
