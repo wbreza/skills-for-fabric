@@ -111,7 +111,7 @@ Every skill except `check-updates` must include this notice:
 
 | Pattern | Use For |
 |---------|---------|
-| `agents/{persona}.agent.md` | Cross-endpoint orchestration (e.g., `agents/FabricSanthosh.agent.md`, `agents/FabricAdi.agent.md`) |
+| `agents/{persona}.agent.md` | Cross-endpoint orchestration (e.g., `agents/FabricDataEngineer.agent.md`, `agents/FabricAdmin.agent.md`) |
 | `e2e-{pattern}` | End-to-end cross-cutting patterns (e.g., `e2e-medallion-architecture`) |
 | `check-updates` | Utility skills |
 

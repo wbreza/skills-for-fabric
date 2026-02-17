@@ -18,12 +18,28 @@ Run this check **once per day** when any FabricSkills skill is first invoked. Sk
 
 ## Session State
 
-Before checking, look for a session state marker indicating the check was already performed **today**:
-- **GitHub Copilot CLI / VS Code**: Check for file `fabric-skills-update-checked` in the session state folder. The file contains the date (YYYY-MM-DD) of the last check. If the file exists **and** the date inside matches today's date, skip the check.
-- **Claude Code**: Check session memory for `fabric_skills_update_checked_date`. If it matches today's date (YYYY-MM-DD), skip the check.
-- **Other tools**: Use equivalent session/memory mechanism with a date-based marker.
+The update check marker is stored in a **persistent, user-level directory** shared across all sessions and all plugins in the Fabric Skills marketplace:
 
-If the marker exists **and the recorded date is today**, skip the update check and proceed with the requested skill. If the marker is missing or the date is older than today, run the update check.
+```text
+~/.config/fabric-marketplace-skills/last-update-check.json
+```
+
+This file contains a JSON object mapping plugin names to the **UTC date** (YYYY-MM-DD) of their last update check:
+
+```json
+{
+  "fabric-skills": "2026-02-17",
+  "another-plugin": "2026-02-16"
+}
+```
+
+Before checking, read `~/.config/fabric-marketplace-skills/last-update-check.json`:
+- If the file exists and the entry for the current plugin matches today's **UTC date**, skip the check.
+- If the file is missing, the plugin entry is absent, or the date is older than today's **UTC date**, run the update check.
+
+> **IMPORTANT — use UTC consistently**: Always use the current UTC date when saving and comparing the last-update-check timestamp. Do not use the local system timezone, as it varies across environments and can cause the check to run too often or be skipped. In shell, use `date -u +%Y-%m-%d` (Linux/macOS) or `(Get-Date).ToUniversalTime().ToString("yyyy-MM-dd")` (PowerShell).
+
+> **Note**: Create the `~/.config/fabric-marketplace-skills/` directory if it does not exist. On Windows, use `$env:USERPROFILE\.config\fabric-marketplace-skills\`.
 
 ## Update Check Procedure
 
@@ -138,13 +154,13 @@ git pull
 Would you like to update now? (The current skill will still work)
 ```
 
-### Step 6: Set Session Marker
+### Step 6: Set Update Marker
 
-After completing the check (regardless of result), write today's date (YYYY-MM-DD) into the session state marker file to prevent redundant checks for the rest of the day.
+After completing the check (regardless of result), update `~/.config/fabric-marketplace-skills/last-update-check.json` with today's **UTC date** (YYYY-MM-DD) for the current plugin. Create the directory and file if they don't exist. Preserve entries for other plugins already in the file.
 
 ## Must
 
-- Check for updates only once per day (based on calendar date, not session lifetime)
+- Check for updates only once per day (based on UTC calendar date, not session lifetime or local timezone)
 - Always proceed with the requested skill after the check (non-blocking)
 - Handle network errors gracefully (show warning, continue with skill)
 - Display the CHANGELOG.md content for versions between current and latest
@@ -154,7 +170,7 @@ After completing the check (regardless of result), write today's date (YYYY-MM-D
 - Use Git CLI (Method A) or GitHub MCP tools (Method B) for version checking — these work with private repos
 - Fall back to the public GitHub REST API (Method C) **only** if Methods A and B both fail
 - Show a concise summary rather than overwhelming detail
-- Cache the check result in session state
+- Cache the check result in `~/.config/fabric-marketplace-skills/last-update-check.json`
 - Provide copy-pasteable update commands
 
 ## Avoid

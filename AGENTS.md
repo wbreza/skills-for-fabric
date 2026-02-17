@@ -7,7 +7,7 @@ You are an AI assistant helping developers contribute skills to the FabricSkills
 ## Architecture Mode
 
 - Repository layering: **Agents → Skills → Common**
-- For cross-workload orchestration, use `agents/FabricSanthosh/AGENT.md`
+- For cross-workload orchestration, use `agents/FabricDataEngineer/AGENT.md`
 - Keep endpoint-specific implementation detail in `skills/`
 
 ## Quick Reference
@@ -27,7 +27,7 @@ You are an AI assistant helping developers contribute skills to the FabricSkills
 
 - **Naming**: `{endpoint}-authoring-cli` (developers) or `{endpoint}-consumption-cli` (consumers)
 - **Structure**: Each skill in `skills/{name}/SKILL.md`
-- **Agents**: Cross-endpoint orchestration in `agents/{persona}/AGENT.md` (e.g., `FabricSanthosh`, `FabricAdi`)
+- **Agents**: Cross-endpoint orchestration in `agents/{persona}/AGENT.md` (e.g., `FabricDataEngineer`, `FabricAdmin`)
 - **Quality check**: `python .github/workflows/quality_checker.py`
 
 ## Must/Avoid (Summary)

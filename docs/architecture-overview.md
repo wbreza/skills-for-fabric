@@ -61,8 +61,8 @@ Do **not** count authentication and catalog/workspace discovery toward this thre
 ```text
 FabricSkills/
 ├── agents/                    # Cross-workload orchestration definitions
-│   ├── FabricSanthosh.agent.md
-│   └── FabricAdi.agent.md
+│   ├── FabricDataEngineer.agent.md
+│   └── FabricAdmin.agent.md
 ├── skills/                    # Individual skill definitions
 │   ├── check-updates/
 │   ├── spark-authoring-cli/
@@ -91,8 +91,8 @@ Each file defines one agent persona for cross-endpoint orchestration.
 
 ```text
 agents/
-├── FabricSanthosh.agent.md   # Data engineering orchestration agent
-└── FabricAdi.agent.md        # Fabric administration agent
+├── FabricDataEngineer.agent.md   # Data engineering orchestration agent
+└── FabricAdmin.agent.md        # Fabric administration agent
 ```
 
 **Key points:**

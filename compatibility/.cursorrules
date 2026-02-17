@@ -8,7 +8,7 @@ Primary API reference: https://learn.microsoft.com/en-us/rest/api/fabric/article
 
 ## Architecture Mode
 - Follow repository layering: Agents -> Skills -> Common.
-- For medallion and other cross-endpoint workflows, start with `agents/FabricSanthosh.agent.md`.
+- For medallion and other cross-endpoint workflows, start with `agents/FabricDataEngineer.agent.md`.
 - Delegate endpoint-specific tasks to corresponding skills in `skills/`.
 
 ## Development Guide
