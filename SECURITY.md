@@ -35,33 +35,33 @@ When reporting a security vulnerability, please include:
 
 When contributing to FabricSkills, follow these security practices:
 
-#### 1. No Secrets in Code
+#### No Secrets in Code
 - Never commit API keys, tokens, credentials, or secrets
 - Use GitHub Secrets or Environment Variables for CI/CD
 - Review `git diff` before committing
 - Use secret scanning tools locally
 
-#### 2. Prompt Injection Prevention
+#### Prompt Injection Prevention
 - Review [docs/RAI_THREAT_MODEL.md](docs/RAI_THREAT_MODEL.md)
 - Use clear delimiters between instructions and user content
 - Validate all inputs before processing
 - Never echo or reveal system prompts
 - Test against injection attempts (see tests/redteam/)
 
-#### 3. Tool Safety
+#### Tool Safety
 - Validate all tool parameters
 - Use allowlists, not denylists
 - Require user confirmation for high-risk actions
 - Implement least privilege access
 - No arbitrary code execution
 
-#### 4. Dependency Security
+#### Dependency Security
 - Keep dependencies updated (Dependabot helps)
 - Review dependency changes in PRs
 - Check for known vulnerabilities
 - Use dependency review action
 
-#### 5. Input/Output Handling
+#### Input/Output Handling
 - Sanitize all external inputs
 - Validate data types and ranges
 - Redact sensitive data in outputs
@@ -115,22 +115,22 @@ These can be re-enabled by renaming `.disabled` files in `.github/workflows/`.
 
 ## Secure Development Lifecycle
 
-### 1. Design Phase
+### Design Phase
 - Review threat model
 - Identify security requirements
 - Plan mitigations
 
-### 2. Development Phase
+### Development Phase
 - Follow secure coding practices
 - Use security linters (bandit, CodeQL)
 - Write security tests
 
-### 3. Review Phase
+### Review Phase
 - Code owner security review
 - Automated security scans
 - Red-team testing for skills
 
-### 4. Release Phase
+### Release Phase
 - Security sign-off required
 - Document security posture
 - Publish security advisories if needed

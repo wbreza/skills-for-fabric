@@ -24,7 +24,7 @@ Essential workflow patterns for Spark notebook development in Microsoft Fabric.
 
 ---
 
-## 1. Notebook Lifecycle
+## Notebook Lifecycle
 
 ### Development Phase
 Guide LLM to generate notebooks following:
@@ -50,7 +50,7 @@ Guide LLM for execution patterns:
 
 ---
 
-## 2. Parameterization Patterns
+## Parameterization Patterns
 
 ### When to Parameterize
 Tell LLM to make these configurable:
@@ -86,7 +86,7 @@ Guide LLM to generate:
 
 ---
 
-## 3. Local Testing Strategy
+## Local Testing Strategy
 
 ### Setup Local Environment
 Prompt LLM to generate setup for:
@@ -111,7 +111,7 @@ Make LLM aware of:
 
 ---
 
-## 4. Debugging Patterns
+## Debugging Patterns
 
 ### Livy Session Debugging
 When errors occur in Fabric, guide LLM to:

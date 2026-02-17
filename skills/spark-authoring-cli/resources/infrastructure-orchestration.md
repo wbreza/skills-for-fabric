@@ -25,7 +25,7 @@ Essential patterns for workspace provisioning, lakehouse configuration, and pipe
 
 ---
 
-## 1. Workspace Provisioning Principles
+## Workspace Provisioning Principles
 
 ### Environment Isolation Strategy
 Guide LLM to create workspaces following:
@@ -56,7 +56,7 @@ Guide LLM to use Fabric REST API:
 
 ---
 
-## 2. Lakehouse Configuration Guidance
+## Lakehouse Configuration Guidance
 
 ### When to Create Separate Lakehouses
 Guide LLM based on use case:
@@ -94,7 +94,7 @@ Guide LLM for table organization:
 
 ---
 
-## 3. Pipeline Design Patterns
+## Pipeline Design Patterns
 
 ### Orchestration vs Transformation Logic
 Critical principle for LLM to understand:
@@ -157,7 +157,7 @@ Prompt LLM to configure:
 
 ---
 
-## 4. CI/CD Integration Strategy
+## CI/CD Integration Strategy
 
 ### Infrastructure as Code Benefits
 Explain to LLM why IaC matters:

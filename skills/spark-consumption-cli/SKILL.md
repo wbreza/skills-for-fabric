@@ -25,8 +25,8 @@ description: >
 
 ## Prerequisites
 
-- [COMMON-CLI.md](../../common/COMMON-CLI.md) Environment Detection and API Configuration — API configuration and environment detection. See Catalog Search (Cross-Workspace Item Discovery) for CLI recipes.
-- [COMMON-CORE.md](../../common/COMMON-CORE.md) Catalog Search API (Cross-Workspace Item Discovery) — for finding artifacts by name across workspaces.
+- [COMMON-CLI.md](../../common/COMMON-CLI.md) — API configuration, environment detection, `az rest` patterns.
+- [COMMON-CORE.md](../../common/COMMON-CORE.md) — Fabric REST API patterns, authentication, item discovery (see Finding Things in Fabric).
 - [SPARK-CONSUMPTION-CORE.md](../../common/SPARK-CONSUMPTION-CORE.md) — Core patterns
 
 ## Must/Prefer/Avoid
@@ -54,7 +54,7 @@ description: >
 
 ## Quick Start
 
-### 1. Prerequisites
+### Prerequisites
 
 **Environment Setup**: Apply environment detection from COMMON-CORE.md Environment Detection Pattern to set:
 - `$FABRIC_API_BASE` and `$FABRIC_RESOURCE_SCOPE`
@@ -62,9 +62,9 @@ description: >
 
 **Authentication**: Use token acquisition from [COMMON-CLI.md](../../common/COMMON-CLI.md) Environment Detection and API Configuration
 
-### 2. Workspace & Item Discovery
+### Workspace & Item Discovery
 
-**Preferred**: Use [Catalog Search](../../common/COMMON-CLI.md) (Cross-Workspace Item Discovery) to find workspaces and items by name across all workspaces in a single call.
+**Preferred**: Use [COMMON-CLI.md](../../common/COMMON-CLI.md) item discovery patterns (Finding things in Fabric) to find workspaces and items by name.
 
 **Fallback** (when workspace is already known):
 ```bash
@@ -77,7 +77,7 @@ az rest --method get --resource "$FABRIC_RESOURCE_SCOPE" --url "$FABRIC_API_URL/
 read -p "Lakehouse ID: " lakehouseId
 ```
 
-### 3. Session Management
+### Session Management
 ```bash
 # Check for existing idle session (avoid resource waste)
 sessionId=$(az rest --method get --resource "$FABRIC_RESOURCE_SCOPE" --url "$FABRIC_API_URL/workspaces/$workspaceId/lakehouses/$lakehouseId/$LIVY_API_PATH/sessions" --query "sessions[?state=='idle'][0].id" --output tsv)
@@ -114,7 +114,7 @@ if [[ -z "$sessionId" ]]; then
 fi
 ```
 
-### 4. Data Exploration (Fabric-Specific Patterns)
+### Data Exploration (Fabric-Specific Patterns)
 ```bash
 # Execute statement (LLM knows Python/Spark syntax)
 az rest --method post --resource "$FABRIC_RESOURCE_SCOPE" --url "$FABRIC_API_URL/workspaces/$workspaceId/lakehouses/$lakehouseId/$LIVY_API_PATH/sessions/$sessionId/statements" --body '{

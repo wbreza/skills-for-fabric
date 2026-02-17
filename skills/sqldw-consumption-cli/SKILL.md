@@ -39,7 +39,7 @@ This skill adds: **how to invoke** all consumption scenarios from an agentic ter
 
 ---
 
-## 0. Tool Stack
+## Tool Stack
 
 | Tool | Role | Install |
 |---|---|---|
@@ -57,9 +57,9 @@ This skill adds: **how to invoke** all consumption scenarios from an agentic ter
 ---
 
 
-## 1. Connection
+## Connection
 
-### 1.1 Discover the SQL Endpoint FQDN
+### Discover the SQL Endpoint FQDN
 
 Per [COMMON-CLI.md](../../common/COMMON-CLI.md) Discovering Connection Parameters via REST:
 
@@ -82,7 +82,7 @@ az rest --method get \
 
 Result: `<uniqueId>.datawarehouse.fabric.microsoft.com`
 
-### 1.2 Connect with sqlcmd (Go)
+### Connect with sqlcmd (Go)
 
 ```bash
 # Interactive session (Entra login via browser if needed)
@@ -105,7 +105,7 @@ sqlcmd -S "<endpoint>.datawarehouse.fabric.microsoft.com" -d "<DatabaseName>" \
   -Q "SELECT COUNT(*) FROM dbo.FactSales"
 ```
 
-### 1.3 Reusable Connection Variables
+### Reusable Connection Variables
 
 ```bash
 # Set once at script top
@@ -118,7 +118,7 @@ $SQLCMD -Q "SELECT TOP 5 * FROM dbo.DimProduct"
 $SQLCMD -i myscript.sql
 ```
 
-### 1.4 PowerShell / Windows CMD
+### PowerShell / Windows CMD
 
 ```powershell
 # PowerShell
@@ -134,9 +134,9 @@ sqlcmd -S %S% -d %DB% -G -Q "SELECT TOP 10 * FROM dbo.FactSales"
 
 ---
 
-## 2. Agentic Exploration ("Chat With My Data")
+## Agentic Exploration ("Chat With My Data")
 
-### 2.1 Schema Discovery Sequence
+### Schema Discovery Sequence
 
 Run these in order to understand what's in the endpoint. See [references/discovery-queries.md](references/discovery-queries.md) for extended discovery queries.
 
@@ -160,7 +160,7 @@ $SQLCMD -Q "SELECT s.name AS [schema], t.name AS [table], SUM(p.rows) AS row_cou
 $SQLCMD -Q "SELECT name, type_desc FROM sys.objects WHERE type IN ('V','FN','IF','P','TF') ORDER BY type_desc, name" -W
 ```
 
-### 2.2 Agentic Workflow
+### Agentic Workflow
 
 1. **Discover** → Run Steps 1–3 to understand available tables/columns.
 2. **Sample** → `SELECT TOP 5` on relevant tables.
@@ -171,9 +171,9 @@ $SQLCMD -Q "SELECT name, type_desc FROM sys.objects WHERE type IN ('V','FN','IF'
 
 ---
 
-## 3. Script Generation
+## Script Generation
 
-### 3.1 Bash Template
+### Bash Template
 
 See [references/script-templates.md](references/script-templates.md) for full bash and PowerShell templates.
 
@@ -193,7 +193,7 @@ sqlcmd -S "$FABRIC_SERVER" -d "$FABRIC_DB" -G \
 echo "Results written to results.csv"
 ```
 
-### 3.2 sqlcmd Output Formatting Flags
+### sqlcmd Output Formatting Flags
 
 | Flag | Purpose | When |
 |---|---|---|
@@ -208,7 +208,7 @@ echo "Results written to results.csv"
 | `-F vertical` | One column per row | Exploration |
 | `SET NOCOUNT ON;` | Suppress row-affected messages | Always in scripts |
 
-### 3.3 Piped Input
+### Piped Input
 
 ```bash
 # Pipe SQL from stdin
@@ -222,7 +222,7 @@ SELECT TOP 3 ProductID, SUM(Amount) AS Total FROM dbo.FactSales GROUP BY Product
 SQL
 ```
 
-### 3.4 Parameterized Queries (sqlcmd Variables)
+### Parameterized Queries (sqlcmd Variables)
 
 ```bash
 sqlcmd -S "$FABRIC_SERVER" -d "$FABRIC_DB" -G \
@@ -232,7 +232,7 @@ sqlcmd -S "$FABRIC_SERVER" -d "$FABRIC_DB" -G \
 
 ---
 
-## 4. Monitoring and Performance
+## Monitoring and Performance
 
 All queries from [SQLEP-CONSUMPTION-CORE.md](../../common/SQLEP-CONSUMPTION-CORE.md) Monitoring and Diagnostics / Performance sections.
 
@@ -255,7 +255,7 @@ $SQLCMD -Q "KILL '<distributed_statement_id>'"
 
 ---
 
-## 5. Gotchas, Rules, Troubleshooting
+## Gotchas, Rules, Troubleshooting
 
 For full T-SQL/platform gotchas: [SQLEP-CONSUMPTION-CORE.md](../../common/SQLEP-CONSUMPTION-CORE.md) Gotchas and Troubleshooting Reference and [COMMON-CLI.md](../../common/COMMON-CLI.md) Gotchas & Troubleshooting (CLI-Specific).
 
@@ -301,7 +301,7 @@ For full T-SQL/platform gotchas: [SQLEP-CONSUMPTION-CORE.md](../../common/SQLEP-
 
 ---
 
-## 6. Agent Integration Notes
+## Agent Integration Notes
 
 ### GitHub Copilot CLI / GitHub Copilot
 

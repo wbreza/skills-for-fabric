@@ -130,7 +130,7 @@ This skill adds: **how to invoke** all authoring scenarios from CLI.
 
 ## Adding a New Common Document
 
-### 1. Choose the Right Type
+### Choose the Right Type
 
 | If your content is... | Create... |
 |----------------------|-----------|
@@ -138,7 +138,7 @@ This skill adds: **how to invoke** all authoring scenarios from CLI.
 | CLI patterns for all endpoints | Add to `COMMON-CLI.md` |
 | Specific to one endpoint | `{ENDPOINT}-{AUTHORING|CONSUMPTION}-CORE.md` |
 
-### 2. Follow the Structure
+### Follow the Structure
 
 ```markdown
 # {ENDPOINT}-{AUTHORING|CONSUMPTION}-CORE.md
@@ -164,7 +164,7 @@ This skill adds: **how to invoke** all authoring scenarios from CLI.
 |-------|------------|
 ```
 
-### 3. Keep It Language-Agnostic
+### Keep It Language-Agnostic
 
 CORE documents should describe REST APIs, not language bindings:
 
@@ -181,7 +181,7 @@ Content-Type: application/json
 az rest --method post --url "..."
 ```
 
-### 4. Update Skills That Should Reference It
+### Update Skills That Should Reference It
 
 After adding a new common document, update relevant skills to reference it in their Prerequisite Knowledge section.
 

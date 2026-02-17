@@ -9,7 +9,7 @@
 
 ---
 
-## 0. Relationship to SPARK-CONSUMPTION-CORE.md
+## Relationship to SPARK-CONSUMPTION-CORE.md
 
 Authoring and consumption workflows often overlap. This document covers what is **exclusive to authoring**:
 
@@ -28,7 +28,7 @@ Authoring and consumption workflows often overlap. This document covers what is 
 
 ---
 
-## 0.1 Data Engineering Authoring Capability Matrix
+## Data Engineering Authoring Capability Matrix
 
 | Capability | Lakehouse | Notebook | Data Pipeline | Spark Job Definition |
 |---|---|---|---|---|
@@ -42,9 +42,9 @@ Authoring and consumption workflows often overlap. This document covers what is 
 
 ---
 
-## 1. Lakehouse Management
+## Lakehouse Management
 
-### 1.1 Lakehouse Creation
+### Lakehouse Creation
 
 **Endpoint**: `POST /workspaces/{workspaceId}/items`
 
@@ -75,7 +75,7 @@ Authoring and consumption workflows often overlap. This document covers what is 
 - Without this property, lakehouse only supports the default `dbo` schema
 - Schemas can be created post-creation via Spark SQL or SQL Endpoint (see Lakehouse Schema Organization)
 
-### 1.2 Lakehouse Configuration
+### Lakehouse Configuration
 
 **Lakehouse Properties**:
 - **OneLake Integration**: Automatic OneLake endpoint generation
@@ -92,7 +92,7 @@ Files/           # Unmanaged files (Parquet, CSV, JSON)
   Archive/       # Historical data
 ```
 
-### 1.3 Lakehouse Update Operations
+### Lakehouse Update Operations
 
 **Update Lakehouse Metadata**:
 ```json
@@ -122,7 +122,7 @@ PATCH /workspaces/{workspaceId}/items/{lakehouseId}
 }
 ```
 
-### 1.4 Lakehouse Deletion
+### Lakehouse Deletion
 
 **Delete Lakehouse**:
 ```json
@@ -135,7 +135,7 @@ DELETE /workspaces/{workspaceId}/items/{lakehouseId}
 - **Shortcuts**: External shortcuts remain, but become inaccessible
 - **Notebook Dependencies**: Notebooks referencing this lakehouse will fail at runtime
 
-### 1.5 Lakehouse Schema Organization
+### Lakehouse Schema Organization
 
 **Schemas** (databases/namespaces) provide logical organization for tables within a lakehouse. Common use cases: medallion architecture (bronze/silver/gold), domain separation, access control.
 
@@ -180,16 +180,16 @@ spark.sql("USE silver")
 
 ---
 
-## 2. Notebook Management
+## Notebook Management
 
-### 2.1 Notebook Creation Workflows
+### Notebook Creation Workflows
 
 **Two Primary Patterns**:
 
 1. **Empty Notebook Creation**: Create placeholder notebook, deploy content separately
 2. **Notebook with Content Creation**: Create and populate notebook in single operation
 
-### 2.2 Empty Notebook Creation
+### Empty Notebook Creation
 
 **Step 1 - Create Empty Notebook**:
 ```json
@@ -218,7 +218,7 @@ PATCH /workspaces/{workspaceId}/items/{itemId}/definition
 }
 ```
 
-### 2.3 Notebook with Content Creation
+### Notebook with Content Creation
 
 **Single Operation** (create + deploy):
 ```json
@@ -243,7 +243,7 @@ POST /workspaces/{workspaceId}/items
 **Base64 Encoding Pattern**:
 The `payload` must be base64-encoded Jupyter notebook JSON. The content structure follows standard .ipynb format with Fabric-specific metadata.
 
-### 2.4 Notebook Content Format
+### Notebook Content Format
 
 **Standard Jupyter Notebook Format** (`.ipynb`):
 ```json
@@ -280,7 +280,7 @@ The `payload` must be base64-encoded Jupyter notebook JSON. The content structur
 }
 ```
 
-### 2.5 Lakehouse Dependencies
+### Lakehouse Dependencies
 
 **Notebook-Lakehouse Binding**:
 - **Single Default Lakehouse**: One primary lakehouse per notebook
@@ -302,7 +302,7 @@ The `payload` must be base64-encoded Jupyter notebook JSON. The content structur
 }
 ```
 
-### 2.6 Notebook Update Patterns
+### Notebook Update Patterns
 
 **Content Update**:
 ```json
@@ -330,7 +330,7 @@ PATCH /workspaces/{workspaceId}/items/{itemId}
 }
 ```
 
-### 2.7 Notebook Deletion
+### Notebook Deletion
 
 **Delete Notebook**:
 ```json
@@ -344,9 +344,9 @@ DELETE /workspaces/{workspaceId}/items/{itemId}
 
 ---
 
-## 3. Notebook Execution & Job Management
+## Notebook Execution & Job Management
 
-### 3.1 On-Demand Execution
+### On-Demand Execution
 
 **Endpoint**: `POST /workspaces/{workspaceId}/items/{itemId}/jobs/instances?jobType=RunNotebook`
 
@@ -371,7 +371,7 @@ DELETE /workspaces/{workspaceId}/items/{itemId}
 - **Starter Pool** (`useStarterPool: true`): Use shared starter pool for development/testing
 - **Custom Pool**: Specify specific pool configuration (enterprise scenarios)
 
-### 3.2 Job Monitoring
+### Job Monitoring
 
 **Status Check**: `GET /workspaces/{workspaceId}/items/{itemId}/jobs/instances/{jobInstanceId}`
 
@@ -396,7 +396,7 @@ DELETE /workspaces/{workspaceId}/items/{itemId}
 }
 ```
 
-### 3.3 Error Handling
+### Error Handling
 
 **Common Failure Reasons**:
 - **DefaultLakehouse: missing name**: Both `id` and `name` required for lakehouse attachment
@@ -412,9 +412,9 @@ DELETE /workspaces/{workspaceId}/items/{itemId}
 
 ---
 
-## 4. CI/CD & Automation Patterns
+## CI/CD & Automation Patterns
 
-### 4.1 Deployment Pipeline Structure
+### Deployment Pipeline Structure
 
 **Typical CI/CD Flow**:
 1. **Source Control**: Notebooks stored as `.ipynb` files in Git
@@ -423,7 +423,7 @@ DELETE /workspaces/{workspaceId}/items/{itemId}
 4. **Test Stage**: Execute notebooks with test data
 5. **Production Stage**: Deploy to production workspace
 
-### 4.2 Environment Management
+### Environment Management
 
 **Multi-Environment Strategy**:
 - **Development**: Individual developer workspaces
@@ -450,7 +450,7 @@ DELETE /workspaces/{workspaceId}/items/{itemId}
 }
 ```
 
-### 4.3 Version Control Integration
+### Version Control Integration
 
 **Notebook Version Control Best Practices**:
 - **Clear outputs before commit**: Prevent noise in diffs
@@ -460,9 +460,9 @@ DELETE /workspaces/{workspaceId}/items/{itemId}
 
 ---
 
-## 5. Infrastructure-as-Code
+## Infrastructure-as-Code
 
-### 5.1 Workspace Provisioning
+### Workspace Provisioning
 
 **Workspace Creation Pattern**:
 ```json
@@ -479,7 +479,7 @@ DELETE /workspaces/{workspaceId}/items/{itemId}
 - **Git Integration**: Enable Git sync for source control
 - **Data Pipeline**: Set up data pipeline configurations
 
-### 5.2 Resource Templates
+### Resource Templates
 
 **Lakehouse Template**:
 ```json
@@ -517,9 +517,9 @@ notebooks/
 
 ---
 
-## 6. Performance Optimization & Resource Management
+## Performance Optimization & Resource Management
 
-### 6.1 Compute Pool Strategy
+### Compute Pool Strategy
 
 **Pool Selection Guidelines**:
 - **Starter Pool**: Development, small datasets, prototyping
@@ -531,7 +531,7 @@ notebooks/
 - **Medium workloads** (1-10 GB): Workspace pool with default settings
 - **Large workloads** (> 10 GB): Custom pool with increased memory/cores
 
-### 6.2 Spark Optimization
+### Spark Optimization
 
 **Configuration Best Practices**:
 ```python
@@ -546,7 +546,7 @@ spark.conf.set("spark.serializer", "org.apache.spark.serializer.KryoSerializer")
 - **Caching**: Cache frequently accessed DataFrames
 - **Broadcasting**: Broadcast small lookup tables for joins
 
-### 6.3 Monitoring & Alerting
+### Monitoring & Alerting
 
 **Job Monitoring Patterns**:
 - **Status Polling**: Regular checks of job instance status

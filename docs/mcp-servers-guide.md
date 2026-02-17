@@ -94,7 +94,7 @@ For tools that support MCP configuration files:
 
 ## Adding a New MCP Server
 
-### 1. Create or Obtain the Server
+### Create or Obtain the Server
 
 MCP servers can be:
 - Published npm packages (`@anthropic/mcp-server-*`)
@@ -102,7 +102,7 @@ MCP servers can be:
 - Standalone binaries
 - Custom implementations
 
-### 2. Add Registration Logic
+### Add Registration Logic
 
 Update the registration scripts:
 
@@ -122,7 +122,7 @@ Add-McpServer -Name "fabric-sql" `
   -Args @("-y", "@anthropic/mcp-server-fabric-sql", "--connection-string", $connString)
 ```
 
-### 3. Update the Template
+### Update the Template
 
 Add the new server to `mcp-config-template.json`:
 
@@ -138,7 +138,7 @@ Add the new server to `mcp-config-template.json`:
 }
 ```
 
-### 4. Document in README
+### Document in README
 
 Update `mcp-setup/README.md` with:
 - Server purpose

@@ -29,8 +29,8 @@ description: >
 
 Read these companion documents — they contain the foundational context this skill depends on:
 
-- [COMMON-CORE.md](../../common/COMMON-CORE.md) — Fabric REST API patterns, authentication, token audiences, item discovery. Use Catalog Search API (Cross-Workspace Item Discovery) to find artifacts by name across workspaces.
-- [COMMON-CLI.md](../../common/COMMON-CLI.md) — `az rest`, `az login`, token acquisition, Fabric REST via CLI. See Catalog Search (Cross-Workspace Item Discovery) for CLI recipes.
+- [COMMON-CORE.md](../../common/COMMON-CORE.md) — Fabric REST API patterns, authentication, token audiences, item discovery (see Finding Things in Fabric).
+- [COMMON-CLI.md](../../common/COMMON-CLI.md) — `az rest`, `az login`, token acquisition, Fabric REST via CLI.
 - [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) — Full authoring T-SQL surface: DDL, DML, COPY INTO, OPENROWSET, transactions, stored procedures, schema evolution, IDENTITY, time travel, snapshots, CI/CD, gotchas.
 
 Also reference:
@@ -40,7 +40,7 @@ This skill adds: **how to invoke** all authoring scenarios from an agentic termi
 
 ---
 
-## 0. Tool Stack and Authoring Scope
+## Tool Stack and Authoring Scope
 
 | Tool | Role | Install |
 |---|---|---|
@@ -67,7 +67,7 @@ This skill adds: **how to invoke** all authoring scenarios from an agentic termi
 
 ---
 
-## 1. Connection
+## Connection
 
 Identical to [sqldw-consumption-cli](../sqldw-consumption-cli/SKILL.md) Connection section. Use the same connection patterns:
 
@@ -85,7 +85,7 @@ Discover the FQDN via REST API — see [COMMON-CLI.md](../../common/COMMON-CLI.m
 
 ---
 
-## 2. Table DDL via CLI (DW Only)
+## Table DDL via CLI (DW Only)
 
 For full DDL patterns (CREATE, CTAS, ALTER, sp_rename, constraints), see [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) Table DDL.
 
@@ -112,7 +112,7 @@ $SQLCMD -Q "DROP TABLE IF EXISTS dbo.StagingTable"
 
 ---
 
-## 3. DML via CLI (DW Only)
+## DML via CLI (DW Only)
 
 For full DML patterns (INSERT...SELECT, UPDATE with JOIN, DELETE, upsert via DELETE+INSERT), see [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) DML Operations.
 
@@ -134,7 +134,7 @@ See [references/authoring-script-templates.md](references/authoring-script-templ
 
 ---
 
-## 4. Data Ingestion via CLI (DW Only)
+## Data Ingestion via CLI (DW Only)
 
 For full ingestion patterns (COPY INTO options, OPENROWSET + CTAS, OneLake sources), see [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) Data Ingestion.
 
@@ -163,7 +163,7 @@ See [references/authoring-script-templates.md](references/authoring-script-templ
 
 ---
 
-## 5. Transactions via CLI (DW Only)
+## Transactions via CLI (DW Only)
 
 For full transaction patterns (TRY/CATCH, retry on snapshot conflicts), see [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) Transactions.
 
@@ -186,7 +186,7 @@ For retry scripts handling error 24556/24706, see [references/authoring-script-t
 
 ---
 
-## 6. Schema Evolution via CLI (DW Only)
+## Schema Evolution via CLI (DW Only)
 
 For full schema evolution patterns (add/drop/rename columns, CTAS type-change workaround), see [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) Schema Evolution.
 
@@ -207,7 +207,7 @@ See [references/authoring-script-templates.md](references/authoring-script-templ
 
 ---
 
-## 7. Stored Procedures and Programmability via CLI
+## Stored Procedures and Programmability via CLI
 
 For full procedure patterns, see [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) Stored Procedures (Authoring Patterns).
 
@@ -226,7 +226,7 @@ For procedure creation templates, see [references/authoring-script-templates.md]
 
 ---
 
-## 8. Time Travel and Recovery via CLI (DW Only)
+## Time Travel and Recovery via CLI (DW Only)
 
 For full time travel and snapshot patterns, see [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) Time Travel and Warehouse Snapshots.
 
@@ -247,7 +247,7 @@ See [references/authoring-script-templates.md](references/authoring-script-templ
 
 ---
 
-## 9. Monitoring Authoring Operations
+## Monitoring Authoring Operations
 
 Same tools as consumption monitoring ([SQLEP-CONSUMPTION-CORE.md](../../common/SQLEP-CONSUMPTION-CORE.md) Monitoring and Diagnostics). Key authoring-specific queries:
 
@@ -264,7 +264,7 @@ $SQLCMD -Q "SELECT TOP 10 distributed_statement_id, command, start_time, status 
 
 ---
 
-## 10. Gotchas, Rules, Troubleshooting
+## Gotchas, Rules, Troubleshooting
 
 For full authoring gotchas: [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) Authoring Gotchas and Troubleshooting (20-row table).
 For CLI-specific issues: [COMMON-CLI.md](../../common/COMMON-CLI.md) Gotchas & Troubleshooting (CLI-Specific).
@@ -322,7 +322,7 @@ For CLI-specific issues: [COMMON-CLI.md](../../common/COMMON-CLI.md) Gotchas & T
 
 ---
 
-## 11. Agentic Workflows
+## Agentic Workflows
 
 ### Agentic Exploration Before Authoring
 
@@ -344,7 +344,7 @@ Before any write operation, discover the target schema:
 
 ---
 
-## 12. Agent Integration Notes
+## Agent Integration Notes
 
 ### GitHub Copilot CLI / GitHub Copilot
 

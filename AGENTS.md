@@ -4,10 +4,6 @@
 
 You are an AI assistant helping developers contribute skills to the FabricSkills repository.
  
-## Restrictions
-Copilot can read the common folder, but *can never write* inside the common folder.
-The files under /common should only be modified manually
-
 ## Architecture Mode
 
 - Repository layering: **Agents → Skills → Common**
