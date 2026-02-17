@@ -8,7 +8,7 @@ Instead, please report security vulnerabilities responsibly:
 
 ### For Microsoft Employees
 
-- Email: **Bogdan.Crivat@microsoft.com**, **Santhosh.Ravindran@microsoft.com**, **Jeffrey.Wang@microsoft.com**, and **Cristian.Petculescu@microsoft.com**
+- Email: **Bogdan.Crivat@microsoft.com**, **Santhosh.Ravindran@microsoft.com**, **jewang@microsoft.com**, and **cristp@microsoft.com**
 - Internal Teams channel: FabricSkills Security
 - Incident Response: Follow Microsoft MSRC procedures
 
@@ -178,8 +178,8 @@ All break-glass actions must be:
 
 - **Bogdan Crivat** (@Bogdan.Crivat@microsoft.com)
 - **Santhosh Ravindran** (@Santhosh.Ravindran@microsoft.com)
-- **Jeffrey Wang** (@Jeffrey.Wang@microsoft.com)
-- **Cristian Petculescu** (@Cristian.Petculescu@microsoft.com)
+- **Jeffrey Wang** (@jewang@microsoft.com)
+- **Cristian Petculescu** (@cristp@microsoft.com)
 
 ## Additional Resources
 
