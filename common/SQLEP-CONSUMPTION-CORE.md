@@ -11,8 +11,6 @@
 
 ## Item-Type Capability Matrix
 
-Understanding which operations are available on each item type is essential before writing any query.
-
 | Capability | Lakehouse SQLEP | Mirrored DB SQLEP | Warehouse (DW) |
 |---|---|---|---|
 | SELECT on auto-generated tables | ✅ | ✅ | ✅ |
@@ -214,8 +212,6 @@ WHERE IsActive = 1;
 GO
 ```
 
-Views are the primary mechanism to build a semantic/consumption layer on top of auto-generated tables.
-
 ### Inline Table-Valued Functions
 
 ```sql
@@ -246,8 +242,6 @@ BEGIN
 END;
 GO
 ```
-
-Scalar UDFs must meet SQL Server's inlining requirements. Non-inlineable functions will fail.
 
 ### Stored Procedures
 
@@ -541,66 +535,22 @@ Query Insights provides four views under the `queryinsights` schema:
 | `queryinsights.long_running_queries` | Aggregated: median vs. last-run time, avg/min/max execution times |
 | `queryinsights.frequently_run_queries` | Run counts, execution times for recurring query shapes |
 
-**Top 10 most expensive queries by CPU**:
+**Top 10 most expensive queries** (sort by `allocated_cpu_time_ms` or `data_scanned_remote_storage_mb`):
 
 ```sql
 SELECT TOP 10
-    distributed_statement_id,
-    query_hash,
-    allocated_cpu_time_ms,
-    data_scanned_remote_storage_mb,
-    total_elapsed_time_ms,
-    label,
-    command
+    distributed_statement_id, query_hash, label,
+    total_elapsed_time_ms, allocated_cpu_time_ms,
+    data_scanned_remote_storage_mb, result_cache_hit, command
 FROM queryinsights.exec_requests_history
-ORDER BY allocated_cpu_time_ms DESC;
+ORDER BY allocated_cpu_time_ms DESC;   -- or ORDER BY data_scanned_remote_storage_mb DESC
 ```
 
-**Top queries by data scanned**:
+**Aggregate by query_hash** (find recurring expensive patterns):
 
 ```sql
-SELECT TOP 10
-    distributed_statement_id,
-    query_hash,
-    data_scanned_remote_storage_mb,
-    data_scanned_memory_mb,
-    data_scanned_disk_mb,
-    label,
-    command
-FROM queryinsights.exec_requests_history
-ORDER BY data_scanned_remote_storage_mb DESC;
-```
-
-**Recent queries by current user (last 30 min)**:
-
-```sql
-SELECT *
-FROM queryinsights.exec_requests_history
-WHERE start_time >= DATEADD(MINUTE, -30, GETUTCDATE())
-  AND login_name = USER_NAME();
-```
-
-**Check result set cache hit**:
-
-```sql
-SELECT
-    distributed_statement_id,
-    result_cache_hit,
-    total_elapsed_time_ms,
-    command
-FROM queryinsights.exec_requests_history
-WHERE distributed_statement_id = '<your_id>'
-ORDER BY submit_time DESC;
-```
-
-**Find similar queries via query_hash**:
-
-```sql
-SELECT
-    query_hash,
-    COUNT(*) AS execution_count,
-    AVG(total_elapsed_time_ms) AS avg_ms,
-    AVG(allocated_cpu_time_ms) AS avg_cpu_ms,
+SELECT query_hash, COUNT(*) AS runs,
+    AVG(total_elapsed_time_ms) AS avg_ms, AVG(allocated_cpu_time_ms) AS avg_cpu_ms,
     SUM(data_scanned_remote_storage_mb) AS total_scanned_mb
 FROM queryinsights.exec_requests_history
 WHERE start_time >= DATEADD(DAY, -7, GETUTCDATE())
@@ -608,18 +558,12 @@ GROUP BY query_hash
 ORDER BY total_scanned_mb DESC;
 ```
 
-### Query Activity (Fabric Portal — Admin Only)
+**Check result set cache hit**: query `result_cache_hit` in `exec_requests_history` — `1` = hit, `0` = miss, negative = reason caching was skipped.
 
-The Query Activity UI in the Fabric portal provides a no-code view of running and historical queries, plus Long-running and Frequently-run insights tabs. Accessible via warehouse context menu → "Query activity".
+### Query Activity & Capacity Metrics
 
-### Capacity Metrics App
-
-The Microsoft Fabric Capacity Metrics app (from AppSource) provides CU utilization data. Operation IDs (`distributed_statement_id`) correlate across:
-- `sys.dm_exec_requests.dist_statement_id`
-- `queryinsights.exec_requests_history.distributed_statement_id`
-- Capacity Metrics app Operation Id
-
-**Operation status values**: `Success`, `InProgress`, `Cancelled`, `Failure`, `Invalid`, `Rejected`.
+- **Query Activity** (portal, Admin only): no-code view of running/historical queries. Warehouse context menu → "Query activity".
+- **Capacity Metrics app** (AppSource): CU utilization data. `distributed_statement_id` correlates across `sys.dm_exec_requests`, `queryinsights.exec_requests_history`, and the app's Operation Id. Status values: `Success`, `InProgress`, `Cancelled`, `Failure`, `Invalid`, `Rejected`.
 
 ### Diagnostics Gotchas
 
@@ -656,12 +600,7 @@ DBCC SHOW_STATISTICS ('dbo.FactSales', 'stat_SaleDate');
 
 ### Result Set Caching (Preview)
 
-Result Set Caching transparently caches results of eligible T-SQL queries. Subsequent identical queries retrieve stored results instead of recomputing.
-
-- Cache is automatically invalidated when underlying data changes.
-- Most beneficial for repetitive report queries.
-- Non-deterministic functions (e.g., `GETDATE()`, `NEWID()`) prevent caching.
-- Use `ORDER BY` with unique columns to get deterministic row ordering in cached results.
+Caches results of eligible queries; auto-invalidated when underlying data changes. Non-deterministic functions (`GETDATE()`, `NEWID()`) prevent caching.
 
 **Check cache status**:
 ```sql
@@ -724,11 +663,7 @@ For Lakehouse SQL analytics endpoints, the underlying Delta tables must be well-
 - Avoid high-cardinality partition columns; aim for partitions ≥ 1 GB
 - Apache Spark 3.5.0+ generates rowgroup-level stats for timestamp columns — upgrade runtime if filtering on timestamps is slow
 
-**Metadata sync lag**: Under normal conditions, lag between lakehouse commit and SQLEP visibility is < 1 minute. Factors that increase lag:
-- Many lakehouses in one workspace (metadata discovery is single-instance per workspace)
-- Many small parquet files (file fragmentation)
-- Large volume of table changes during ETL
-- SQLEP inactive > 15 minutes (background sync halts; resumes on next query)
+**Metadata sync lag**: Normally < 1 minute. Increases with: many lakehouses per workspace, small-file fragmentation, large ETL change volume, or SQLEP idle > 15 min (sync halts; resumes on next query).
 
 ### Query Writing Best Practices
 
@@ -760,11 +695,8 @@ This is expected behavior. Subsequent runs of the same or similar queries benefi
 | Query runs longer than expected | Check `queryinsights.exec_requests_history` for `total_elapsed_time_ms` and `data_scanned_remote_storage_mb` | Reduce columns selected; add WHERE predicates; check statistics |
 | High `data_scanned_remote_storage_mb` | Query is scanning too many files | Optimize Delta tables (OPTIMIZE/VACUUM in Spark); consider data clustering (DW); improve WHERE predicates |
 | `result_cache_hit = 0` on repeated queries | Cache invalidated or non-deterministic functions used | Remove `GETDATE()` etc. from queries; ensure data hasn't changed between runs |
-| Stale data in SQLEP | Metadata sync lag | Force refresh via portal Refresh button or REST API (Section 11) |
 | Query rejected (status = `Rejected`) | Capacity resource limits reached | Reduce concurrent load; upgrade capacity SKU; stagger workloads |
 | Token size limit error | Too many warehouses/SQLEPs in workspace or too many Entra groups | Reduce items to ≤ 40 per workspace; consolidate Entra group memberships |
-| Slow timestamp filters on Lakehouse SQLEP | Missing rowgroup-level stats for timestamp columns | Upgrade Spark runtime to ≥ 3.5.0; recreate and re-ingest table |
-| `varchar(max)` join mismatches | One side truncated to 8 KB, other not | Explicitly CAST to align types; or recreate Lakehouse tables to pick up `varchar(max)` |
 
 ---
 
@@ -803,22 +735,7 @@ Content-Type: application/json
 | `200 OK` | Sync completed. Body contains per-table sync status. |
 | `202 Accepted` | Long-running operation started. Poll `Location` header URL. |
 
-**200 Response Body** (example):
-```json
-{
-  "value": [
-    {
-      "tableName": "dbo.FactSales",
-      "status": "Success",
-      "startTime": "2025-12-01T10:00:00Z",
-      "endTime": "2025-12-01T10:00:15Z",
-      "lastSuccessfulSyncTime": "2025-12-01T10:00:15Z"
-    }
-  ]
-}
-```
-
-**Status values**: `Success` (synced new data), `NotRun` (no changes detected), `Failed`.
+**200 Response**: JSON with `value` array of objects, each containing `tableName`, `status`, `startTime`, `endTime`, `lastSuccessfulSyncTime`. Status values: `Success` (synced new data), `NotRun` (no changes detected), `Failed`.
 
 ### When to Use
 
@@ -874,21 +791,11 @@ WHERE c.max_length = -1
 ### List Views, Functions, Procedures
 
 ```sql
--- Views
-SELECT s.name AS schema_name, v.name AS view_name
-FROM sys.views AS v
-INNER JOIN sys.schemas AS s ON v.schema_id = s.schema_id;
-
--- Functions
-SELECT s.name AS schema_name, o.name AS function_name, o.type_desc
+SELECT s.name AS schema_name, o.name AS object_name, o.type_desc
 FROM sys.objects AS o
 INNER JOIN sys.schemas AS s ON o.schema_id = s.schema_id
-WHERE o.type IN ('IF', 'FN', 'TF');  -- IF=inline TVF, FN=scalar, TF=multi-statement TVF
-
--- Procedures
-SELECT s.name AS schema_name, p.name AS procedure_name
-FROM sys.procedures AS p
-INNER JOIN sys.schemas AS s ON p.schema_id = s.schema_id;
+WHERE o.type IN ('V', 'IF', 'FN', 'TF', 'P')  -- V=view, IF=inline TVF, FN=scalar, TF=TVF, P=proc
+ORDER BY o.type_desc, s.name, o.name;
 ```
 
 ### Check Statistics
@@ -915,31 +822,16 @@ ORDER BY table_name, stats_name;
 ### Build a Reporting View Layer on a Lakehouse
 
 ```sql
--- Connect to the Lakehouse SQL analytics endpoint
-
--- Create a schema for reporting views
+-- Create schema + denormalized view for Power BI, then grant access
 CREATE SCHEMA reporting;
 GO
-
--- Create a denormalized view for Power BI
-CREATE VIEW reporting.vw_SalesReport
-AS
-SELECT
-    s.OrderID,
-    s.OrderDate,
-    s.Quantity,
-    s.Amount,
-    p.ProductName,
-    p.Category,
-    c.CustomerName,
-    c.Region
+CREATE VIEW reporting.vw_SalesReport AS
+SELECT s.OrderID, s.OrderDate, s.Quantity, s.Amount,
+       p.ProductName, p.Category, c.CustomerName, c.Region
 FROM dbo.FactSales AS s
 INNER JOIN dbo.DimProduct AS p ON s.ProductID = p.ProductID
 INNER JOIN dbo.DimCustomer AS c ON s.CustomerID = c.CustomerID;
 GO
-
--- Grant access to a report-consumer role
--- (Users are auto-created on GRANT)
 GRANT SELECT ON SCHEMA::reporting TO [powerbi_readers@contoso.com];
 GO
 ```
@@ -987,36 +879,6 @@ ORDER BY Day;
 
 -- Cleanup (optional — auto-dropped on disconnect)
 DROP TABLE #recent_orders;
-```
-
-### Performance Audit
-
-```sql
--- Find the most expensive queries from the last 24 hours
-SELECT TOP 20
-    distributed_statement_id,
-    login_name,
-    label,
-    total_elapsed_time_ms,
-    allocated_cpu_time_ms,
-    data_scanned_remote_storage_mb,
-    result_cache_hit,
-    row_count,
-    status,
-    command
-FROM queryinsights.exec_requests_history
-WHERE start_time >= DATEADD(HOUR, -24, GETUTCDATE())
-  AND status = 'Succeeded'
-ORDER BY allocated_cpu_time_ms DESC;
-
--- Check if frequently-run queries could benefit from caching
-SELECT
-    query_hash,
-    number_of_successful_runs,
-    last_run_command
-FROM queryinsights.frequently_run_queries
-WHERE number_of_successful_runs > 50
-ORDER BY number_of_successful_runs DESC;
 ```
 
 ---
