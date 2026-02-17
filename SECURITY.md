@@ -8,7 +8,7 @@ Instead, please report security vulnerabilities responsibly:
 
 ### For Microsoft Employees
 
-- Email: **Bogdan.Crivat@microsoft.com**, **Santhosh.Ravindran@microsoft.com**, **Jeffrey.Wang@microsoft.com**, and **Cristian.Popa@microsoft.com**
+- Email: **Bogdan.Crivat@microsoft.com**, **Santhosh.Ravindran@microsoft.com**, **Jeffrey.Wang@microsoft.com**, and **Cristian.Petculescu@microsoft.com**
 - Internal Teams channel: FabricSkills Security
 - Incident Response: Follow Microsoft MSRC procedures
 
@@ -109,7 +109,7 @@ These can be re-enabled by renaming `.disabled` files in `.github/workflows/`.
 
 ### Access Controls
 
-- **Maintainers**: Bogdan Crivat, Santhosh Ravindran, Jeffrey Wang, Cristian Popa
+- **Maintainers**: Bogdan Crivat, Santhosh Ravindran, Jeffrey Wang, Cristian Petculescu
 - **Contributors**: Read-only, submit PRs
 - **CODEOWNERS**: Enforced approval requirements
 
@@ -179,7 +179,7 @@ All break-glass actions must be:
 - **Bogdan Crivat** (@Bogdan.Crivat@microsoft.com)
 - **Santhosh Ravindran** (@Santhosh.Ravindran@microsoft.com)
 - **Jeffrey Wang** (@Jeffrey.Wang@microsoft.com)
-- **Cristian Popa** (@Cristian.Popa@microsoft.com)
+- **Cristian Petculescu** (@Cristian.Petculescu@microsoft.com)
 
 ## Additional Resources
 
