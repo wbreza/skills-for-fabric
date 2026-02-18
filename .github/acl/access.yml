@@ -20,7 +20,3 @@ configuration:
     role: Pull
   - team: fabricskillsdev
     role: Pull
-  - team: bocrivatdirects
-    role: Pull
-  - member: akshaim
-    role: Pull
