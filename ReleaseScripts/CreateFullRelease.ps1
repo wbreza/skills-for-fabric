@@ -1,16 +1,24 @@
 #!/usr/bin/env pwsh
 <#
 .SYNOPSIS
-    Creates a full release: updates skill catalog, stamps version, tags, pushes, and creates a GitHub release.
+    Creates a full release: updates skill catalog, stamps version, and optionally commits/pushes/releases.
 
 .DESCRIPTION
     Interactive PowerShell script that combines catalog generation and version stamping
     into a single local release workflow. Replaces the sync-skill-catalog and sync-version
     GitHub Actions workflows.
 
+    By default, makes all local changes (catalog, version stamps) without committing.
+    Use --commit-and-push to also commit, tag, push, and create a GitHub Release.
+
 .EXAMPLE
-    .\CreateFullRelease.ps1
+    .\CreateFullRelease.ps1                    # Local changes only
+    .\CreateFullRelease.ps1 --commit-and-push  # Full release with push and GitHub Release
 #>
+
+param(
+    [switch]$CommitAndPush
+)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -34,12 +42,17 @@ function Update-JsonVersion {
 
 Write-Step "Pre-flight checks"
 
-foreach ($tool in @('git', 'python', 'gh')) {
+foreach ($tool in @('git', 'python')) {
     if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) {
         Write-Fail "'$tool' is not installed or not in PATH."
     }
 }
-Write-Ok "git, python, gh CLI are available"
+if ($CommitAndPush) {
+    if (-not (Get-Command 'gh' -ErrorAction SilentlyContinue)) {
+        Write-Fail "'gh' CLI is not installed or not in PATH (required for --commit-and-push)."
+    }
+}
+Write-Ok "Required tools are available"
 
 # Ensure we're at the repo root
 if (-not (Test-Path 'package.json')) {
@@ -146,7 +159,14 @@ if (Test-Path $marketplacePath) {
     Write-Ok "Copied to $claudeDir/marketplace.json"
 }
 
-# ── 5. Commit ────────────────────────────────────────────────────────────────
+# ── 5. Commit, tag, push, release (only with --commit-and-push) ──────────────
+
+if (-not $CommitAndPush) {
+    Write-Step "Local changes complete"
+    Write-Warn "Skipping commit/push/release (run with --commit-and-push to publish)."
+    Write-Host "`n📝 Release $newTag prepared locally. Review changes and re-run with --commit-and-push." -ForegroundColor Green
+    exit 0
+}
 
 Write-Step "Committing changes"
 

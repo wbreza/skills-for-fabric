@@ -194,7 +194,11 @@ When a release is made, maintainers will move `[Unreleased]` entries to a versio
 To create a full release (catalog update, version stamp, tag, and GitHub release), run:
 
 ```powershell
+# Preview changes locally (no commit/push)
 .\ReleaseScripts\CreateFullRelease.ps1
+
+# Full release: commit, tag, push, and create GitHub Release
+.\ReleaseScripts\CreateFullRelease.ps1 --commit-and-push
 ```
 
 This interactive script will:
