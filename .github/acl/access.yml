@@ -14,12 +14,11 @@ configuration:
     role: Maintain
   - member: jewang
     role: Maintain
-  - member: xuancao
-    role: Maintain
   - member: evanboyle
     role: Pull
   - team: adfteall
     role: Pull
   - team: fabricskillsdev
     role: Pull
-
+  - team: bocrivatdirects
+    role: Pull
