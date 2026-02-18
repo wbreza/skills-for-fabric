@@ -187,19 +187,38 @@ if ($catalogChanged -or $staged) {
 # ── 6. Tag ───────────────────────────────────────────────────────────────────
 
 Write-Step "Creating tag $newTag"
-git tag $newTag
-Write-Ok "Tag $newTag created"
+
+$localTagExists  = git tag -l $newTag
+$remoteTagExists = git ls-remote --tags origin $newTag 2>$null
+
+if ($localTagExists -and $remoteTagExists) {
+    Write-Warn "Tag $newTag already exists locally and on remote — skipping tag creation."
+} elseif ($localTagExists) {
+    Write-Warn "Tag $newTag already exists locally — will push existing tag."
+} else {
+    git tag $newTag
+    Write-Ok "Tag $newTag created"
+}
 
 # ── 7. Push ──────────────────────────────────────────────────────────────────
 
 Write-Step "Pushing to origin"
 git push origin main --follow-tags
+if (-not $remoteTagExists) {
+    git push origin $newTag
+}
 Write-Ok "Pushed main and tag $newTag"
 
 # ── 8. Create GitHub Release ────────────────────────────────────────────────
 
 Write-Step "Creating GitHub Release"
-gh release create $newTag --generate-notes --title $newTag
-Write-Ok "GitHub Release $newTag created"
+
+$existingRelease = gh release view $newTag 2>$null
+if ($LASTEXITCODE -eq 0) {
+    Write-Warn "GitHub Release $newTag already exists — skipping."
+} else {
+    gh release create $newTag --generate-notes --title $newTag
+    Write-Ok "GitHub Release $newTag created"
+}
 
 Write-Host "`n🎉 Release $newTag complete!" -ForegroundColor Green
