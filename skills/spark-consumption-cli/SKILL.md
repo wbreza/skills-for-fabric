@@ -121,15 +121,13 @@ sessionId=$(az rest --method get --resource "$FABRIC_RESOURCE_SCOPE" --url "$FAB
 if [[ -z "$sessionId" ]]; then
     sessionId=$(az rest --method post --resource "$FABRIC_RESOURCE_SCOPE" --url "$FABRIC_API_URL/workspaces/$workspaceId/lakehouses/$lakehouseId/$LIVY_API_PATH/sessions" --body '{
         "name":"analysis",
-        "driverMemory":"4g",
-        "numExecutors":2,
+        "driverMemory":"56g",
+        "driverCores":8,
+        "executorMemory":"56g",
+        "executorCores":8,
         "conf": {
-            "spark.rpc.askTimeout": "300s",
-            "spark.network.timeout": "300s", 
-            "spark.sql.adaptive.enabled": "true",
-            "spark.sql.adaptive.coalescePartitions.enabled": "true", 
-            "spark.fabric.pool.enabled": "true",
-            "spark.fabric.pool.priority": "high"
+            "spark.dynamicAllocation.enabled": "true",
+            "spark.fabric.pool.name": "Starter Pool"
         }
     }' --query "id" --output tsv)
     

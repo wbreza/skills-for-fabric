@@ -136,16 +136,51 @@ https://onelake.table.fabric.microsoft.com/delta/{workspaceId}/{lakehouseId}/api
 
 ### Session Creation
 
-**Endpoint**: `POST /workspaces/{workspaceId}/lakehouses/{lakehouseId}/sessions`
+**Endpoint**: `POST /v1/workspaces/{workspaceId}/lakehouses/{lakehouseId}/livyapi/versions/2023-12-01/sessions`
 
-**Session Configuration**:
+> **CLI Note**: When using `az rest` or bash scripts, use the `$LIVY_API_PATH` variable from COMMON-CLI.md (currently `livyapi/versions/2023-12-01`) to ensure version consistency.
+
+**Session Configuration** (Recommended for Starter Pool):
 ```json
 {
   "name": "analytical_session",
-  "driverMemory": "4g",
-  "driverCores": 2,
-  "executorMemory": "4g", 
-  "executorCores": 2,
+  "driverMemory": "56g",
+  "driverCores": 8,
+  "executorMemory": "56g",
+  "executorCores": 8,
+  "conf": {
+    "spark.dynamicAllocation.enabled": "true",
+    "spark.fabric.pool.name": "Starter Pool"
+  }
+}
+```
+
+**Key configuration notes**:
+- Use `spark.fabric.pool.name: "Starter Pool"` for development/testing with faster startup
+- Enable `spark.dynamicAllocation.enabled: "true"` when using Starter Pool
+- For production workloads, use workspace pools instead of starter pools
+- Do NOT use `spark.fabric.pool.enabled` (deprecated/incorrect property)
+
+**Compute Tier Reference** (for workspace pools):
+
+| Tier | Driver Cores | Driver Memory | Executor Cores | Executor Memory | Suggested Use Case |
+|------|--------------|---------------|----------------|-----------------|-------------------|
+| Small | 4 | 28g | 4 | 28g | Standard transformations, small data collection |
+| Medium | 8 | 56g | 8 | 56g | Medium-sized joins, intermediate aggregation |
+| Large | 16 | 112g | 16 | 112g | Heavy collect(), high partition count, large metadata |
+| XLarge | 32 | 224g | 32 | 224g | Very high volume data manipulation |
+
+**Valid memory values**:  28g, 56g, 112g, 200g, 224g, 400g  
+**Important**: Using invalid memory values (e.g., 4g, 2g) will result in validation errors.
+
+**Alternative configuration** (Small tier for light workloads):
+```json
+{
+  "name": "analytical_session",
+  "driverMemory": "28g",
+  "driverCores": 4,
+  "executorMemory": "28g", 
+  "executorCores": 4,
   "numExecutors": 2
 }
 ```
@@ -174,15 +209,15 @@ https://onelake.table.fabric.microsoft.com/delta/{workspaceId}/{lakehouseId}/api
 
 ### Session Information Retrieval
 
-**List Sessions**: `GET /workspaces/{workspaceId}/lakehouses/{lakehouseId}/sessions`
+**List Sessions**: `GET /v1/workspaces/{workspaceId}/lakehouses/{lakehouseId}/livyapi/versions/2023-12-01/sessions`
 
-**Get Session Details**: `GET /workspaces/{workspaceId}/lakehouses/{lakehouseId}/sessions/{sessionId}`
+**Get Session Details**: `GET /v1/workspaces/{workspaceId}/lakehouses/{lakehouseId}/livyapi/versions/2023-12-01/sessions/{sessionId}`
 
 Returns session state, kind, driver/executor memory, start time, and last activity timestamp.
 
 ### Session Termination
 
-**Delete Session**: `DELETE /workspaces/{workspaceId}/lakehouses/{lakehouseId}/sessions/{sessionId}`
+**Delete Session**: `DELETE /v1/workspaces/{workspaceId}/lakehouses/{lakehouseId}/livyapi/versions/2023-12-01/sessions/{sessionId}`
 
 **Termination Scenarios**:
 - **Manual Termination**: Explicit DELETE request
@@ -196,7 +231,7 @@ Returns session state, kind, driver/executor memory, start time, and last activi
 
 ### Statement Execution
 
-**Execute Code**: `POST /workspaces/{workspaceId}/lakehouses/{lakehouseId}/sessions/{sessionId}/statements`
+**Execute Code**: `POST /v1/workspaces/{workspaceId}/lakehouses/{lakehouseId}/livyapi/versions/2023-12-01/sessions/{sessionId}/statements`
 
 **Request Pattern**:
 ```json
@@ -219,7 +254,7 @@ Returns session state, kind, driver/executor memory, start time, and last activi
 
 ### Output Retrieval
 
-**Statement Status**: `GET /workspaces/{workspaceId}/lakehouses/{lakehouseId}/sessions/{sessionId}/statements/{statementId}`
+**Statement Status**: `GET /v1/workspaces/{workspaceId}/lakehouses/{lakehouseId}/livyapi/versions/2023-12-01/sessions/{sessionId}/statements/{statementId}`
 
 **Completed Statement Response**:
 ```json

@@ -160,6 +160,20 @@ Job history is preserved. Lakehouse and other notebooks sharing the same lakehou
 
 **Endpoint**: `POST /workspaces/{workspaceId}/items/{itemId}/jobs/instances?jobType=RunNotebook`
 
+**CRITICAL: Preventing Duplicate Job Submissions**
+
+Before creating a new job instance:
+1. **Check for recent jobs first**: Query `GET /workspaces/{workspaceId}/items/{itemId}/jobs/instances` and filter for jobs started in the last 5 minutes
+2. **If recent job found**: Monitor that existing job instead of creating a new one
+3. **If POST response is unreadable**: Query job history to verify if job was created before retrying
+4. **Store job ID immediately**: Capture `jobInstanceId` from response before any other operations
+5. **Never retry POST with same parameters**: If you have a job ID, only use GET to check status
+
+**Anti-patterns to avoid**:
+- ❌ Retrying POST immediately on failure (creates duplicates)
+- ❌ Creating new job when one is already running
+- ❌ Not checking recent job history before submission
+
 **Pool options** (passed via `executionData.configuration`):
 - **Workspace Pool** (`useWorkspacePool: true`): Production workloads, consistent performance
 - **Starter Pool** (`useStarterPool: true`): Development/testing, shared resources
@@ -172,6 +186,13 @@ The `defaultLakehouse` object (with both `id` and `name`) must be provided in th
 **Endpoint**: `GET /workspaces/{workspaceId}/items/{itemId}/jobs/instances/{jobInstanceId}`
 
 **Job states**: `NotStarted` → `Running` → `Completed` | `Failed` | `Cancelled`
+
+**Polling pattern**:
+1. Submit job once and store `jobInstanceId`
+2. Poll every 10-30 seconds: `GET /jobs/instances/{jobInstanceId}`
+3. Check `status` field for completion
+4. On error during polling, continue polling same job (don't create new job)
+5. Timeout after reasonable duration (e.g., 30 minutes for typical notebooks)
 
 ### Error Handling
 

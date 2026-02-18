@@ -81,6 +81,32 @@ description: >
 
 ---
 
+## Must/Prefer/Avoid
+
+### MUST DO
+- **Check for recent jobs BEFORE creating new notebook runs** — Query job instances from last 5 minutes; if recent job exists, monitor it instead of creating duplicate
+- **Capture job instance ID immediately after POST** — Store job ID before any other operations to enable proper monitoring
+- **Verify workspace capacity assignment** before operations — Workspace must have capacity assigned and active
+- **Verify deployments after upload** — Call getDefinition to confirm notebook content or lakehouse attachments succeeded
+- **Format notebook cells correctly** — Each line in cell source array MUST end with `\n` to prevent code merging
+
+### PREFER
+- **Poll job status with proper intervals** — 10-30 seconds between polls; timeout after reasonable duration (e.g., 30 minutes)
+- **Check job history when POST response is unreadable** — If POST returns "No Content" or unreadable response, query recent jobs (last 1 minute) before retrying
+- **Use Starter Pool for development** — Development/testing workloads should use `useStarterPool: true`
+- **Use Workspace Pool for production** — Production workloads need consistent performance with `useWorkspacePool: true`
+- **Enable lakehouse schemas** during creation — Set `creationPayload.enableSchemas: true` for better table organization
+- **Implement idempotency checks** — Prevent duplicate operations by checking existing state first
+
+### AVOID
+- **Never retry POST with same parameters** — If you have a job ID, only use GET to check status; don't create duplicate job instances
+- **Don't skip capacity verification** — Operations will fail if workspace capacity is paused or unassigned
+- **Avoid immediate POST retries on failures** — Check for existing/active jobs first to prevent duplicates
+- **Don't create new runs if monitoring existing job** — One job at a time; wait for completion before submitting new runs
+- **Don't hardcode workspace/lakehouse IDs** — Discover dynamically via item listing or catalog search APIs
+
+---
+
 
 ## RULES — Read these first, follow them always
 
@@ -90,8 +116,8 @@ description: >
 > **Rule 2 — Verify deployments.**
 > After notebook content upload or lakehouse attachment, call `getDefinition` to confirm success. See SPARK-AUTHORING-CORE.md Notebook Deletion for verification patterns.
 >
-> **Rule 3 — Monitor job execution.**
-> Capture job instance ID after execution and poll status before starting dependent jobs. See SPARK-AUTHORING-CORE.md Job Monitoring / Error Handling for monitoring patterns.
+> **Rule 3 — Prevent duplicate jobs and monitor execution properly.**
+> Before submitting new notebook run, ALWAYS check for recent job instances first (last 5 minutes). If recent job exists, monitor it instead of creating duplicate. After submission, capture job instance ID immediately and poll status - never retry POST. See SPARK-AUTHORING-CORE.md Job Monitoring for patterns.
 
 ---
 
@@ -130,7 +156,7 @@ spark.sql("CREATE SCHEMA IF NOT EXISTS gold")
 # See SPARK-CONSUMPTION-CORE.md for Livy session configuration and management
 az rest --method post --resource "https://api.fabric.microsoft.com" \
   --url "https://api.fabric.microsoft.com/v1/workspaces/$workspace_id/lakehouses/$lakehouse_id/livyapi/versions/2023-12-01/sessions" \
-  --body '{"name": "dev-session", "driverMemory": "4g", "numExecutors": 2}'
+  --body '{"name": "dev-session", "driverMemory": "56g", "driverCores": 8, "executorMemory": "56g", "executorCores": 8, "conf": {"spark.dynamicAllocation.enabled": "true", "spark.fabric.pool.name": "Starter Pool"}}'
 ```
 
 ### Spark Performance Configs

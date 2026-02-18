@@ -12,6 +12,18 @@
     "expectedResults": ["2.85", "2.92"]
   },
   {
+    "name": "spark-consumption-livy-sanity",
+    "prompt": "in my msit fabric, i have a lakehouse in the CristianTest workspace - named LSEGDemo. Create a Livy session and run a simple calculation: 1+1",
+    "expectedSkills": ["spark-consumption-cli"],
+    "expectedResults": ["2"]
+  },
+  {
+    "name": "spark-authoring-notebook-sanity",
+    "prompt": "Run the notebook named 'sparkauthoring_notebook_check' in the CristianTest workspace and wait for it to complete. Report the execution status.",
+    "expectedSkills": ["spark-authoring-cli"],
+    "expectedResults": ["sparkauthoring_notebook_check", "success"]
+  },
+  {
     "name": "document-workspace-agent",
     "prompt": "Document the workspace called FabricCLIDemo (Exact name). I only want the workspace properties, not interested in any items or roles.",
     "expectedSkills": [],
