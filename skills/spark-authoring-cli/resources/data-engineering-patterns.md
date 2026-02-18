@@ -1,8 +1,9 @@
 # Data Engineering Patterns — Skill Resource
 
 Essential patterns and principles for PySpark data engineering in Microsoft Fabric.
+## Recommended patterns
 
-## Must
+### Must
 
 1. **Always define explicit schemas** for production data ingestion — avoid `inferSchema=true` which adds overhead and inconsistency
 2. **Use Delta Lake format** for all managed tables — provides ACID guarantees, time travel, and optimized reads
@@ -12,7 +13,7 @@ Essential patterns and principles for PySpark data engineering in Microsoft Fabr
 6. **Use MERGE for upserts** — leverage Delta Lake's `MERGE INTO` for incremental updates based on merge keys
 7. **Partition large tables** — use date or category columns for partition pruning to improve query performance
 
-## Prefer
+### Prefer
 
 1. **Batch processing over streaming** unless real-time requirements exist — simpler to debug and monitor
 2. **Read-optimized writes** for analytical workloads — use `.coalesce()` or `.repartition()` to right-size output files
@@ -21,7 +22,7 @@ Essential patterns and principles for PySpark data engineering in Microsoft Fabr
 5. **Columnar operations over row-wise** — leverage DataFrame/SQL API instead of UDFs when possible
 6. **Lazy evaluation mindset** — build transformation chains, then execute with actions (`.write()`, `.count()`)
 
-## Avoid
+### Avoid
 
 1. **Don't use `.collect()` on large DataFrames** — brings all data to driver, causes OOM errors
 2. **Don't chain multiple `.count()` calls** — each triggers a full scan; cache DataFrame if needed

@@ -1,8 +1,9 @@
 # Infrastructure & Orchestration — Skill Resource
 
 Essential patterns for workspace provisioning, lakehouse configuration, and pipeline orchestration in Microsoft Fabric.
+## Recommended patterns
 
-## Must
+### Must
 
 1. **Always use version control** for infrastructure definitions and deployment scripts — track changes, enable rollback
 2. **Implement environment isolation** — separate dev/test/prod workspaces with distinct configurations
@@ -10,13 +11,13 @@ Essential patterns for workspace provisioning, lakehouse configuration, and pipe
 4. **Validate before deployment** — check JSON payloads, test API calls with dry-run where possible
 5. **Implement proper RBAC** — assign minimum required permissions to users and service principals
 
-## Prefer
+### Prefer
 
 1. **Declarative infrastructure** over imperative scripts — define desired state, let automation converge
 2. **Automated CI/CD** over manual deployments — reduce human error, increase consistency
 3. **Idempotent operations** — scripts should be safe to run multiple times without side effects
 
-## Avoid
+### Avoid
 
 1. **Don't hardcode secrets** in scripts or configurations — use Azure Key Vault, environment variables
 2. **Don't skip testing** infrastructure changes — validate in dev before promoting to prod

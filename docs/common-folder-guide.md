@@ -187,7 +187,7 @@ After adding a new common document, update relevant skills to reference it in th
 
 ## Token Size Considerations
 
-Common documents can be large (SPARK-AUTHORING-CORE.md is ~16K tokens). Consider:
+Common documents can be large. Consider:
 
 1. **Split by topic** if a document exceeds 10K tokens
 2. **Move reference tables** to a separate `references/` subfolder

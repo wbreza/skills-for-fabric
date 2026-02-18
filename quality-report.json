@@ -141,32 +141,32 @@
       ]
     },
     "spark-authoring-cli": {
-      "total": 7179,
+      "total": 8783,
       "files": [
         {
+          "path": "SKILL.md",
+          "tokens": 3081
+        },
+        {
           "path": "resources\\infrastructure-orchestration.md",
-          "tokens": 2073
+          "tokens": 2077
         },
         {
           "path": "resources\\data-engineering-patterns.md",
-          "tokens": 2023
+          "tokens": 2027
         },
         {
           "path": "resources\\development-workflow.md",
-          "tokens": 1594
-        },
-        {
-          "path": "SKILL.md",
-          "tokens": 1489
+          "tokens": 1598
         }
       ]
     },
     "spark-consumption-cli": {
-      "total": 1725,
+      "total": 3177,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 1725
+          "tokens": 3177
         }
       ]
     },
@@ -202,6 +202,13 @@
     }
   },
   "recommendations": [
+    {
+      "severity": "WARNING",
+      "skill": "spark-authoring-cli",
+      "category": "token_cost",
+      "message": "Skill uses 8,783 tokens (>8,000) - consider splitting or trimming",
+      "impact": "Moderate token costs may impact performance"
+    },
     {
       "severity": "WARNING",
       "skill": "sqldw-consumption-cli",

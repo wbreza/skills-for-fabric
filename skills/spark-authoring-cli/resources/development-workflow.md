@@ -2,7 +2,9 @@
 
 Essential workflow patterns for Spark notebook development in Microsoft Fabric.
 
-## Must
+## Recommended patterns
+
+### Must
 
 1. **Always validate notebook JSON structure** before deployment — malformed JSON causes deployment failures
 2. **Use base64 encoding** for notebook content in Fabric API calls — required by REST API specification
@@ -10,13 +12,13 @@ Essential workflow patterns for Spark notebook development in Microsoft Fabric.
 4. **Use parameterized notebooks** for reusability across environments — avoid hardcoded values
 5. **Follow PySpark best practices** — proper DataFrame operations, avoid driver memory issues
 
-## Prefer
+### Prefer
 
 1. **Local development workflow** — develop in Jupyter locally, validate, then deploy to Fabric
 2. **Session reuse** over creating new sessions — faster iteration during development
 3. **Incremental development** — test small changes before full deployments
 
-## Avoid
+### Avoid
 
 1. **Don't hardcode connection strings** or workspace IDs — use parameters and configuration
 2. **Don't skip local testing** — always validate transformation logic before deploying
