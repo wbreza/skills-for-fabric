@@ -283,11 +283,9 @@ ITEM_ID=$(az rest --method post \
   --query "id" --output tsv)
 ```
 
----
+### Pagination Pattern
 
-## Pagination Pattern
-
-Corresponds to COMMON-CORE.md Pagination.
+Corresponds to COMMON-CORE.md Core Control-Plane REST APIs § Pagination.
 
 The Fabric API uses continuation tokens for paged results. `az rest` combined
 with a simple bash loop handles this:
@@ -320,11 +318,9 @@ ALL_WORKSPACES=$(fetch_all_pages "https://api.fabric.microsoft.com/v1/workspaces
 echo "$ALL_WORKSPACES" | jq '.[].displayName'
 ```
 
----
+### Long-Running Operations (LRO) Pattern
 
-## Long-Running Operations (LRO) Pattern
-
-Corresponds to COMMON-CORE.md Long-Running Operations (LRO).
+Corresponds to COMMON-CORE.md Core Control-Plane REST APIs § Long-Running Operations (LRO).
 
 When an API returns `202 Accepted`, poll the `Location` header URL until a terminal state. Use this reusable helper:
 
@@ -744,7 +740,7 @@ echo "$RESULT" | jq .
 
 ## Gotchas & Troubleshooting (CLI-Specific)
 
-Extends COMMON-CORE.md Gotchas & Troubleshooting with CLI-specific issues.
+Extends COMMON-CORE.md Gotchas, Best Practices & Troubleshooting with CLI-specific issues.
 
 | Symptom | Cause | Fix |
 |---|---|---|
@@ -765,7 +761,9 @@ Extends COMMON-CORE.md Gotchas & Troubleshooting with CLI-specific issues.
 
 ---
 
-## Quick Reference: `az rest` Template
+## Quick Reference
+
+### `az rest` Template
 
 Every Fabric REST API call follows this pattern:
 
@@ -783,9 +781,7 @@ az rest \
 common mistake and produces a cryptic "Can't derive appropriate Azure AD
 resource" error.
 
----
-
-## Quick Reference: Token Audience ↔ CLI Tool Matrix
+### Token Audience ↔ CLI Tool Matrix
 
 | Access Target | Audience for `--resource` | Primary CLI Tool |
 |---|---|---|

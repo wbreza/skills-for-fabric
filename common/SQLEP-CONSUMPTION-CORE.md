@@ -2,10 +2,6 @@
 
 > **Scope**: Read-only / consumption-oriented T-SQL patterns for **Lakehouse SQL analytics endpoints**, **Mirrored Database SQL analytics endpoints**, and **Fabric Data Warehouse (DW)**.
 > This document is *language-agnostic* — no C#, Python, CLI, or SDK references. It covers T-SQL syntax, DDL for read-side objects, system views, security, performance, monitoring, and troubleshooting.
->
-> **Companion files**: Read these companion documents:
-  - [COMMON-CORE.md](./COMMON-CORE.md) (Fabric REST APIs)
-  - [COMMON-CLI.md](./COMMON-CLI.md) (CLI invocation patterns).
 
 ---
 
@@ -133,11 +129,9 @@ FROM dbo.Sales;
 | Triggers | Not supported |
 | Schema/table names with `/` or `\` | Not allowed |
 
----
+### Data Types
 
-## Data Types
-
-### Supported Types
+**Supported Types**
 
 | Category | Types |
 |---|---|
@@ -148,7 +142,7 @@ FROM dbo.Sales;
 | Binary | `varbinary(n)`, `varbinary(max)` — max limit 16 MB in DW |
 | Other | `uniqueidentifier` |
 
-### NOT Supported Types — Use These Alternatives
+**NOT Supported Types — Use These Alternatives**
 
 | Unsupported Type | Alternative | Notes |
 |---|---|---|
@@ -164,7 +158,7 @@ FROM dbo.Sales;
 | `hierarchyid` | No equivalent | |
 | `tinyint` | `smallint` | |
 
-### Delta-to-SQL Type Mapping (SQLEP Auto-Generated Tables)
+**Delta-to-SQL Type Mapping (SQLEP Auto-Generated Tables)**
 
 | Delta / Parquet Type | SQL Type in SQLEP |
 |---|---|
@@ -177,14 +171,14 @@ FROM dbo.Sales;
 | `decimal(p,s)` | `decimal(p,s)` |
 | `binary` | `varbinary(8000)` |
 
-### Collation
+**Collation**
 
 - Default collation: `Latin1_General_100_BIN2_UTF8`
 - Case-insensitive collation is available: `Latin1_General_100_CI_AS_KS_WS_SC_UTF8`
 - Case-insensitive collation for SQL analytics endpoints is coming (announced Jul 2025)
 - Row size limit: **8,060 bytes** per row (same as SQL Server). Exceeding produces error 511 or 611.
 
-### varchar(max) Gotcha — Cross-Item Joins
+**varchar(max) Gotcha — Cross-Item Joins**
 
 When joining tables across items where one has `varchar(max)` and the other has `varchar(8000)` on the same column, results may differ due to data truncation on the 8000-byte side. Cast explicitly to align:
 
@@ -451,7 +445,9 @@ Workspace Admin/Member/Contributor roles see unmasked data by default. DDM prima
 
 ---
 
-## Query Labels
+## Monitoring and Diagnostics
+
+### Query Labels
 
 Label your queries to enable tracking, diagnostics, and workload management.
 
@@ -480,10 +476,6 @@ FROM queryinsights.exec_requests_history
 WHERE label LIKE 'REPORT_%'
 ORDER BY total_elapsed_time_ms DESC;
 ```
-
----
-
-## Monitoring and Diagnostics
 
 ### Dynamic Management Views (DMVs) — Live State
 

@@ -215,7 +215,7 @@ Lakehouse creation auto-provisions a SQL analytics endpoint. Response includes `
 Some item types are asynchronous (follow Long-Running Operations (LRO) pattern). Some require additional definition content (see type-specific APIs).
 
 
-## Pagination
+### Pagination
 
 All list APIs use **continuation-token-based pagination**.
 
@@ -225,8 +225,7 @@ All list APIs use **continuation-token-based pagination**.
 
 You can use `continuationUri` directly. Do **not** modify the token — it is opaque.
 
-
-## Long-Running Operations (LRO)
+### Long-Running Operations (LRO)
 
 > Ref: https://learn.microsoft.com/en-us/rest/api/fabric/articles/long-running-operation
 
@@ -241,7 +240,7 @@ Many mutating operations return `202 Accepted` with:
 
 **Best practices**: Honour `Retry-After`. Use exponential backoff if absent. Set a max timeout. Handle `Failed` gracefully.
 
-## Rate Limiting & Throttling
+### Rate Limiting & Throttling
 
 HTTP `429 Too Many Requests` includes a `Retry-After` header. The caller **must** wait.
 
@@ -350,7 +349,7 @@ POST /v1/workspaces/<workspaceId>/assignToCapacity
 
 Verify `capacityAssignmentProgress` is "Completed" before creating items.
 
-## Gotchas & Troubleshooting
+## Gotchas, Best Practices & Troubleshooting
 
 ### Common Errors
 
@@ -365,8 +364,7 @@ Verify `capacityAssignmentProgress` is "Completed" before creating items.
 | Token size limit | Too many Entra groups or SQL items | Limit groups per user; keep SQL items per workspace <= 40. |
 | TDS connection timeout | Port 1433 blocked or TDS redirect blocked | Open outbound TCP 1433. Allow `*.datawarehouse.fabric.microsoft.com` and `*-pbidedicated.windows.net`. |
 
-
-## Best Practices
+### Best Practices
 
 - **Parameterise all URLs** — base URL, workspace ID, item ID, token audience.
 - **Use type-specific list endpoints** when item properties are needed (e.g. `.../warehouses` returns `connectionString`).

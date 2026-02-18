@@ -32,20 +32,14 @@ description: >
 | Fabric Topology & Key Concepts | [COMMON-CORE.md § Fabric Topology & Key Concepts](../../common/COMMON-CORE.md#fabric-topology--key-concepts) ||
 | Environment URLs | [COMMON-CORE.md § Environment URLs](../../common/COMMON-CORE.md#environment-urls) ||
 | Authentication & Token Acquisition | [COMMON-CORE.md § Authentication & Token Acquisition](../../common/COMMON-CORE.md#authentication--token-acquisition) | Wrong audience = 401; read before any auth issue |
-| Core Control-Plane REST APIs | [COMMON-CORE.md § Core Control-Plane REST APIs](../../common/COMMON-CORE.md#core-control-plane-rest-apis) ||
-| Pagination | [COMMON-CORE.md § Pagination](../../common/COMMON-CORE.md#pagination) ||
-| Long-Running Operations (LRO) | [COMMON-CORE.md § Long-Running Operations (LRO)](../../common/COMMON-CORE.md#long-running-operations-lro) ||
-| Rate Limiting & Throttling | [COMMON-CORE.md § Rate Limiting & Throttling](../../common/COMMON-CORE.md#rate-limiting--throttling) ||
+| Core Control-Plane REST APIs | [COMMON-CORE.md § Core Control-Plane REST APIs](../../common/COMMON-CORE.md#core-control-plane-rest-apis) | Includes pagination, LRO polling, and rate-limiting patterns |
 | OneLake Data Access | [COMMON-CORE.md § OneLake Data Access](../../common/COMMON-CORE.md#onelake-data-access) | Requires `storage.azure.com` token, not Fabric token |
 | Job Execution | [COMMON-CORE.md § Job Execution](../../common/COMMON-CORE.md#job-execution) ||
 | Capacity Management | [COMMON-CORE.md § Capacity Management](../../common/COMMON-CORE.md#capacity-management) ||
-| Gotchas & Troubleshooting | [COMMON-CORE.md § Gotchas & Troubleshooting](../../common/COMMON-CORE.md#gotchas--troubleshooting) ||
-| Best Practices | [COMMON-CORE.md § Best Practices](../../common/COMMON-CORE.md#best-practices) ||
+| Gotchas, Best Practices & Troubleshooting | [COMMON-CORE.md § Gotchas, Best Practices & Troubleshooting](../../common/COMMON-CORE.md#gotchas-best-practices--troubleshooting) ||
 | Tool Selection Rationale | [COMMON-CLI.md § Tool Selection Rationale](../../common/COMMON-CLI.md#tool-selection-rationale) ||
 | Authentication Recipes | [COMMON-CLI.md § Authentication Recipes](../../common/COMMON-CLI.md#authentication-recipes) | `az login` flows and token acquisition |
-| Fabric Control-Plane API via `az rest` | [COMMON-CLI.md § Fabric Control-Plane API via az rest](../../common/COMMON-CLI.md#fabric-control-plane-api-via-az-rest) | **Always pass `--resource https://api.fabric.microsoft.com`** or `az rest` fails |
-| Pagination Pattern | [COMMON-CLI.md § Pagination Pattern](../../common/COMMON-CLI.md#pagination-pattern) ||
-| Long-Running Operations (LRO) Pattern | [COMMON-CLI.md § Long-Running Operations (LRO) Pattern](../../common/COMMON-CLI.md#long-running-operations-lro-pattern) ||
+| Fabric Control-Plane API via `az rest` | [COMMON-CLI.md § Fabric Control-Plane API via az rest](../../common/COMMON-CLI.md#fabric-control-plane-api-via-az-rest) | **Always pass `--resource`**; includes pagination and LRO helpers |
 | OneLake Data Access via `curl` | [COMMON-CLI.md § OneLake Data Access via curl](../../common/COMMON-CLI.md#onelake-data-access-via-curl) | Use `curl` not `az rest` (different token audience) |
 | SQL / TDS Data-Plane Access | [COMMON-CLI.md § SQL / TDS Data-Plane Access](../../common/COMMON-CLI.md#sql--tds-data-plane-access) | `sqlcmd` (Go) connect, query, CSV export |
 | Job Execution (CLI) | [COMMON-CLI.md § Job Execution](../../common/COMMON-CLI.md#job-execution) ||
@@ -53,42 +47,35 @@ description: >
 | Capacity Management (CLI) | [COMMON-CLI.md § Capacity Management](../../common/COMMON-CLI.md#capacity-management) ||
 | Composite Recipes | [COMMON-CLI.md § Composite Recipes](../../common/COMMON-CLI.md#composite-recipes) ||
 | Gotchas & Troubleshooting (CLI-Specific) | [COMMON-CLI.md § Gotchas & Troubleshooting (CLI-Specific)](../../common/COMMON-CLI.md#gotchas--troubleshooting-cli-specific) | `az rest` audience, shell escaping, token expiry |
-| Quick Reference: `az rest` Template | [COMMON-CLI.md § Quick Reference: az rest Template](../../common/COMMON-CLI.md#quick-reference-az-rest-template) ||
-| Quick Reference: Token Audience / CLI Tool Matrix | [COMMON-CLI.md § Quick Reference: Token Audience ↔ CLI Tool Matrix](../../common/COMMON-CLI.md#quick-reference-token-audience--cli-tool-matrix) | Which `--resource` + tool for each service |
+| Quick Reference | [COMMON-CLI.md § Quick Reference](../../common/COMMON-CLI.md#quick-reference) | `az rest` template + token audience/tool matrix |
 | Item-Type Capability Matrix | [SQLEP-CONSUMPTION-CORE.md § Item-Type Capability Matrix](../../common/SQLEP-CONSUMPTION-CORE.md#item-type-capability-matrix) | **Read first** — shows what's read-only (SQLEP) vs read-write (DW) |
 | Connection Fundamentals | [SQLEP-CONSUMPTION-CORE.md § Connection Fundamentals](../../common/SQLEP-CONSUMPTION-CORE.md#connection-fundamentals) | TDS, port 1433, Entra-only, no MARS |
-| Supported T-SQL Surface Area (Consumption Focus) | [SQLEP-CONSUMPTION-CORE.md § Supported T-SQL Surface Area](../../common/SQLEP-CONSUMPTION-CORE.md#supported-t-sql-surface-area-consumption-focus) | **Read before writing T-SQL** |
-| Data Types | [SQLEP-CONSUMPTION-CORE.md § Data Types](../../common/SQLEP-CONSUMPTION-CORE.md#data-types) | No `nvarchar`/`datetime`/`money` |
+| Supported T-SQL Surface Area (Consumption Focus) | [SQLEP-CONSUMPTION-CORE.md § Supported T-SQL Surface Area](../../common/SQLEP-CONSUMPTION-CORE.md#supported-t-sql-surface-area-consumption-focus) | **Read before writing T-SQL** — includes data types (no `nvarchar`/`datetime`/`money`) |
 | Read-Side Objects You Can Create | [SQLEP-CONSUMPTION-CORE.md § Read-Side Objects You Can Create](../../common/SQLEP-CONSUMPTION-CORE.md#read-side-objects-you-can-create) | Views, TVFs, scalar UDFs, procedures |
 | Temporary Tables | [SQLEP-CONSUMPTION-CORE.md § Temporary Tables](../../common/SQLEP-CONSUMPTION-CORE.md#temporary-tables) | Use `DISTRIBUTION = ROUND_ROBIN` for INSERT INTO SELECT support |
 | Cross-Database Queries | [SQLEP-CONSUMPTION-CORE.md § Cross-Database Queries](../../common/SQLEP-CONSUMPTION-CORE.md#cross-database-queries) | 3-part naming, same workspace |
 | Security for Consumption | [SQLEP-CONSUMPTION-CORE.md § Security for Consumption](../../common/SQLEP-CONSUMPTION-CORE.md#security-for-consumption) | GRANT/DENY, RLS, CLS, DDM |
-| Query Labels | [SQLEP-CONSUMPTION-CORE.md § Query Labels](../../common/SQLEP-CONSUMPTION-CORE.md#query-labels) | `OPTION (LABEL = '...')` for Query Insights |
-| Monitoring and Diagnostics | [SQLEP-CONSUMPTION-CORE.md § Monitoring and Diagnostics](../../common/SQLEP-CONSUMPTION-CORE.md#monitoring-and-diagnostics) | DMVs (live) + `queryinsights.*` (30-day history) |
+| Monitoring and Diagnostics | [SQLEP-CONSUMPTION-CORE.md § Monitoring and Diagnostics](../../common/SQLEP-CONSUMPTION-CORE.md#monitoring-and-diagnostics) | Includes query labels; DMVs (live) + `queryinsights.*` (30-day history) |
 | Performance: Best Practices and Troubleshooting | [SQLEP-CONSUMPTION-CORE.md § Performance: Best Practices and Troubleshooting](../../common/SQLEP-CONSUMPTION-CORE.md#performance-best-practices-and-troubleshooting) | Statistics, caching, clustering, query tips |
 | REST API: Refresh SQL Endpoint Metadata | [SQLEP-CONSUMPTION-CORE.md § REST API: Refresh SQL Endpoint Metadata](../../common/SQLEP-CONSUMPTION-CORE.md#rest-api-refresh-sql-endpoint-metadata) | Force metadata sync when SQLEP data is stale after ETL |
 | System Catalog Queries (Metadata Exploration) | [SQLEP-CONSUMPTION-CORE.md § System Catalog Queries](../../common/SQLEP-CONSUMPTION-CORE.md#system-catalog-queries-metadata-exploration) | `sys.tables`, `sys.columns`, `sys.views`, `sys.stats` |
 | Common Consumption Patterns (End-to-End Examples) | [SQLEP-CONSUMPTION-CORE.md § Common Consumption Patterns](../../common/SQLEP-CONSUMPTION-CORE.md#common-consumption-patterns-end-to-end-examples) | Reporting views, cross-DB analytics, temp table staging |
 | Gotchas and Troubleshooting Reference | [SQLEP-CONSUMPTION-CORE.md § Gotchas and Troubleshooting Reference](../../common/SQLEP-CONSUMPTION-CORE.md#gotchas-and-troubleshooting-reference) | 18 numbered issues with cause + resolution |
 | Quick Reference: Consumption Capabilities by Scenario | [SQLEP-CONSUMPTION-CORE.md § Quick Reference: Consumption Capabilities](../../common/SQLEP-CONSUMPTION-CORE.md#quick-reference-consumption-capabilities-by-scenario) | Scenario → approach lookup |
-| Table and Column Metadata | [discovery-queries.md § Table and Column Metadata](references/discovery-queries.md#table-and-column-metadata) ||
-| View and Function Definitions | [discovery-queries.md § View and Function Definitions](references/discovery-queries.md#view-and-function-definitions) ||
+| Schema and Object Discovery | [discovery-queries.md § Schema and Object Discovery](references/discovery-queries.md#schema-and-object-discovery) | Tables, columns, views, functions, procedures, cross-DB |
 | Security Discovery | [discovery-queries.md § Security Discovery](references/discovery-queries.md#security-discovery) ||
 | Statistics and Performance Metadata | [discovery-queries.md § Statistics and Performance Metadata](references/discovery-queries.md#statistics-and-performance-metadata) ||
-| Cross-Database Discovery | [discovery-queries.md § Cross-Database Discovery](references/discovery-queries.md#cross-database-discovery) ||
-| Bash — Query to CSV | [script-templates.md § Bash — Query to CSV](references/script-templates.md#bash--query-to-csv) ||
-| Bash — Parameterized Date Range Export | [script-templates.md § Bash — Parameterized Date Range Export](references/script-templates.md#bash--parameterized-date-range-export) ||
+| Bash — Data Export | [script-templates.md § Bash — Data Export](references/script-templates.md#bash--data-export) | Query to CSV + parameterized date range export |
 | Bash — Schema Discovery Report | [script-templates.md § Bash — Schema Discovery Report](references/script-templates.md#bash--schema-discovery-report) ||
 | Bash — Performance Investigation | [script-templates.md § Bash — Performance Investigation](references/script-templates.md#bash--performance-investigation) ||
-| PowerShell — Query to CSV | [script-templates.md § PowerShell — Query to CSV](references/script-templates.md#powershell--query-to-csv) ||
-| PowerShell — Schema Discovery | [script-templates.md § PowerShell — Schema Discovery](references/script-templates.md#powershell--schema-discovery) ||
+| PowerShell Templates | [script-templates.md § PowerShell Templates](references/script-templates.md#powershell-templates) | Query to CSV + schema discovery |
 | Tool Stack | [SKILL.md § Tool Stack](#tool-stack) ||
 | Connection | [SKILL.md § Connection](#connection) ||
 | Agentic Exploration ("Chat With My Data") | [SKILL.md § Agentic Exploration](#agentic-exploration-chat-with-my-data) | **Start here** for data exploration |
-| Script Generation | [SKILL.md § Script Generation](#script-generation) ||
-| Monitoring and Performance | [SKILL.md § Monitoring and Performance](#monitoring-and-performance) ||
+| Script Generation | [consumption-cli-quickref.md § Script Generation](references/consumption-cli-quickref.md#script-generation) | Formatting flags, piped input, parameterized queries |
+| Monitoring and Performance | [consumption-cli-quickref.md § Monitoring and Performance](references/consumption-cli-quickref.md#monitoring-and-performance) | Active queries DMV, KILL syntax |
 | Gotchas, Rules, Troubleshooting | [SKILL.md § Gotchas, Rules, Troubleshooting](#gotchas-rules-troubleshooting) | **MUST DO / AVOID / PREFER** checklists |
-| Agent Integration Notes | [SKILL.md § Agent Integration Notes](#agent-integration-notes) ||
+| Agent Integration Notes | [consumption-cli-quickref.md § Agent Integration Notes](references/consumption-cli-quickref.md#agent-integration-notes) | Per-agent CLI tips |
 
 ---
 
@@ -216,81 +203,6 @@ $SQLCMD -Q "SELECT name, type_desc FROM sys.objects WHERE type IN ('V','FN','IF'
 
 ---
 
-## Script Generation
-
-### Bash Template
-
-See [references/script-templates.md](references/script-templates.md) for full bash and PowerShell templates.
-
-Key pattern for script generation:
-
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-FABRIC_SERVER="${FABRIC_SERVER:?Set FABRIC_SERVER env var}"
-FABRIC_DB="${FABRIC_DB:?Set FABRIC_DB env var}"
-command -v sqlcmd >/dev/null 2>&1 || { echo "ERROR: sqlcmd not found. Install: winget install sqlcmd"; exit 1; }
-az account show >/dev/null 2>&1 || { echo "Run 'az login' first."; exit 1; }
-
-sqlcmd -S "$FABRIC_SERVER" -d "$FABRIC_DB" -G \
-  -Q "SET NOCOUNT ON; SELECT * FROM dbo.FactSales WHERE SaleDate >= '2025-01-01'" \
-  -W -s"," -h-1 -o results.csv
-echo "Results written to results.csv"
-```
-
-### sqlcmd Output Formatting Flags
-
-| Flag | Purpose | When |
-|---|---|---|
-| `-W` | Trim trailing spaces | Always |
-| `-s","` | Column separator | CSV export |
-| `-s"\t"` | Tab separator | TSV export |
-| `-h-1` | No headers/dashes | Clean CSV body |
-| `-h 1` | Headers, no dashes | CSV with headers |
-| `-w 4000` | Line width | Wide tables |
-| `-o file` | Output to file | Export |
-| `-i file.sql` | Input from file | Complex queries |
-| `-F vertical` | One column per row | Exploration |
-| `SET NOCOUNT ON;` | Suppress row-affected messages | Always in scripts |
-
-### Piped Input
-
-```bash
-# Pipe SQL from stdin
-echo "SELECT TOP 5 * FROM dbo.FactSales" | sqlcmd -S "$FABRIC_SERVER" -d "$FABRIC_DB" -G
-
-# Here-doc for multi-statement
-cat <<'SQL' | sqlcmd -S "$FABRIC_SERVER" -d "$FABRIC_DB" -G
-SET NOCOUNT ON;
-SELECT COUNT(*) AS TotalRows FROM dbo.FactSales;
-SELECT TOP 3 ProductID, SUM(Amount) AS Total FROM dbo.FactSales GROUP BY ProductID ORDER BY Total DESC;
-SQL
-```
-
-### Parameterized Queries (sqlcmd Variables)
-
-```bash
-sqlcmd -S "$FABRIC_SERVER" -d "$FABRIC_DB" -G \
-  -v StartDate="2025-01-01" EndDate="2025-06-30" \
-  -Q "SET NOCOUNT ON; SELECT * FROM dbo.FactSales WHERE SaleDate BETWEEN '$(StartDate)' AND '$(EndDate)'" -W
-```
-
----
-
-## Monitoring and Performance
-
-For full query catalog see [SQLEP-CONSUMPTION-CORE.md § Monitoring and Diagnostics](../../common/SQLEP-CONSUMPTION-CORE.md#monitoring-and-diagnostics) and [script-templates.md § Performance Investigation](references/script-templates.md#bash--performance-investigation).
-
-```bash
-# Active queries
-$SQLCMD -Q "SELECT request_id, session_id, command, status, total_elapsed_time/1000 AS elapsed_sec FROM sys.dm_exec_requests WHERE status='running' ORDER BY total_elapsed_time DESC" -W
-
-# Kill a stuck session (Admin role)
-$SQLCMD -Q "KILL '<distributed_statement_id>'"
-```
-
----
-
 ## Gotchas, Rules, Troubleshooting
 
 For full T-SQL/platform gotchas: [SQLEP-CONSUMPTION-CORE.md](../../common/SQLEP-CONSUMPTION-CORE.md) Gotchas and Troubleshooting Reference and [COMMON-CLI.md](../../common/COMMON-CLI.md) Gotchas & Troubleshooting (CLI-Specific).
@@ -335,10 +247,3 @@ For full T-SQL/platform gotchas: [SQLEP-CONSUMPTION-CORE.md](../../common/SQLEP-
 | No rows but data exists | RLS filtering | Check `USER_NAME()`, verify RLS policies |
 | `sqlcmd` not found | Go version not installed | `winget install sqlcmd` / `brew install sqlcmd` |
 
----
-
-## Agent Integration Notes
-
-- **GitHub Copilot CLI**: `gh copilot suggest -t shell` for `sqlcmd` one-liners; ensure `-G` and `-d` in output; use "explain" mode for errors.
-- **Claude Code / Cowork**: run `sqlcmd -Q "..."` via `bash` tool; follow the Agentic Workflow above; produce scripts using [references/script-templates.md](references/script-templates.md).
-- Always verify `sqlcmd` availability before first SQL operation.

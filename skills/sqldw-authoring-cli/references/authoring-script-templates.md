@@ -1,8 +1,15 @@
 # Authoring Script Templates
 
-Self-contained templates for generating reusable authoring scripts. All templates include prerequisite checks and Entra ID auth.
+Self-contained templates for generating reusable authoring scripts.
 
-## Bash — COPY INTO Ingestion
+**Common prerequisites** (validated in each template):
+- `sqlcmd` (Go) installed — `winget install sqlcmd` / `brew install sqlcmd`
+- `az login` session active
+- Env vars: `FABRIC_SERVER`, `FABRIC_DB`
+
+## Bash Templates
+
+### Bash — COPY INTO Ingestion
 
 ```bash
 #!/usr/bin/env bash
@@ -29,17 +36,15 @@ SET NOCOUNT ON; SELECT COUNT(*) AS row_count FROM $TABLE_NAME" -W -h-1
 echo "✓ Done"
 ```
 
-## Bash — Full ELT Pipeline (Stage → Transform → Load)
+### Bash — Full ELT Pipeline (Stage → Transform → Load)
 
 ```bash
 #!/usr/bin/env bash
 set -euo pipefail
 
-FABRIC_SERVER="${FABRIC_SERVER:?}"
-FABRIC_DB="${FABRIC_DB:?}"
+FABRIC_SERVER="${FABRIC_SERVER:?}" ; FABRIC_DB="${FABRIC_DB:?}"
 STORAGE_PATH="${1:?Usage: $0 <parquet_path>}"
 BATCH_DATE=$(date +%Y-%m-%d)
-
 command -v sqlcmd >/dev/null 2>&1 || { echo "ERROR: sqlcmd not found."; exit 1; }
 az account show >/dev/null 2>&1 || { echo "Run 'az login' first."; exit 1; }
 SQLCMD="sqlcmd -S $FABRIC_SERVER -d $FABRIC_DB -G"
@@ -68,17 +73,15 @@ echo "✓ ELT pipeline complete for $BATCH_DATE"
 $SQLCMD -Q "SET NOCOUNT ON; SELECT COUNT(*) AS fact_rows FROM dbo.FactSales" -W -h-1
 ```
 
-## Bash — Incremental Upsert (DELETE + INSERT with Retry)
+### Bash — Incremental Upsert (DELETE + INSERT with Retry)
 
 ```bash
 #!/usr/bin/env bash
 set -euo pipefail
 
-FABRIC_SERVER="${FABRIC_SERVER:?}"
-FABRIC_DB="${FABRIC_DB:?}"
+FABRIC_SERVER="${FABRIC_SERVER:?}" ; FABRIC_DB="${FABRIC_DB:?}"
 CUTOFF_DATE="${1:?Usage: $0 <cutoff_date YYYY-MM-DD>}"
 MAX_RETRIES=3
-
 command -v sqlcmd >/dev/null 2>&1 || { echo "ERROR: sqlcmd not found."; exit 1; }
 az account show >/dev/null 2>&1 || { echo "Run 'az login' first."; exit 1; }
 
@@ -119,16 +122,14 @@ echo "✗ Failed after $MAX_RETRIES attempts"
 exit 1
 ```
 
-## Bash — Schema Migration (CTAS Workaround)
+### Bash — Schema Migration (CTAS Workaround)
 
 ```bash
 #!/usr/bin/env bash
 set -euo pipefail
 
-FABRIC_SERVER="${FABRIC_SERVER:?}"
-FABRIC_DB="${FABRIC_DB:?}"
+FABRIC_SERVER="${FABRIC_SERVER:?}" ; FABRIC_DB="${FABRIC_DB:?}"
 TABLE="dbo.FactSales"
-
 command -v sqlcmd >/dev/null 2>&1 || { echo "ERROR: sqlcmd not found."; exit 1; }
 az account show >/dev/null 2>&1 || { echo "Run 'az login' first."; exit 1; }
 
@@ -161,17 +162,15 @@ rm -f "$TMPFILE"
 echo "✓ Schema migration complete. Re-apply any GRANT/DENY statements."
 ```
 
-## Bash — Data Recovery via Time Travel
+### Bash — Data Recovery via Time Travel
 
 ```bash
 #!/usr/bin/env bash
 set -euo pipefail
 
-FABRIC_SERVER="${FABRIC_SERVER:?}"
-FABRIC_DB="${FABRIC_DB:?}"
+FABRIC_SERVER="${FABRIC_SERVER:?}" ; FABRIC_DB="${FABRIC_DB:?}"
 TABLE="${1:?Usage: $0 <table> <utc_timestamp>}"
 TIMESTAMP="${2:?Usage: $0 <table> <utc_timestamp>}"
-
 command -v sqlcmd >/dev/null 2>&1 || { echo "ERROR: sqlcmd not found."; exit 1; }
 az account show >/dev/null 2>&1 || { echo "Run 'az login' first."; exit 1; }
 SQLCMD="sqlcmd -S $FABRIC_SERVER -d $FABRIC_DB -G"
@@ -197,14 +196,13 @@ $SQLCMD -Q "DROP TABLE ${TABLE}_Recovered"
 echo "✓ Recovery complete"
 ```
 
-## Bash — Create Stored Procedure
+### Bash — Create Stored Procedure
 
 ```bash
 #!/usr/bin/env bash
 set -euo pipefail
 
-FABRIC_SERVER="${FABRIC_SERVER:?}"
-FABRIC_DB="${FABRIC_DB:?}"
+FABRIC_SERVER="${FABRIC_SERVER:?}" ; FABRIC_DB="${FABRIC_DB:?}"
 
 # Write procedure to file (GO separators required)
 cat > /tmp/create_sp.sql <<'SQL'
@@ -231,7 +229,9 @@ sqlcmd -S "$FABRIC_SERVER" -d "$FABRIC_DB" -G -i /tmp/create_sp.sql
 echo "✓ Procedure created. Execute: EXEC dbo.sp_IncrementalLoad @CutoffDate = '2025-01-01'"
 ```
 
-## PowerShell — COPY INTO Ingestion
+## PowerShell Templates
+
+### PowerShell — COPY INTO Ingestion
 
 ```powershell
 #Requires -Version 5.1
@@ -262,7 +262,7 @@ sqlcmd -S $Server -d $Database -G -Q "SET NOCOUNT ON; SELECT COUNT(*) AS rows FR
 Write-Host "Done"
 ```
 
-## PowerShell — Incremental Upsert with Retry
+### PowerShell — Incremental Upsert with Retry
 
 ```powershell
 #Requires -Version 5.1

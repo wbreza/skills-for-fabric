@@ -23,22 +23,71 @@ description: >
 
 # SQL Endpoint Authoring — CLI Skill
 
-## Prerequisite Knowledge
+## Table of Contents
 
-Read these companion documents — they contain the foundational context this skill depends on:
-
-- [COMMON-CORE.md](../../common/COMMON-CORE.md) — Fabric REST API patterns, authentication, token audiences, item discovery (see Finding Things in Fabric).
-- [COMMON-CLI.md](../../common/COMMON-CLI.md) — `az rest`, `az login`, token acquisition, Fabric REST via CLI.
-- [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) — Full authoring T-SQL surface: DDL, DML, COPY INTO, OPENROWSET, transactions, stored procedures, schema evolution, IDENTITY, time travel, snapshots, CI/CD, gotchas.
-
-Also reference:
-- [SQLEP-CONSUMPTION-CORE.md](../../common/SQLEP-CONSUMPTION-CORE.md) — Read-side patterns (SELECT, views, security, DMVs, monitoring, performance). All consumption material applies to authoring too.
-
-This skill adds: **how to invoke** all authoring scenarios from an agentic terminal using the lowest-footprint tools.
+| Task | Reference | Notes |
+|---|---|---|
+| Finding Workspaces and Items in Fabric | [COMMON-CLI.md § Finding Workspaces and Items in Fabric](../../common/COMMON-CLI.md#finding-workspaces-and-items-in-fabric) | **Mandatory** — *READ link first* [needed for finding workspace id by its name or item id by its name, item type, and workspace id] |
+| Fabric Topology & Key Concepts | [COMMON-CORE.md § Fabric Topology & Key Concepts](../../common/COMMON-CORE.md#fabric-topology--key-concepts) ||
+| Environment URLs | [COMMON-CORE.md § Environment URLs](../../common/COMMON-CORE.md#environment-urls) ||
+| Authentication & Token Acquisition | [COMMON-CORE.md § Authentication & Token Acquisition](../../common/COMMON-CORE.md#authentication--token-acquisition) | Wrong audience = 401; read before any auth issue |
+| Core Control-Plane REST APIs | [COMMON-CORE.md § Core Control-Plane REST APIs](../../common/COMMON-CORE.md#core-control-plane-rest-apis) | Includes pagination, LRO polling, and rate-limiting patterns |
+| OneLake Data Access | [COMMON-CORE.md § OneLake Data Access](../../common/COMMON-CORE.md#onelake-data-access) | Requires `storage.azure.com` token, not Fabric token |
+| Job Execution | [COMMON-CORE.md § Job Execution](../../common/COMMON-CORE.md#job-execution) ||
+| Capacity Management | [COMMON-CORE.md § Capacity Management](../../common/COMMON-CORE.md#capacity-management) ||
+| Gotchas, Best Practices & Troubleshooting (Platform) | [COMMON-CORE.md § Gotchas, Best Practices & Troubleshooting](../../common/COMMON-CORE.md#gotchas-best-practices--troubleshooting) ||
+| Tool Selection Rationale | [COMMON-CLI.md § Tool Selection Rationale](../../common/COMMON-CLI.md#tool-selection-rationale) ||
+| Authentication Recipes | [COMMON-CLI.md § Authentication Recipes](../../common/COMMON-CLI.md#authentication-recipes) | `az login` flows and token acquisition |
+| Fabric Control-Plane API via `az rest` | [COMMON-CLI.md § Fabric Control-Plane API via az rest](../../common/COMMON-CLI.md#fabric-control-plane-api-via-az-rest) | **Always pass `--resource`**; includes pagination and LRO helpers |
+| OneLake Data Access via `curl` | [COMMON-CLI.md § OneLake Data Access via curl](../../common/COMMON-CLI.md#onelake-data-access-via-curl) | Use `curl` not `az rest` (different token audience) |
+| SQL / TDS Data-Plane Access | [COMMON-CLI.md § SQL / TDS Data-Plane Access](../../common/COMMON-CLI.md#sql--tds-data-plane-access) | `sqlcmd` (Go) connect, query, CSV export |
+| Job Execution (CLI) | [COMMON-CLI.md § Job Execution](../../common/COMMON-CLI.md#job-execution) ||
+| OneLake Shortcuts | [COMMON-CLI.md § OneLake Shortcuts](../../common/COMMON-CLI.md#onelake-shortcuts) ||
+| Capacity Management (CLI) | [COMMON-CLI.md § Capacity Management](../../common/COMMON-CLI.md#capacity-management) ||
+| Composite Recipes | [COMMON-CLI.md § Composite Recipes](../../common/COMMON-CLI.md#composite-recipes) ||
+| Gotchas & Troubleshooting (CLI-Specific) | [COMMON-CLI.md § Gotchas & Troubleshooting (CLI-Specific)](../../common/COMMON-CLI.md#gotchas--troubleshooting-cli-specific) | `az rest` audience, shell escaping, token expiry |
+| Quick Reference | [COMMON-CLI.md § Quick Reference](../../common/COMMON-CLI.md#quick-reference) | `az rest` template + token audience/tool matrix |
+| Item-Type Capability Matrix | [SQLEP-CONSUMPTION-CORE.md § Item-Type Capability Matrix](../../common/SQLEP-CONSUMPTION-CORE.md#item-type-capability-matrix) | Shows read-only (SQLEP) vs read-write (DW) |
+| Connection Fundamentals | [SQLEP-CONSUMPTION-CORE.md § Connection Fundamentals](../../common/SQLEP-CONSUMPTION-CORE.md#connection-fundamentals) | TDS, port 1433, Entra-only, no MARS |
+| Supported T-SQL Surface Area (Consumption Focus) | [SQLEP-CONSUMPTION-CORE.md § Supported T-SQL Surface Area](../../common/SQLEP-CONSUMPTION-CORE.md#supported-t-sql-surface-area-consumption-focus) | **Read before writing T-SQL** — includes data types (no `nvarchar`/`datetime`/`money`) |
+| Read-Side Objects You Can Create | [SQLEP-CONSUMPTION-CORE.md § Read-Side Objects You Can Create](../../common/SQLEP-CONSUMPTION-CORE.md#read-side-objects-you-can-create) | Views, TVFs, scalar UDFs, procedures |
+| Temporary Tables | [SQLEP-CONSUMPTION-CORE.md § Temporary Tables](../../common/SQLEP-CONSUMPTION-CORE.md#temporary-tables) ||
+| Cross-Database Queries | [SQLEP-CONSUMPTION-CORE.md § Cross-Database Queries](../../common/SQLEP-CONSUMPTION-CORE.md#cross-database-queries) | 3-part naming, same workspace only |
+| Security for Consumption | [SQLEP-CONSUMPTION-CORE.md § Security for Consumption](../../common/SQLEP-CONSUMPTION-CORE.md#security-for-consumption) | GRANT/DENY, RLS, CLS, DDM |
+| Monitoring and Diagnostics | [SQLEP-CONSUMPTION-CORE.md § Monitoring and Diagnostics](../../common/SQLEP-CONSUMPTION-CORE.md#monitoring-and-diagnostics) | Includes query labels; DMVs (live) + `queryinsights.*` (30-day history) |
+| Performance: Best Practices and Troubleshooting | [SQLEP-CONSUMPTION-CORE.md § Performance: Best Practices and Troubleshooting](../../common/SQLEP-CONSUMPTION-CORE.md#performance-best-practices-and-troubleshooting) | Statistics, caching, clustering, query tips |
+| REST API: Refresh SQL Endpoint Metadata | [SQLEP-CONSUMPTION-CORE.md § REST API: Refresh SQL Endpoint Metadata](../../common/SQLEP-CONSUMPTION-CORE.md#rest-api-refresh-sql-endpoint-metadata) | Force metadata sync when SQLEP is stale after ETL |
+| System Catalog Queries (Metadata Exploration) | [SQLEP-CONSUMPTION-CORE.md § System Catalog Queries](../../common/SQLEP-CONSUMPTION-CORE.md#system-catalog-queries-metadata-exploration) | `sys.tables`, `sys.columns`, `sys.views`, `sys.stats` |
+| Common Consumption Patterns | [SQLEP-CONSUMPTION-CORE.md § Common Consumption Patterns](../../common/SQLEP-CONSUMPTION-CORE.md#common-consumption-patterns-end-to-end-examples) | Reporting views, cross-DB analytics, temp table staging |
+| Gotchas and Troubleshooting (Consumption) | [SQLEP-CONSUMPTION-CORE.md § Gotchas and Troubleshooting Reference](../../common/SQLEP-CONSUMPTION-CORE.md#gotchas-and-troubleshooting-reference) | 18 numbered issues with cause + resolution |
+| Quick Reference: Consumption Capabilities | [SQLEP-CONSUMPTION-CORE.md § Quick Reference: Consumption Capabilities](../../common/SQLEP-CONSUMPTION-CORE.md#quick-reference-consumption-capabilities-by-scenario) ||
+| Authoring Capability Matrix | [SQLEP-AUTHORING-CORE.md § Authoring Capability Matrix](../../common/SQLEP-AUTHORING-CORE.md#authoring-capability-matrix) | **Read first** — DW vs SQLEP authoring scope |
+| Table DDL (DW Only) | [SQLEP-AUTHORING-CORE.md § Table DDL (DW Only)](../../common/SQLEP-AUTHORING-CORE.md#table-ddl-dw-only) | CREATE, CTAS, ALTER, sp_rename, DROP, constraints, schema evolution, IDENTITY |
+| DML Operations (DW Only) | [SQLEP-AUTHORING-CORE.md § DML Operations (DW Only)](../../common/SQLEP-AUTHORING-CORE.md#dml-operations-dw-only) | INSERT...SELECT, UPDATE, DELETE, TRUNCATE, MERGE |
+| Data Ingestion (DW Only) | [SQLEP-AUTHORING-CORE.md § Data Ingestion (DW Only)](../../common/SQLEP-AUTHORING-CORE.md#data-ingestion-dw-only) | COPY INTO, OPENROWSET, method comparison |
+| Transactions (DW Only) | [SQLEP-AUTHORING-CORE.md § Transactions (DW Only)](../../common/SQLEP-AUTHORING-CORE.md#transactions-dw-only) | Snapshot isolation only; write-write conflict rules |
+| Stored Procedures (Authoring Patterns) | [SQLEP-AUTHORING-CORE.md § Stored Procedures (Authoring Patterns)](../../common/SQLEP-AUTHORING-CORE.md#stored-procedures-authoring-patterns) | ETL procs, upsert, CTAS swap, cursor replacement |
+| Time Travel and Warehouse Snapshots | [SQLEP-AUTHORING-CORE.md § Time Travel and Warehouse Snapshots (DW Only)](../../common/SQLEP-AUTHORING-CORE.md#time-travel-and-warehouse-snapshots-dw-only) | FOR TIMESTAMP AS OF; 30-day retention; snapshots GA |
+| Source Control and CI/CD | [SQLEP-AUTHORING-CORE.md § Source Control and CI/CD (DW Only — Preview)](../../common/SQLEP-AUTHORING-CORE.md#source-control-and-cicd-dw-only--preview) | Git integration, SQL DB projects, deployment pipelines |
+| Authoring Permission Model | [SQLEP-AUTHORING-CORE.md § Authoring Permission Model](../../common/SQLEP-AUTHORING-CORE.md#authoring-permission-model) | Contributor minimum for DDL/DML; Admin for GRANT |
+| Authoring Gotchas and Troubleshooting | [SQLEP-AUTHORING-CORE.md § Authoring Gotchas and Troubleshooting](../../common/SQLEP-AUTHORING-CORE.md#authoring-gotchas-and-troubleshooting) | 17-row issue/cause/resolution table |
+| Common Authoring Patterns | [SQLEP-AUTHORING-CORE.md § Common Authoring Patterns](../../common/SQLEP-AUTHORING-CORE.md#common-authoring-patterns-end-to-end-examples) | Incremental load, SCD Type 1, SQLEP view layer |
+| Quick Reference: Authoring Decision Guide | [SQLEP-AUTHORING-CORE.md § Quick Reference: Authoring Decision Guide](../../common/SQLEP-AUTHORING-CORE.md#quick-reference-authoring-decision-guide) | Scenario → recommended approach lookup |
+| Core Authoring via CLI | [authoring-cli-quickref.md § Core Authoring via CLI](references/authoring-cli-quickref.md#core-authoring-via-cli) | Table DDL, DML, data ingestion `sqlcmd` one-liners |
+| Advanced Authoring Patterns via CLI | [authoring-cli-quickref.md § Advanced Authoring Patterns via CLI](references/authoring-cli-quickref.md#advanced-authoring-patterns-via-cli) | Transactions, schema evolution, stored procedures, time travel |
+| Bash Templates | [authoring-script-templates.md § Bash Templates](references/authoring-script-templates.md#bash-templates) | COPY INTO, ELT pipeline, upsert with retry, schema migration, time travel recovery, stored procedure |
+| PowerShell Templates | [authoring-script-templates.md § PowerShell Templates](references/authoring-script-templates.md#powershell-templates) | COPY INTO ingestion, incremental upsert with retry |
+| Tool Stack | [SKILL.md § Tool Stack](#tool-stack) | `sqlcmd` (Go) + `az` CLI + `jq`; verify before first op |
+| Connection | [SKILL.md § Connection](#connection) | FQDN discovery, reusable vars, PowerShell |
+| Script Generation | [authoring-cli-quickref.md § Script Generation](references/authoring-cli-quickref.md#script-generation) | sqlcmd output flags, piped input, parameterized queries |
+| Agentic Workflows | [SKILL.md § Agentic Workflows](#agentic-workflows) | **Start here** — discover schema before any write |
+| Monitoring Authoring Operations | [authoring-cli-quickref.md § Monitoring Authoring Operations](references/authoring-cli-quickref.md#monitoring-authoring-operations) | Active DML/DDL, recent ETL, failed writes |
+| Gotchas, Rules, Troubleshooting | [SKILL.md § Gotchas, Rules, Troubleshooting](#gotchas-rules-troubleshooting) | **MUST DO / AVOID / PREFER** checklists |
+| Agent Integration Notes | [authoring-cli-quickref.md § Agent Integration Notes](references/authoring-cli-quickref.md#agent-integration-notes) | Platform-specific tips (Copilot CLI, Claude Code) |
 
 ---
 
-## Tool Stack and Authoring Scope
+## Tool Stack
 
 | Tool | Role | Install |
 |---|---|---|
@@ -67,227 +116,134 @@ This skill adds: **how to invoke** all authoring scenarios from an agentic termi
 
 ## Connection
 
-Identical to [sqldw-consumption-cli](../sqldw-consumption-cli/SKILL.md) Connection section. Use the same connection patterns:
+### Discover the SQL Endpoint FQDN
+
+Per [COMMON-CLI.md](../../common/COMMON-CLI.md) Discovering Connection Parameters via REST:
 
 ```bash
-# Reusable connection variables (set once)
+WS_ID="<workspaceId>"
+ITEM_ID="<warehouseOrLakehouseId>"
+
+# Warehouse
+az rest --method get \
+  --resource "https://api.fabric.microsoft.com" \
+  --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/warehouses/$ITEM_ID" \
+  --query "properties.connectionString" --output tsv
+
+# Lakehouse SQL endpoint
+az rest --method get \
+  --resource "https://api.fabric.microsoft.com" \
+  --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/lakehouses/$ITEM_ID" \
+  --query "properties.sqlEndpointProperties.connectionString" --output tsv
+```
+
+Result: `<uniqueId>.datawarehouse.fabric.microsoft.com`
+
+### Connect with sqlcmd (Go)
+
+```bash
+# Non-interactive one-shot query
+sqlcmd -S "<endpoint>.datawarehouse.fabric.microsoft.com" -d "<DatabaseName>" -G \
+  -Q "SELECT TOP 10 * FROM dbo.FactSales"
+
+# Service principal (CI/CD)
+SQLCMDPASSWORD="<clientSecret>" \
+sqlcmd -S "<endpoint>.datawarehouse.fabric.microsoft.com" -d "<DatabaseName>" \
+  --authentication-method ActiveDirectoryServicePrincipal \
+  -U "<appId>" \
+  -Q "SELECT COUNT(*) FROM dbo.FactSales"
+```
+
+### Reusable Connection Variables
+
+```bash
+# Set once at script top
 FABRIC_SERVER="<endpoint>.datawarehouse.fabric.microsoft.com"
-FABRIC_DB="<WarehouseName>"
+FABRIC_DB="<DatabaseName>"
 SQLCMD="sqlcmd -S $FABRIC_SERVER -d $FABRIC_DB -G"
 
-# Verify connectivity
-$SQLCMD -Q "SELECT DB_NAME() AS [database], USER_NAME() AS [user]" -W
+# Use throughout
+$SQLCMD -Q "SELECT TOP 5 * FROM dbo.DimProduct"
+$SQLCMD -i myscript.sql
 ```
 
-Discover the FQDN via REST API — see [COMMON-CLI.md](../../common/COMMON-CLI.md) Discovering Connection Parameters via REST or [sqldw-consumption-cli](../sqldw-consumption-cli/SKILL.md) Discover the SQL Endpoint FQDN.
+### PowerShell / Windows CMD
 
----
-
-## Table DDL via CLI (DW Only)
-
-For full DDL patterns (CREATE, CTAS, ALTER, sp_rename, constraints), see [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) Table DDL.
-
-```bash
-# CREATE TABLE
-$SQLCMD -Q "
-CREATE TABLE dbo.FactSales (
-    SaleID bigint NOT NULL,
-    ProductID int NOT NULL,
-    SaleDate date NOT NULL,
-    Amount decimal(19,4) NOT NULL
-)"
-
-# CTAS with explicit types (preferred for populated tables)
-$SQLCMD -Q "
-CREATE TABLE dbo.FactSales_2024 AS
-SELECT SaleID, CAST(Amount AS decimal(19,2)) AS Amount
-FROM dbo.FactSales WHERE SaleDate >= '2024-01-01'"
-
-# ALTER TABLE — add column / DROP TABLE
-$SQLCMD -Q "ALTER TABLE dbo.FactSales ADD Region varchar(50) NULL"
-$SQLCMD -Q "DROP TABLE IF EXISTS dbo.StagingTable"
+```powershell
+$s = "<endpoint>.datawarehouse.fabric.microsoft.com"; $db = "<DatabaseName>"
+sqlcmd -S $s -d $db -G -Q "SELECT TOP 10 * FROM dbo.FactSales"
+# CMD: use set S=... and %S% / %DB% instead of $variables
 ```
 
 ---
 
-## DML via CLI (DW Only)
+## Agentic Workflows
 
-For full DML patterns (INSERT...SELECT, UPDATE with JOIN, DELETE, upsert via DELETE+INSERT), see [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) DML Operations.
+### Schema Discovery Before Authoring
 
-```bash
-# INSERT...SELECT (preferred for bulk)
-$SQLCMD -Q "
-INSERT INTO dbo.FactSales (SaleID, ProductID, SaleDate, Amount)
-SELECT SaleID, ProductID, SaleDate, Amount
-FROM dbo.StagingTable WHERE IsValid = 1"
-
-# Upsert (production-safe: DELETE + INSERT) — use -i for multi-statement
-$SQLCMD -i upsert.sql
-
-# TRUNCATE (fast, preserves history — use instead of DELETE FROM)
-$SQLCMD -Q "TRUNCATE TABLE dbo.StagingTable"
-```
-
-See [references/authoring-script-templates.md](references/authoring-script-templates.md) for full upsert script with retry logic.
-
----
-
-## Data Ingestion via CLI (DW Only)
-
-For full ingestion patterns (COPY INTO options, OPENROWSET + CTAS, OneLake sources), see [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) Data Ingestion.
+Before any write operation, discover the target schema:
 
 ```bash
-# Parquet from ADLS Gen2 (uses caller's Entra ID credentials)
-$SQLCMD -Q "
-COPY INTO dbo.FactSales
-FROM 'https://storageacct.dfs.core.windows.net/container/sales/*.parquet'
-WITH (FILE_TYPE = 'PARQUET')"
+# 1. List tables
+$SQLCMD -Q "SELECT table_schema, table_name FROM information_schema.tables ORDER BY 1,2" -W
 
-# CSV with options
-$SQLCMD -Q "
-COPY INTO dbo.FactSales
-FROM 'https://storageacct.dfs.core.windows.net/container/sales/*.csv'
-WITH (FILE_TYPE = 'CSV', FIRSTROW = 2, FIELDTERMINATOR = ',', ROWTERMINATOR = '\n')"
+# 2. Check columns
+$SQLCMD -Q "SELECT column_name, data_type, is_nullable FROM information_schema.columns WHERE table_name='FactSales' ORDER BY ordinal_position" -W
 
-# OPENROWSET + CTAS (transform-on-ingest)
-$SQLCMD -Q "
-CREATE TABLE dbo.CleanData AS
-SELECT id, UPPER(country) AS Country, CAST(amount AS decimal(19,4)) AS Amount
-FROM OPENROWSET(BULK 'https://storageacct.dfs.core.windows.net/container/raw/*.parquet') AS raw
-WHERE amount > 0"
+# 3. Sample data
+$SQLCMD -Q "SELECT TOP 5 * FROM dbo.FactSales" -W
+
+# 4. Check constraints
+$SQLCMD -Q "SELECT constraint_name, constraint_type FROM information_schema.table_constraints WHERE table_name='FactSales'" -W
+
+# 5. Row counts
+$SQLCMD -Q "SELECT s.name AS [schema], t.name AS [table], SUM(p.rows) AS row_count FROM sys.tables t JOIN sys.schemas s ON t.schema_id=s.schema_id JOIN sys.partitions p ON t.object_id=p.object_id AND p.index_id IN (0,1) GROUP BY s.name, t.name ORDER BY row_count DESC" -W
+
+# 6. Programmability objects
+$SQLCMD -Q "SELECT name, type_desc FROM sys.objects WHERE type IN ('V','FN','IF','P','TF') ORDER BY type_desc, name" -W
 ```
 
-See [references/authoring-script-templates.md](references/authoring-script-templates.md) for full ingestion script templates.
+### Agentic Workflow
 
----
-
-## Transactions via CLI (DW Only)
-
-For full transaction patterns (TRY/CATCH, retry on snapshot conflicts), see [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) Transactions.
-
-Multi-statement transactions require input files (GO separators needed between batch-scoped statements).
-
-```bash
-# Simple transaction via piped input
-cat <<'SQL' | sqlcmd -S "$FABRIC_SERVER" -d "$FABRIC_DB" -G
-BEGIN TRANSACTION;
-INSERT INTO dbo.FactSales SELECT * FROM dbo.StagingTable WHERE IsValid = 1;
-DELETE FROM dbo.StagingTable WHERE IsValid = 1;
-COMMIT TRANSACTION;
-SQL
-
-# Transaction with TRY/CATCH via input file
-sqlcmd -S "$FABRIC_SERVER" -d "$FABRIC_DB" -G -i etl_load.sql
-```
-
-For retry scripts handling error 24556/24706, see [references/authoring-script-templates.md](references/authoring-script-templates.md).
-
----
-
-## Schema Evolution via CLI (DW Only)
-
-For full schema evolution patterns (add/drop/rename columns, CTAS type-change workaround), see [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) Schema Evolution.
-
-```bash
-# Add nullable column (fast metadata op)
-$SQLCMD -Q "ALTER TABLE dbo.FactSales ADD Region varchar(50) NULL"
-
-# Drop column (April 2025+)
-$SQLCMD -Q "ALTER TABLE dbo.FactSales DROP COLUMN Region"
-
-# Change column type (CTAS workaround — ALTER COLUMN not supported)
-$SQLCMD -i schema_migrate.sql
-```
-
-See [references/authoring-script-templates.md](references/authoring-script-templates.md) for the full schema migration script template.
-
-> **Warning**: CTAS + rename loses time-travel history and security. Re-apply GRANT/DENY after swap.
-
----
-
-## Stored Procedures and Programmability via CLI
-
-For full procedure patterns, see [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) Stored Procedures (Authoring Patterns).
-
-```bash
-# Create procedure (use -i for multi-statement with GO)
-sqlcmd -S "$FABRIC_SERVER" -d "$FABRIC_DB" -G -i create_sp.sql
-
-# Execute procedure
-$SQLCMD -Q "EXEC dbo.sp_LoadFactSales @BatchDate = '2025-06-15'"
-
-# Create view on Lakehouse SQLEP (read-only endpoint — views/funcs/procs allowed)
-sqlcmd -S "$LAKEHOUSE_SERVER" -d "$LAKEHOUSE_DB" -G -i create_views.sql
-```
-
-For procedure creation templates, see [references/authoring-script-templates.md](references/authoring-script-templates.md).
-
----
-
-## Time Travel and Recovery via CLI (DW Only)
-
-For full time travel and snapshot patterns, see [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) Time Travel and Warehouse Snapshots.
-
-```bash
-# Query data as it existed at a specific time (UTC)
-$SQLCMD -Q "
-SELECT * FROM dbo.FactSales
-OPTION (FOR TIMESTAMP AS OF '2025-06-14T23:59:59.999')" -W
-
-# Recover deleted data via CTAS + merge back
-$SQLCMD -Q "
-CREATE TABLE dbo.FactSales_Recovered AS
-SELECT * FROM dbo.FactSales
-OPTION (FOR TIMESTAMP AS OF '2025-06-14T23:59:59.999')"
-```
-
-See [references/authoring-script-templates.md](references/authoring-script-templates.md) for the full recovery script template.
-
----
-
-## Monitoring Authoring Operations
-
-Same tools as consumption monitoring ([SQLEP-CONSUMPTION-CORE.md](../../common/SQLEP-CONSUMPTION-CORE.md) Monitoring and Diagnostics). Key authoring-specific queries:
-
-```bash
-# Active DML/DDL operations
-$SQLCMD -Q "SELECT request_id, session_id, command, status, total_elapsed_time/1000 AS sec FROM sys.dm_exec_requests WHERE command IN ('INSERT','UPDATE','DELETE','MERGE','CREATE TABLE','COPY') ORDER BY total_elapsed_time DESC" -W
-
-# Recent ETL queries (last 24h)
-$SQLCMD -Q "SELECT TOP 20 distributed_statement_id, login_name, label, total_elapsed_time_ms FROM queryinsights.exec_requests_history WHERE start_time >= DATEADD(HOUR,-24,GETUTCDATE()) AND label LIKE 'ETL_%' ORDER BY total_elapsed_time_ms DESC" -W
-
-# Failed writes (last 7d) — detect snapshot conflicts
-$SQLCMD -Q "SELECT TOP 10 distributed_statement_id, command, start_time, status FROM queryinsights.exec_requests_history WHERE status='Failed' AND start_time >= DATEADD(DAY,-7,GETUTCDATE()) ORDER BY start_time DESC" -W
-```
+1. **Discover** → Run steps 1–4 to understand available tables/columns.
+2. **Sample** → `SELECT TOP 5` on relevant tables.
+3. **Formulate** → Select pattern from [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) (Table DDL through Common Authoring Patterns).
+4. **Execute** → `$SQLCMD -Q "..."` or `$SQLCMD -i file.sql` for multi-statement.
+5. **Verify** → Query affected table (`SELECT COUNT(*)`, `SELECT TOP 5`).
+6. **Optionally script** → Generate reusable `.sh` or `.ps1` using [references/authoring-script-templates.md](references/authoring-script-templates.md).
 
 ---
 
 ## Gotchas, Rules, Troubleshooting
 
-For full authoring gotchas: [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) Authoring Gotchas and Troubleshooting (20-row table).
+For full authoring gotchas: [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) Authoring Gotchas and Troubleshooting.
 For CLI-specific issues: [COMMON-CLI.md](../../common/COMMON-CLI.md) Gotchas & Troubleshooting (CLI-Specific).
 
 ### MUST DO
 
-- **Verify workspace has capacity before creating warehouse** — call `GET /v1/workspaces/{id}` and check `capacityId` field (see COMMON-CORE.md Create Workspace and Capacity Management).
-- **Always `-d <WarehouseName>`** — FQDN alone is insufficient.
-- **Always `-G` or `--authentication-method`** — SQL auth not supported.
-- **`az login` first** — ActiveDirectoryDefault uses az session.
+- **Verify workspace has capacity before creating warehouse** — call `GET /v1/workspaces/{id}` and check `capacityId`.
+- **Always `-d <DatabaseName>`** — FQDN alone is insufficient.
+- **Always `-G` or `--authentication-method`** — SQL auth not supported on Fabric.
+- **`az login` first** — `ActiveDirectoryDefault` uses az session. No session → cryptic failure.
+- **`SET NOCOUNT ON;`** in scripts — suppresses row-count messages that corrupt output.
 - **Use `-i file.sql`** for multi-statement batches (CREATE PROCEDURE, transactions with GO separators).
 - **Label authoring queries** with `OPTION (LABEL = 'ETL_description')`.
-- **Use `SET NOCOUNT ON;`** at top of all script files.
 - **Use explicit `CAST()`** in CTAS to control output types.
 - **Keep transactions short** — long transactions increase conflict window.
 
 ### AVOID
 
-- **Singleton `INSERT ... VALUES`** at scale — creates tiny Parquet files, destroys performance. Use INSERT...SELECT, CTAS, or COPY INTO.
-- **`DROP TABLE IF EXISTS` + `CREATE TABLE`** to refresh — loses time-travel history. Use `TRUNCATE TABLE` + `INSERT INTO` instead.
+- **ODBC sqlcmd** (`/opt/mssql-tools/bin/sqlcmd`) — requires ODBC driver. Use Go version.
+- **Omitting `-W`** in scripts — trailing spaces corrupt CSV.
+- **Singleton `INSERT ... VALUES`** at scale — creates tiny Parquet files. Use INSERT...SELECT, CTAS, or COPY INTO.
+- **`DROP TABLE IF EXISTS` + `CREATE TABLE`** to refresh — loses time-travel history. Use `TRUNCATE TABLE` + `INSERT INTO`.
 - **MERGE in production** — preview, table-level conflict detection. Use DELETE + INSERT.
-- **ALTER COLUMN** — not supported. Use CTAS workaround (Schema Evolution section).
+- **ALTER COLUMN** — not supported. Use CTAS workaround (Schema Evolution).
 - **Variables in CTAS** — not allowed. Wrap in dynamic SQL: `EXEC sp_executesql N'CREATE TABLE ...'`.
 - **DML on Lakehouse/Mirrored DB SQLEP** — read-only for table data. Only views/funcs/procs can be authored.
 - **Concurrent UPDATE/DELETE on same table** — snapshot isolation conflicts at table level. Serialize writes.
+- **Hardcoded FQDNs** — discover via REST API (Connection section).
+- **MARS** — not supported. Remove `MultipleActiveResultSets` from connection strings.
 
 ### PREFER
 
@@ -299,6 +255,10 @@ For CLI-specific issues: [COMMON-CLI.md](../../common/COMMON-CLI.md) Gotchas & T
 - **`-i file.sql`** over `-Q "..."` for anything beyond simple one-liners.
 - **Piped here-doc** for multi-statement batches without GO requirements.
 - **CTAS + sp_rename** for large-scale transforms instead of UPDATE.
+- **`sqlcmd (Go) -G`** over curl+token for SQL queries.
+- **`-Q`** (non-interactive exit) for agentic use.
+- **`-F vertical`** for exploration of wide tables.
+- **Env vars** (`FABRIC_SERVER`, `FABRIC_DB`) for script reuse.
 
 ### TROUBLESHOOTING
 
@@ -308,63 +268,13 @@ For CLI-specific issues: [COMMON-CLI.md](../../common/COMMON-CLI.md) Gotchas & T
 | COPY INTO auth error | Grant Storage Blob Data Reader on ADLS; or SAS in CREDENTIAL |
 | COPY INTO from OneLake fails | Provision workspace identity; check firewall rules |
 | CTAS unexpected types | Use explicit `CAST()` in SELECT |
-| Variables in CTAS fail | Wrap in `sp_executesql` |
-| `ALTER COLUMN` not supported | CTAS workaround: new table → drop old → rename |
 | Singleton INSERT poor perf | Remediate: CTAS + drop + rename to consolidate Parquet |
 | Proc CREATE fails with `-Q` | Use `-i file.sql` (GO separators needed) |
-| MERGE fails intermittently | Use DELETE + INSERT pattern instead |
-| DROP+CREATE loses time travel | Use TRUNCATE + INSERT to preserve history |
 | sp_rename on SQLEP fails | Only available on Warehouse, not Lakehouse/Mirrored DB |
 | Deploy drops/recreates table | Avoid ALTER TABLE in DB project; apply manually |
-| Compaction conflicts | Keep transactions short; retry on conflict |
+| `Login failed for user` | Verify `-d` matches item name exactly (case-sensitive) |
+| `Cannot open server` / `Login timeout expired` | Re-discover FQDN via REST API; check port 1433 / firewall |
+| `ActiveDirectoryDefault` failure | `az login` expired — `az login --tenant <tenantId>` |
+| Garbled CSV / `(N rows affected)` in file | Add `-W -s"," -w 4000`; prepend `SET NOCOUNT ON;` |
+| `sqlcmd` not found | Install Go version: `winget install sqlcmd` |
 
----
-
-## Agentic Workflows
-
-### Agentic Exploration Before Authoring
-
-Before any write operation, discover the target schema:
-
-1. **List tables** → `$SQLCMD -Q "SELECT table_schema, table_name FROM information_schema.tables ORDER BY 1,2" -W`
-2. **Check columns** → `$SQLCMD -Q "SELECT column_name, data_type, is_nullable FROM information_schema.columns WHERE table_name='FactSales' ORDER BY ordinal_position" -W`
-3. **Sample data** → `$SQLCMD -Q "SELECT TOP 5 * FROM dbo.FactSales" -W`
-4. **Check constraints** → `$SQLCMD -Q "SELECT constraint_name, constraint_type FROM information_schema.table_constraints WHERE table_name='FactSales'" -W`
-5. **Proceed** with DDL/DML based on what was discovered.
-
-### Agentic Script Generation Workflow
-
-1. User describes intent ("load sales data from ADLS", "add a column", "create upsert procedure").
-2. Agent discovers current schema (steps above).
-3. Agent selects appropriate pattern from [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) (Table DDL through Source Control and CI/CD).
-4. Agent generates a self-contained `.sh` or `.ps1` script using templates from [references/authoring-script-templates.md](references/authoring-script-templates.md).
-5. Agent explains what the script does and any prerequisites (storage access, workspace role).
-
----
-
-## Agent Integration Notes
-
-### GitHub Copilot CLI / GitHub Copilot
-
-- Generate `sqlcmd` one-liners for DDL/DML or complete `.sql` + `.sh` file pairs.
-- Ensure generated commands always include `-G` and `-d`.
-- For COPY INTO, remind the user about Storage Blob Data Reader role requirement.
-
-### Claude Code / Cowork
-
-- Use `bash` tool to execute `sqlcmd -Q "..."` or `sqlcmd -i file.sql` directly.
-- For multi-statement authoring (procedures, transactions): write a `.sql` file first, then execute with `-i`.
-- Always verify `sqlcmd` availability and `az login` session before first use.
-- After writes: verify success by querying affected table (`SELECT COUNT(*)`, `SELECT TOP 5`).
-
-### Common Agent Pattern
-
-```text
-User: "Create a monthly sales summary table from FactSales"
-Agent:
-1. Discover FactSales schema (columns, types)
-2. Formulate CTAS with GROUP BY YEAR/MONTH and explicit CASTs
-3. Execute via sqlcmd
-4. Verify result (row count, sample)
-5. Optionally generate reusable script
-```

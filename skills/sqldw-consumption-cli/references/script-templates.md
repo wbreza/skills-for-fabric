@@ -2,7 +2,9 @@
 
 Self-contained templates for generating reusable query scripts.
 
-## Bash — Query to CSV
+## Bash — Data Export
+
+### Query to CSV
 
 ```bash
 #!/usr/bin/env bash
@@ -37,7 +39,7 @@ echo "$QUERY" | sqlcmd -S "$FABRIC_SERVER" -d "$FABRIC_DB" -G \
 echo "✓ Written to $OUTPUT_FILE ($(wc -l < "$OUTPUT_FILE") lines)"
 ```
 
-## Bash — Parameterized Date Range Export
+### Parameterized Date Range Export
 
 ```bash
 #!/usr/bin/env bash
@@ -143,7 +145,9 @@ FROM queryinsights.frequently_run_queries
 ORDER BY execution_count DESC" -W
 ```
 
-## PowerShell — Query to CSV
+## PowerShell Templates
+
+### Query to CSV
 
 ```powershell
 #Requires -Version 5.1
@@ -170,7 +174,7 @@ sqlcmd -S $Server -d $Database -G -Q $query -W -s"," -w 4000 -h 1 -o $OutputFile
 Write-Host "Written to $OutputFile"
 ```
 
-## PowerShell — Schema Discovery
+### Schema Discovery
 
 ```powershell
 #Requires -Version 5.1

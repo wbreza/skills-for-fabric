@@ -3,7 +3,9 @@
 Queries for deep schema exploration beyond the basics in SKILL.md Schema Discovery Sequence.
 All queries work on Warehouse, Lakehouse SQLEP, and Mirrored DB SQLEP.
 
-## Table and Column Metadata
+## Schema and Object Discovery
+
+### Table and Column Metadata
 
 ```bash
 # All columns across all tables with types
@@ -51,7 +53,7 @@ JOIN sys.foreign_key_columns fkc ON fk.object_id = fkc.constraint_object_id
 ORDER BY child_table, fk_name" -W
 ```
 
-## View and Function Definitions
+### View and Function Definitions
 
 ```bash
 # View definitions (source SQL)
@@ -93,6 +95,16 @@ FROM sys.parameters p
 JOIN sys.procedures pr ON p.object_id = pr.object_id
 WHERE p.parameter_id > 0
 ORDER BY [schema], [procedure], p.parameter_id" -W
+```
+
+### Cross-Database Discovery
+
+```bash
+# List all accessible databases in the workspace
+$SQLCMD -Q "SELECT name, create_date FROM sys.databases ORDER BY name" -W
+
+# Tables in another database (3-part name)
+$SQLCMD -Q "SELECT table_schema, table_name FROM OtherDatabase.information_schema.tables ORDER BY table_schema, table_name" -W
 ```
 
 ## Security Discovery
@@ -144,14 +156,4 @@ ORDER BY [schema], [table], stat_name" -W
 
 # Data clustering info (DW only) — see SQLEP-CONSUMPTION-CORE.md § Performance for full query
 $SQLCMD -Q "SELECT OBJECT_SCHEMA_NAME(ic.object_id) AS [schema], OBJECT_NAME(ic.object_id) AS [table], COL_NAME(ic.object_id, ic.column_id) AS cluster_column FROM sys.index_columns ic JOIN sys.indexes i ON ic.object_id = i.object_id AND ic.index_id = i.index_id WHERE i.type_desc = 'CLUSTERED COLUMNSTORE' ORDER BY [schema], [table], ic.key_ordinal" -W
-```
-
-## Cross-Database Discovery
-
-```bash
-# List all accessible databases in the workspace
-$SQLCMD -Q "SELECT name, create_date FROM sys.databases ORDER BY name" -W
-
-# Tables in another database (3-part name)
-$SQLCMD -Q "SELECT table_schema, table_name FROM OtherDatabase.information_schema.tables ORDER BY table_schema, table_name" -W
 ```
