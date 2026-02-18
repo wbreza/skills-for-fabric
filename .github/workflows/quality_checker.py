@@ -595,21 +595,15 @@ class QualityChecker:
         skill_dir = skill_path.parent
         total_tokens = 0
         file_costs = []
-        
-        # Walk all files in the skill directory
-        for root, dirs, filenames in os.walk(skill_dir):
-            for filename in filenames:
-                if filename.endswith(('.md', '.py', '.sh', '.ps1', '.json', '.sql', '.txt')):
-                    filepath = Path(root) / filename
-                    try:
-                        with open(filepath, 'r', encoding='utf-8', errors='ignore') as f:
-                            content = f.read()
-                        tokens = self.count_tokens(content)
-                        total_tokens += tokens
-                        rel_path = str(filepath.relative_to(skill_dir))
-                        file_costs.append({'path': rel_path, 'tokens': tokens})
-                    except Exception:
-                        pass
+        try:
+            with open(skill_path, 'r', encoding='utf-8', errors='ignore') as f:
+                content = f.read()
+            tokens = self.count_tokens(content)
+            total_tokens += tokens
+            rel_path = str(skill_path.relative_to(skill_dir))
+            file_costs.append({'path': rel_path, 'tokens': tokens})
+        except Exception:
+            pass
         
         # Sort by tokens descending
         file_costs.sort(key=lambda x: -x['tokens'])
