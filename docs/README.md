@@ -14,7 +14,7 @@ New to FabricSkills? Start here:
 ## Contributor Guides
 
 ### MICROSOFT Internal 
-* ### Presentation on [Fabric Skills Creator Guidelines](https://microsoft-my.sharepoint.com/:p:/p/cristp/IQAMk2UjpXoHRqh6YXPYdh0lASTthBCKK90RiExuHcsfBkQ?e=LlH489)*
+* ### Presentation on [Fabric Skills Creator Guidelines](https://microsoft-my.sharepoint.com/:p:/p/cristp/IQAMk2UjpXoHRqh6YXPYdh0lASTthBCKK90RiExuHcsfBkQ?e=LlH489)
 * ### Document with details [AISkillsGuide](https://microsoft-my.sharepoint.com/:w:/p/cristp/IQAWcfOxwVSYSKsUel3j7V5ZAbUSkh-idunkJ-buXMhDKck?e=VrwpnB)
 
 | Guide | Purpose |
