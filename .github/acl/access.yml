@@ -22,3 +22,5 @@ configuration:
     role: Pull
   - team: bocrivatdirects
     role: Pull
+  - member: akshaim
+    role: Pull
