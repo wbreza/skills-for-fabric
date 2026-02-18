@@ -189,6 +189,22 @@ Example:
 
 When a release is made, maintainers will move `[Unreleased]` entries to a versioned section.
 
+## Creating a Release (Maintainers)
+
+To create a full release (catalog update, version stamp, tag, and GitHub release), run:
+
+```powershell
+.\ReleaseScripts\CreateFullRelease.ps1
+```
+
+This interactive script will:
+1. Regenerate the skill catalog from `skills/*/SKILL.md` frontmatter
+2. Show the 3 most recent version tags and suggest the next patch version
+3. Stamp the version in `package.json`, `marketplace.json`, and related files
+4. Commit, tag, push, and create a GitHub Release
+
+**Prerequisites:** `git`, `python`, and `gh` (GitHub CLI) must be installed and in PATH.
+
 ## Generating Changelog (Maintainers)
 
 Use the changelog generator to create release notes from merged PRs:
