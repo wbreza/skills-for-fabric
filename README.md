@@ -96,6 +96,7 @@ For interactive operations via MCP servers - no SDK/driver setup needed.
 |-------|-------------|
 | `sqldw-consumption-cli` | Query Warehouses, Lakehouse SQL Endpoints, and Mirrored Databases from CLI environments |
 | `spark-consumption-cli` | Query and analyze Microsoft Fabric Lakehouse tables  |
+| `powerbi-consumption-cli` | Query semantic model metadata and run DAX against Power BI models |
 
 ### Utility Skills
 

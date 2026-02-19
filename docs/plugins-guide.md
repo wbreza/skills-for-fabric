@@ -11,7 +11,7 @@ FabricSkills offers two plugin bundles targeting different user personas:
 | Plugin | Target User | Skills Included |
 |--------|-------------|-----------------|
 | `authoring` | Developers writing code | sqldw-authoring-cli, spark-authoring-cli |
-| `consumption` | Users exploring data | sqldw-consumption-cli, spark-consumption-cli |
+| `consumption` | Users exploring data | sqldw-consumption-cli, spark-consumption-cli, powerbi-consumption-cli |
 
 Both plugins include `check-updates` for version management.
 

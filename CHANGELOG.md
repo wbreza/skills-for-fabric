@@ -7,11 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
+### Added (2026-02-19)
+- **Consumer Skills**: `powerbi-consumption-cli`
+
+### Added (2026-02-16)
 - New `agents/FabricDataEngineer.agent.md` data engineering orchestration agent for medallion resource guidance.
 - New `agents/FabricAdmin.agent.md` administration orchestration agent for capacity, governance, cost optimization, and workspace documentation.
 - New `agents/FabricAppDev.agent.md` application developer agents, for building applications connected to Fabric 
-
 - Hybrid architecture documentation updates describing Agents → Skills → Common layering and the skill-vs-agent decision framework.
 
 ### Changed

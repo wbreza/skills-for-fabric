@@ -1,11 +1,39 @@
 {
   "overall_status": "WARNING",
-  "files_scanned": 6,
+  "files_scanned": 7,
   "critical_count": 0,
-  "warning_count": 8,
+  "warning_count": 9,
   "semantic_conflicts": [],
   "duplicate_triggers": [],
   "ambiguous_triggers": [
+    {
+      "trigger_phrase": "run sql",
+      "skills": [
+        {
+          "skill": "powerbi-consumption-cli",
+          "match": "description contains \"query\""
+        },
+        {
+          "skill": "sqldw-consumption-cli",
+          "match": "description contains \"sql query\""
+        }
+      ],
+      "ambiguity": "Could match 2 skills"
+    },
+    {
+      "trigger_phrase": "query",
+      "skills": [
+        {
+          "skill": "powerbi-consumption-cli",
+          "match": "description contains \"query\""
+        },
+        {
+          "skill": "sqldw-consumption-cli",
+          "match": "description contains \"query\""
+        }
+      ],
+      "ambiguity": "Could match 2 skills"
+    },
     {
       "trigger_phrase": "describe schema",
       "skills": [
@@ -22,21 +50,15 @@
     }
   ],
   "broken_references": [],
-  "structural_issues": [
-    {
-      "skill": "spark-authoring-cli",
-      "severity": "WARNING",
-      "message": "Missing Must/Prefer/Avoid or Gotchas/Rules sections"
-    }
-  ],
+  "structural_issues": [],
   "content_warnings": [
     {
       "skill": "check-updates",
-      "message": "Link may be broken (HTTP 404): https://github.com/<owner..."
+      "message": "Link may be broken (HTTP 404): https://api.github.com/repos/<owner..."
     },
     {
       "skill": "check-updates",
-      "message": "Link may be broken (HTTP 404): https://api.github.com/repos/<owner..."
+      "message": "Link may be broken (HTTP 404): https://github.com/<owner..."
     },
     {
       "skill": "e2e-medallion-architecture",
@@ -76,12 +98,22 @@
       "code_blocks_tagged": true,
       "untagged_code_blocks": 0
     },
+    "powerbi-consumption-cli": {
+      "has_frontmatter": true,
+      "has_name": true,
+      "has_description": true,
+      "has_update_notice": true,
+      "has_must_prefer_avoid": true,
+      "has_examples": true,
+      "code_blocks_tagged": true,
+      "untagged_code_blocks": 0
+    },
     "spark-authoring-cli": {
       "has_frontmatter": true,
       "has_name": true,
       "has_description": true,
       "has_update_notice": true,
-      "has_must_prefer_avoid": false,
+      "has_must_prefer_avoid": true,
       "has_examples": true,
       "code_blocks_tagged": true,
       "untagged_code_blocks": 0
@@ -136,21 +168,30 @@
         }
       ]
     },
-    "spark-authoring-cli": {
-      "total": 3081,
+    "powerbi-consumption-cli": {
+      "total": 2793,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 3081
+          "tokens": 2793
+        }
+      ]
+    },
+    "spark-authoring-cli": {
+      "total": 3578,
+      "files": [
+        {
+          "path": "SKILL.md",
+          "tokens": 3578
         }
       ]
     },
     "spark-consumption-cli": {
-      "total": 3152,
+      "total": 3120,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 3152
+          "tokens": 3120
         }
       ]
     },
@@ -178,6 +219,20 @@
       "severity": "WARNING",
       "skill": null,
       "category": "disambiguation",
+      "message": "Trigger \"run sql\" matches multiple skills: powerbi-consumption-cli, sqldw-consumption-cli",
+      "impact": "May cause incorrect skill routing"
+    },
+    {
+      "severity": "WARNING",
+      "skill": null,
+      "category": "disambiguation",
+      "message": "Trigger \"query\" matches multiple skills: powerbi-consumption-cli, sqldw-consumption-cli",
+      "impact": "May cause incorrect skill routing"
+    },
+    {
+      "severity": "WARNING",
+      "skill": null,
+      "category": "disambiguation",
       "message": "Trigger \"describe schema\" matches multiple skills: sqldw-authoring-cli, sqldw-consumption-cli",
       "impact": "May cause incorrect skill routing"
     }
@@ -185,6 +240,7 @@
   "similarity_matrix": {
     "skills": [
       "e2e-medallion-architecture",
+      "powerbi-consumption-cli",
       "spark-authoring-cli",
       "spark-consumption-cli",
       "sqldw-authoring-cli",
@@ -193,13 +249,23 @@
     "matrix": [
       [
         1.0,
+        0.07,
         0.22,
         0.14,
         0.07,
         0.08
       ],
       [
+        0.07,
+        1.0,
+        0.08,
+        0.06,
+        0.11,
+        0.15
+      ],
+      [
         0.22,
+        0.08,
         1.0,
         0.13,
         0.09,
@@ -207,6 +273,7 @@
       ],
       [
         0.14,
+        0.06,
         0.13,
         1.0,
         0.08,
@@ -214,6 +281,7 @@
       ],
       [
         0.07,
+        0.11,
         0.09,
         0.08,
         1.0,
@@ -221,6 +289,7 @@
       ],
       [
         0.08,
+        0.15,
         0.09,
         0.14,
         0.17,
