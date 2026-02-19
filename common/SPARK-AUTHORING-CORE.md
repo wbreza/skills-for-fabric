@@ -99,7 +99,16 @@ df.write.format("delta").saveAsTable("silver.cleansed_data")
 
 ## Notebook Management
 
-**IMPORTANT: All creation and definition calls return HTTP 202 Accepted (async).** You must:
+### Notebook Creation
+
+
+**Endpoint**: `POST /workspaces/{workspaceId}/items`
+
+Two workflows: (1) create empty notebook (omit `definition`), then deploy content separately via `POST /v1/workspaces/{workspaceId}/notebooks/{notebookId}/updateDefinition`; (2) create with content in a single operation:
+**IMPORTANT: All creation and definition calls return HTTP 202 Accepted (async).** 
+
+You must:
+
 1. Capture the `Location` header from the 202 response
 2. Poll `GET {Location}` until `status == "Succeeded"`
 3. For `getDefinition`, call `GET {Location}/result` to retrieve the actual content
@@ -146,8 +155,6 @@ PATCH /workspaces/{workspaceId}/items/{itemId}/definition
 ### Notebook with Content Creation
 
 **Endpoint**: `POST /workspaces/{workspaceId}/items`
-
-Create and populate in a single operation:
 
 ```json
 {
@@ -277,13 +284,62 @@ The `defaultLakehouse` object (with both `id` and `name`) must be provided in th
 
 ## CI/CD & Automation Patterns
 
-Conceptual overview: deploy Fabric items via REST API from CI/CD pipelines (source control → build/validate → deploy → test → production). Separate environments (dev/test/prod) with parameterized workspace and lakehouse IDs. Clear notebook outputs before commit; use modular notebook design.
+### Deployment Pipeline Structure
+
+| Stage | Activity | Method |
+|---|---|---|
+| Source Control | Notebooks stored as `.ipynb` files in Git | Git integration |
+| Build | Validate notebook format, lint PySpark code | CI pipeline |
+| Deploy | Upload to Fabric workspace | REST API (`POST /workspaces/{workspaceId}/items`) |
+| Test | Execute notebooks with test data | Job API (`POST .../jobs/instances?jobType=RunNotebook`) |
+| Production | Deploy to production workspace | REST API with prod workspace IDs |
+
+### Environment Management
+
+Separate environments (dev/test/prod) with parameterized workspace and lakehouse IDs. Configuration pattern:
+
+```json
+{
+  "environments": {
+    "dev":  { "workspaceId": "<dev-ws-id>",  "lakehouseId": "<dev-lh-id>" },
+    "test": { "workspaceId": "<test-ws-id>", "lakehouseId": "<test-lh-id>" },
+    "prod": { "workspaceId": "<prod-ws-id>", "lakehouseId": "<prod-lh-id>" }
+  }
+}
+```
+
+### Version Control Best Practices
+
+- **Clear outputs before commit**: Prevent noise in diffs
+- **Parameterize environment-specific values**: Use notebook parameters or config files
+- **Modular design**: Split complex logic into multiple notebooks
+- **Documentation**: Markdown cells explaining business logic
 
 ---
 
 ## Infrastructure-as-Code
 
-Conceptual overview: provision workspaces, lakehouses, and pipelines via REST API or ARM/Bicep templates. Use naming conventions (`{project}-{environment}`), capacity assignment per environment tier, and RBAC with least-privilege roles.
+### Workspace Provisioning
+
+```json
+POST /workspaces
+{
+  "displayName": "{project}-{environment}",
+  "description": "Data engineering workspace",
+  "capacityId": "<capacity-id>"
+}
+```
+
+### Resource Templates
+
+Provision lakehouses and notebooks via REST API or ARM/Bicep templates. Use naming conventions (`{project}-{environment}`), capacity assignment per environment tier, and RBAC with least-privilege roles.
+
+| Resource | API | Key Configuration |
+|---|---|---|
+| Workspace | `POST /workspaces` | `capacityId`, RBAC roles |
+| Lakehouse | `POST /workspaces/{id}/items` (type: Lakehouse) | `enableSchemas`, naming convention |
+| Notebook | `POST /workspaces/{id}/items` (type: Notebook) | `definition` with base64 `.ipynb` content |
+| Environment | `POST /workspaces/{id}/items` (type: Environment) | Spark pool config, library management |
 
 ---
 
@@ -303,3 +359,38 @@ Conceptual overview: provision workspaces, lakehouses, and pipelines via REST AP
 - **Failure notifications**: Alert on job failures with `failureReason` from job response
 - **Performance tracking**: Monitor execution time trends across job instances
 - **Resource usage**: Track compute and memory utilization per pool
+
+---
+
+## Authoring Gotchas and Troubleshooting
+
+| # | Issue | Cause | Resolution |
+|---|---|---|---|
+| 1 | Notebook creation returns 202 but no item appears | Async operation — must poll `Location` header | Poll `GET {Location}` until `status == "Succeeded"` |
+| 2 | `updateDefinition` fails silently | Invalid base64 payload or malformed `.ipynb` | Validate JSON structure before encoding; check `nbformat` version |
+| 3 | Duplicate job submissions | POST retried on timeout without checking existing jobs | Query recent job instances before creating new ones |
+| 4 | DefaultLakehouse: missing name | Only `id` provided in execution config | Supply both `id` and `name` in `defaultLakehouse` object |
+| 5 | Notebook fails at runtime with lakehouse error | Lakehouse was deleted or renamed | Verify lakehouse exists; update `metadata.dependencies` |
+| 6 | Pool unavailable error | Workspace pool not configured or at capacity | Check pool configuration or fall back to starter pool |
+| 7 | Schema creation fails on lakehouse | `enableSchemas` not set at creation time | Recreate lakehouse with `enableSchemas: true` in `creationPayload` |
+| 8 | Content update via generic PATCH doesn't work for notebooks | Generic Items API may not handle notebook-specific format | Use notebook-specific `POST .../updateDefinition` endpoint |
+| 9 | Job stuck in NotStarted state | Insufficient compute capacity or pool warming | Wait for pool warm-up; check capacity SKU limits |
+| 10 | Cross-lakehouse query fails | Incorrect 3-part naming or missing permissions | Verify `workspace.lakehouse.schema.table` format and access |
+
+---
+
+## Quick Reference: Authoring Decision Guide
+
+| Scenario | Recommended Approach |
+|---|---|
+| Create lakehouse with schema support | `POST /workspaces/{id}/items` with `enableSchemas: true` |
+| Create and deploy notebook in one step | `POST /workspaces/{id}/items` with `definition` block |
+| Update existing notebook content | `POST .../notebooks/{id}/updateDefinition` (notebook-specific) |
+| Execute notebook on-demand | `POST .../jobs/instances?jobType=RunNotebook` |
+| Monitor job completion | `GET .../jobs/instances/{jobInstanceId}` — poll every 10-30s |
+| Organize tables in lakehouse | Create schemas via Spark SQL (`CREATE SCHEMA`) |
+| Deploy across environments | Parameterize workspace/lakehouse IDs per environment |
+| Bulk data processing | Workspace Pool for production; Starter Pool for dev |
+| Recover from failed notebook run | Check `failureReason` in job response; fix config and re-submit |
+
+| Version control notebooks | Clear outputs before commit; modular design; markdown documentation |
