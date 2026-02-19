@@ -376,6 +376,10 @@ Provision lakehouses and notebooks via REST API or ARM/Bicep templates. Use nami
 | 8 | Content update via generic PATCH doesn't work for notebooks | Generic Items API may not handle notebook-specific format | Use notebook-specific `POST .../updateDefinition` endpoint |
 | 9 | Job stuck in NotStarted state | Insufficient compute capacity or pool warming | Wait for pool warm-up; check capacity SKU limits |
 | 10 | Cross-lakehouse query fails | Incorrect 3-part naming or missing permissions | Verify `workspace.lakehouse.schema.table` format and access |
+| 11 | `getDefinition` POST returns HTTP 411 Length Required | POST sent with no request body | Always add `--body '{}'` (or `-d '{}'`) to `getDefinition` and `updateDefinition` calls |
+| 12 | `updateDefinition` returns HTTP 400 with `updateMetadata` error | `updateMetadata: true` included but no `.platform` file part provided | Remove `updateMetadata` flag (or set to `false`) when doing content-only updates |
+| 13 | `getDefinition` LRO polling returns `Succeeded` but no content | Caller polled `{Location}` without the `/result` suffix | For `getDefinition`, call `GET {Location}/result` after the poll confirms `Succeeded` |
+| 14 | Source lines merge visually in Fabric notebook editor | Lines in `cell['source']` missing `\n` terminators | Ensure every source line (except the last in a cell) ends with `\n` |
 
 ---
 
@@ -385,7 +389,8 @@ Provision lakehouses and notebooks via REST API or ARM/Bicep templates. Use nami
 |---|---|
 | Create lakehouse with schema support | `POST /workspaces/{id}/items` with `enableSchemas: true` |
 | Create and deploy notebook in one step | `POST /workspaces/{id}/items` with `definition` block |
-| Update existing notebook content | `POST .../notebooks/{id}/updateDefinition` (notebook-specific) |
+| Read existing notebook content | `POST .../notebooks/{id}/getDefinition?format=ipynb` → poll LRO → `GET {Location}/result` → base64 decode |
+| Update existing notebook content | `POST .../notebooks/{id}/updateDefinition` with base64-encoded `.ipynb` payload (omit `updateMetadata` flag) |
 | Execute notebook on-demand | `POST .../jobs/instances?jobType=RunNotebook` |
 | Monitor job completion | `GET .../jobs/instances/{jobInstanceId}` — poll every 10-30s |
 | Organize tables in lakehouse | Create schemas via Spark SQL (`CREATE SCHEMA`) |
