@@ -191,8 +191,6 @@ One default lakehouse per notebook (auto-mounted at runtime). Additional lakehou
 
 `POST /v1/workspaces/{workspaceId}/notebooks/{notebookId}/updateDefinition`
 
-Returns HTTP **202 Accepted** with a `Location` header. Poll until `status == "Succeeded"`.
-
 ```json
 {
   "definition": {
@@ -207,12 +205,6 @@ Returns HTTP **202 Accepted** with a `Location` header. Poll until `status == "S
   }
 }
 ```
-
-**Retrieving Notebook Content**:
-
-`POST /v1/workspaces/{workspaceId}/notebooks/{notebookId}/getDefinition`
-
-Also returns HTTP **202**. After polling until `status == "Succeeded"`, call `GET {Location}/result` to get the definition with parts.
 
 **Alternative: Generic Items API**:
 
