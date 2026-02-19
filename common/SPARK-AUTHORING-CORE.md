@@ -103,6 +103,11 @@ df.write.format("delta").saveAsTable("silver.cleansed_data")
 
 **Endpoint**: `POST /workspaces/{workspaceId}/items`
 
+**IMPORTANT: All creation and definition calls return HTTP 202 Accepted (async).** You must:
+1. Capture the `Location` header from the 202 response
+2. Poll `GET {Location}` until `status == "Succeeded"`
+3. For `getDefinition`, call `GET {Location}/result` to retrieve the actual content
+
 Two workflows: (1) create empty notebook (omit `definition`), then deploy content separately; (2) create with content in a single operation:
 
 ```json
@@ -147,6 +152,8 @@ One default lakehouse per notebook (auto-mounted at runtime). Additional lakehou
 
 `POST /v1/workspaces/{workspaceId}/notebooks/{notebookId}/updateDefinition`
 
+Returns HTTP **202 Accepted** with a `Location` header. Poll until `status == "Succeeded"`.
+
 ```json
 {
   "definition": {
@@ -161,6 +168,12 @@ One default lakehouse per notebook (auto-mounted at runtime). Additional lakehou
   }
 }
 ```
+
+**Retrieving Notebook Content**:
+
+`POST /v1/workspaces/{workspaceId}/notebooks/{notebookId}/getDefinition`
+
+Also returns HTTP **202**. After polling until `status == "Succeeded"`, call `GET {Location}/result` to get the definition with parts.
 
 **Alternative: Generic Items API**:
 
