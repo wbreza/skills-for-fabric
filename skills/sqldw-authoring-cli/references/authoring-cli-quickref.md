@@ -1,6 +1,6 @@
 # Authoring CLI Quick Reference
 
-Concise `sqlcmd` invocation patterns, output formatting, monitoring queries, and agent tips. For full T-SQL patterns, see [SQLEP-AUTHORING-CORE.md](../../../common/SQLEP-AUTHORING-CORE.md). For full reusable scripts, see [authoring-script-templates.md](authoring-script-templates.md).
+Concise `sqlcmd` invocation patterns, output formatting, monitoring queries, and agent tips. For full T-SQL patterns, see [SQLDW-AUTHORING-CORE.md](../../../common/SQLDW-AUTHORING-CORE.md). For full reusable scripts, see [authoring-script-templates.md](authoring-script-templates.md).
 
 All examples assume reusable connection variables are set:
 
@@ -179,7 +179,7 @@ For full reusable bash/PowerShell script templates, see [authoring-script-templa
 
 ## Monitoring Authoring Operations
 
-For full monitoring catalog see [SQLEP-CONSUMPTION-CORE.md § Monitoring and Diagnostics](../../../common/SQLEP-CONSUMPTION-CORE.md#monitoring-and-diagnostics).
+For full monitoring catalog see [SQLDW-CONSUMPTION-CORE.md § Monitoring and Diagnostics](../../../common/SQLDW-CONSUMPTION-CORE.md#monitoring-and-diagnostics).
 
 ```bash
 # Active DML/DDL operations

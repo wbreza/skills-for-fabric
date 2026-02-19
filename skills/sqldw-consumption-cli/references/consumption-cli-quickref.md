@@ -1,6 +1,6 @@
 # Consumption CLI Quick Reference
 
-Concise `sqlcmd` output formatting, monitoring queries, and agent tips. For full T-SQL patterns, see [SQLEP-CONSUMPTION-CORE.md](../../../common/SQLEP-CONSUMPTION-CORE.md). For full reusable scripts, see [script-templates.md](script-templates.md).
+Concise `sqlcmd` output formatting, monitoring queries, and agent tips. For full T-SQL patterns, see [SQLDW-CONSUMPTION-CORE.md](../../../common/SQLDW-CONSUMPTION-CORE.md). For full reusable scripts, see [script-templates.md](script-templates.md).
 
 All examples assume reusable connection variables are set:
 
@@ -71,7 +71,7 @@ sqlcmd -S "$FABRIC_SERVER" -d "$FABRIC_DB" -G \
 
 ## Monitoring and Performance
 
-For full query catalog see [SQLEP-CONSUMPTION-CORE.md § Monitoring and Diagnostics](../../../common/SQLEP-CONSUMPTION-CORE.md#monitoring-and-diagnostics) and [script-templates.md § Performance Investigation](script-templates.md#bash--performance-investigation).
+For full query catalog see [SQLDW-CONSUMPTION-CORE.md § Monitoring and Diagnostics](../../../common/SQLDW-CONSUMPTION-CORE.md#monitoring-and-diagnostics) and [script-templates.md § Performance Investigation](script-templates.md#bash--performance-investigation).
 
 ```bash
 # Active queries
