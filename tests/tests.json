@@ -28,5 +28,11 @@
     "prompt": "Document the workspace called FabricCLIDemo (Exact name). I only want the workspace properties, not interested in any items or roles.",
     "expectedSkills": [],
     "expectedResults": ["bb69f14a-ffa1-4160-b63b-99e60c816ffb"]
-  }
+  },
+  {
+    "name": "powerbi-consumption-basic",
+    "prompt": "Find me a Power BI Semantic model covering NYC Taxi trips. If multiple, use the one from the FabricCLIDemo workspace. Show me 3 of the measures in the metadata and explain them. Execute the DAX query that tells me What is the average fare for a trip on Thursdays?",
+    "expectedSkills": ["powerbi-consumption-cli"],
+    "expectedResults": ["DiscoverArtifacts", "12.72"]
+  }  
 ]

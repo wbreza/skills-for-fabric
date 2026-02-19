@@ -16,6 +16,7 @@
       "version": "0.2.3",
       "skills": [
         "./skills/check-updates",
+        "./skills/powerbi-consumption-cli",
         "./skills/sqldw-consumption-cli",
         "./skills/sqldw-authoring-cli",
         "./skills/spark-consumption-cli",
@@ -72,6 +73,7 @@
       "version": "0.2.3",
       "skills": [
         "./skills/check-updates",
+        "./skills/powerbi-consumption-cli",
         "./skills/sqldw-consumption-cli",
         "./skills/spark-consumption-cli"
       ],

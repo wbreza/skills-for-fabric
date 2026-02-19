@@ -26,9 +26,12 @@ When asked to "document my workspace" or similar, first make sure to confirm the
 Then, take a look at the Fabric workspace. 
 Please document the data solution, the role of each artifact, the lineage, and what happens in which artifact with my data. 
 Look at notebooks and pipelines to understand what they do.
-See if there is any interesting business logic in views or stored procedures in warehouses or SQL Endpoints.
-Look at the semantic models to see what they do. 
-Write all results to a WorkspaceReport folder, in markdown format, with a top level overview plus one report per artifact type.
+BE CONCISE AND INTERESTING:
+* Don't spell out all details (such as column names or types)
+* See if there is any interesting business logic in views or stored procedures in warehouses or SQL Endpoints. Call out anything interesting
+* Look at the semantic models to see what they do. 
+* Write all results to a WorkspaceReport folder, in markdown format, with a top level overview plus one report per artifact type.
+* Focus on relevant executive summaries and interesting facts insted of long chains of details 
 ** Save full documentation in markdown files in the WorkspaceReport folder, and also write a summary of the documentation in the conversation.**
 
 

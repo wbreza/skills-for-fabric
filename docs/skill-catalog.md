@@ -8,7 +8,7 @@
   
   Or commit your changes - the pre-commit hook will regenerate this file.
   
-  Last generated: 2026-02-19 01:00 UTC
+  Last generated: 2026-02-19 18:34 UTC
 -->
 
 # Skill Catalog
@@ -28,6 +28,7 @@ This catalog lists all available FabricSkills with their purpose and triggers.
 |-------|------|---------|
 | [check-updates](#check-updates) | Utility | Check for FabricSkills marketplace updates at session start.... |
 | [e2e-medallion-architecture](#e2e-medallion-architecture) | End-to-End | Implement end-to-end Medallion Architecture (Bronze/Silver/G... |
+| [powerbi-consumption-cli](#powerbi-consumption-cli) | Consumption | Execute DAX queries against Microsoft Fabric Power BI semant... |
 | [spark-authoring-cli](#spark-authoring-cli) | Authoring | Develop Microsoft Fabric Spark/data engineering workflows wi... |
 | [spark-consumption-cli](#spark-consumption-cli) | Consumption | Analyze lakehouse data interactively using Fabric Livy sessi... |
 | [sqldw-authoring-cli](#sqldw-authoring-cli) | Authoring | Execute authoring T-SQL (DDL, DML, data ingestion, transacti... |
@@ -52,6 +53,16 @@ This catalog lists all available FabricSkills with their purpose and triggers.
 **Purpose:** Implement end-to-end Medallion Architecture (Bronze/Silver/Gold) lakehouse patterns in Microsoft Fabric using PySpark, Delta Lake, and Fabric Pipelines.
 
 **Location:** `skills/e2e-medallion-architecture/`
+
+---
+
+## powerbi-consumption-cli
+
+**Type:** Consumption
+
+**Purpose:** Execute DAX queries against Microsoft Fabric Power BI semantic models to discover metadata and retrieve data via the ExecuteQuery tool of MCP server.
+
+**Location:** `skills/powerbi-consumption-cli/`
 
 ---
 
@@ -102,7 +113,7 @@ This catalog lists all available FabricSkills with their purpose and triggers.
 | Type | Skills |
 |------|--------|
 | Authoring | spark-authoring-cli, sqldw-authoring-cli |
-| Consumption | spark-consumption-cli, sqldw-consumption-cli |
+| Consumption | powerbi-consumption-cli, spark-consumption-cli, sqldw-consumption-cli |
 | End-to-End | e2e-medallion-architecture |
 | Utility | check-updates |
 

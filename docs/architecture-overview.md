@@ -65,6 +65,7 @@ FabricSkills/
 │   └── FabricAdmin.agent.md
 ├── skills/                    # Individual skill definitions
 │   ├── check-updates/
+│   └── powerbi-consumption-cli/
 │   ├── spark-authoring-cli/
 │   ├── spark-consumption-cli/
 │   ├── sqldw-authoring-cli/
