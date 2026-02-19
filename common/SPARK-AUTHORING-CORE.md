@@ -143,8 +143,34 @@ One default lakehouse per notebook (auto-mounted at runtime). Additional lakehou
 
 ### Notebook Update
 
-- **Content update**: `PATCH /workspaces/{workspaceId}/items/{itemId}/definition` — same `definition` structure as creation.
-- **Metadata update**: `PATCH /workspaces/{workspaceId}/items/{itemId}` — update `displayName` and `description`.
+**Content Update (Notebook-Specific API)**:
+
+`POST /v1/workspaces/{workspaceId}/notebooks/{notebookId}/updateDefinition`
+
+```json
+{
+  "definition": {
+    "format": "ipynb",
+    "parts": [
+      {
+        "path": "notebook-content.ipynb",
+        "payload": "<base64-encoded-notebook-content>",
+        "payloadType": "InlineBase64"
+      }
+    ]
+  }
+}
+```
+
+**Alternative: Generic Items API**:
+
+`PATCH /v1/workspaces/{workspaceId}/items/{itemId}/definition` — same `definition` structure.
+
+> **Note**: The notebook-specific `updateDefinition` endpoint (POST) is the recommended method for updating notebook content.
+
+**Metadata Update**:
+
+`PATCH /v1/workspaces/{workspaceId}/items/{itemId}` — update `displayName` and `description`.
 
 ### Notebook Deletion
 
