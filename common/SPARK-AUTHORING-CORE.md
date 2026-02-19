@@ -166,7 +166,7 @@ One default lakehouse per notebook (auto-mounted at runtime). Additional lakehou
 
 `PATCH /v1/workspaces/{workspaceId}/items/{itemId}/definition` — same `definition` structure.
 
-> **Note**: The notebook-specific `updateDefinition` endpoint (POST) is the recommended method for updating notebook content. The generic items endpoint (PATCH) may also work but has been less tested.
+> **Note**: The notebook-specific `updateDefinition` endpoint (POST) is the recommended method for updating notebook content.
 
 **Metadata Update**:
 
