@@ -99,16 +99,55 @@ df.write.format("delta").saveAsTable("silver.cleansed_data")
 
 ## Notebook Management
 
-### Notebook Creation
-
-**Endpoint**: `POST /workspaces/{workspaceId}/items`
-
 **IMPORTANT: All creation and definition calls return HTTP 202 Accepted (async).** You must:
 1. Capture the `Location` header from the 202 response
 2. Poll `GET {Location}` until `status == "Succeeded"`
 3. For `getDefinition`, call `GET {Location}/result` to retrieve the actual content
 
-Two workflows: (1) create empty notebook (omit `definition`), then deploy content separately; (2) create with content in a single operation:
+### Notebook Creation Workflows
+
+**Two Primary Patterns**:
+
+1. **Empty Notebook Creation**: Create placeholder notebook, deploy content separately
+2. **Notebook with Content Creation**: Create and populate notebook in single operation
+
+### Empty Notebook Creation
+
+**Step 1 - Create Empty Notebook**:
+
+**Endpoint**: `POST /workspaces/{workspaceId}/items`
+
+```json
+{
+  "displayName": "DataProcessingNotebook",
+  "type": "Notebook",
+  "description": "PySpark notebook for data processing"
+}
+```
+
+**Step 2 - Deploy Content** (separate operation):
+
+```json
+PATCH /workspaces/{workspaceId}/items/{itemId}/definition
+{
+  "definition": {
+    "format": "ipynb",
+    "parts": [
+      {
+        "path": "notebook-content.ipynb",
+        "payload": "<base64-encoded-notebook-content>",
+        "payloadType": "InlineBase64"
+      }
+    ]
+  }
+}
+```
+
+### Notebook with Content Creation
+
+**Endpoint**: `POST /workspaces/{workspaceId}/items`
+
+Create and populate in a single operation:
 
 ```json
 {
