@@ -1,4 +1,4 @@
-# SQLEP-AUTHORING-CORE.md
+# SQLDW-AUTHORING-CORE.md
 
 > **Scope**: Authoring T-SQL patterns — DDL, DML, ingestion, transactions, stored procedures, schema evolution, time travel, CI/CD — for **Fabric Data Warehouse (DW)** (primary), plus limited authoring on **Lakehouse** and **Mirrored Database SQL analytics endpoints**.
 > Language-agnostic — no C#, Python, CLI, or SDK references.
@@ -7,7 +7,7 @@
 
 ## Authoring Capability Matrix
 
-> **Relationship to SQLEP-CONSUMPTION-CORE.md**: Read-side topics (SELECT, data types, views/TVFs/procedures, temp tables, security, monitoring, performance) live in `SQLEP-CONSUMPTION-CORE.md`. This document covers authoring-exclusive topics: table DDL, DML, ingestion, transactions, stored-procedure patterns, schema evolution, IDENTITY columns, time travel/snapshots, source control/CI/CD, and authoring permissions.
+> **Relationship to SQLDW-CONSUMPTION-CORE.md**: Read-side topics (SELECT, data types, views/TVFs/procedures, temp tables, security, monitoring, performance) live in `SQLDW-CONSUMPTION-CORE.md`. This document covers authoring-exclusive topics: table DDL, DML, ingestion, transactions, stored-procedure patterns, schema evolution, IDENTITY columns, time travel/snapshots, source control/CI/CD, and authoring permissions.
 
 | Capability | Lakehouse SQLEP | Mirrored DB SQLEP | Warehouse (DW) |
 |---|---|---|---|

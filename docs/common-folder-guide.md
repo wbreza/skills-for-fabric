@@ -30,8 +30,8 @@ common/
 ├── COMMON-CLI.md               # az rest, curl, jq recipes
 ├── SPARK-AUTHORING-CORE.md     # Spark job development, notebooks, CI/CD
 ├── SPARK-CONSUMPTION-CORE.md   # Livy sessions, interactive Spark
-├── SQLEP-AUTHORING-CORE.md     # T-SQL DDL/DML, COPY INTO, transactions
-└── SQLEP-CONSUMPTION-CORE.md   # SELECT patterns, DMVs, Query Insights
+├── SQLDW-AUTHORING-CORE.md     # T-SQL DDL/DML, COPY INTO, transactions
+└── SQLDW-CONSUMPTION-CORE.md   # SELECT patterns, DMVs, Query Insights
 ```
 
 ## CORE vs CLI Pattern
@@ -41,7 +41,7 @@ common/
 CORE documents describe **what** to do without specifying **how**:
 
 ```markdown
-# SQLEP-AUTHORING-CORE.md
+# SQLDW-AUTHORING-CORE.md
 
 ## 3. COPY INTO
 
@@ -123,7 +123,7 @@ Read these companion documents:
 
 - [COMMON-CORE.md](../../common/COMMON-CORE.md) — Fabric REST API patterns
 - [COMMON-CLI.md](../../common/COMMON-CLI.md) — CLI implementation (az, curl, jq)
-- [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) — T-SQL authoring patterns
+- [SQLDW-AUTHORING-CORE.md](../../common/SQLDW-AUTHORING-CORE.md) — T-SQL authoring patterns
 
 This skill adds: **how to invoke** all authoring scenarios from CLI.
 ```

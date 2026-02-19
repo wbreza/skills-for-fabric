@@ -324,7 +324,7 @@ Read these companion documents:
 
 - [COMMON-CORE.md](../../common/COMMON-CORE.md) — Fabric REST API patterns
 - [COMMON-CLI.md](../../common/COMMON-CLI.md) — CLI implementation (az, curl, jq)
-- [SQLEP-AUTHORING-CORE.md](../../common/SQLEP-AUTHORING-CORE.md) — T-SQL patterns
+- [SQLDW-AUTHORING-CORE.md](../../common/SQLDW-AUTHORING-CORE.md) — T-SQL patterns
 
 This skill adds: **how to invoke** these patterns from an agentic terminal.
 ```

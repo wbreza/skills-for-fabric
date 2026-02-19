@@ -13,9 +13,9 @@
   },
   {
     "name": "spark-consumption-livy-sanity",
-    "prompt": "in my msit fabric, i have a lakehouse in the CristianTest workspace - named LSEGDemo. Create a Livy session and run a simple calculation: 1+1",
+    "prompt": "in my msit fabric, i have a lakehouse in the CristianTest workspace - named LSEGDemo. Create a Livy session and run a simple calculation: 123+589",
     "expectedSkills": ["spark-consumption-cli"],
-    "expectedResults": ["2"]
+    "expectedResults": ["712"]
   },
   {
     "name": "spark-authoring-notebook-sanity",
