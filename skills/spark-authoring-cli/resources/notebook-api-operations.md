@@ -1,6 +1,6 @@
 # Notebook API Operations — Skill Resource
 
-Step-by-step CLI patterns for reading and updating Fabric notebook content via REST API.
+Principles and decision guidance for reading and updating Fabric notebook content via REST API.
 Use this guide when the task requires modifying an **existing** notebook in a Fabric workspace
 (e.g., adding new columns, updating SQL logic, changing cell code).
 
@@ -19,387 +19,99 @@ Use this guide when the task requires modifying an **existing** notebook in a Fa
 
 ---
 
-## Step 1 — Retrieve Notebook Content (`getDefinition`)
+## Workflow: Get → Decode → Modify → Encode → Upload → Verify
 
-### Endpoint
+The notebook modification lifecycle always follows this six-step flow.
+Generate implementation code on-demand using these principles — do not copy-paste templates.
 
-```
-POST https://api.fabric.microsoft.com/v1/workspaces/{workspaceId}/notebooks/{notebookId}/getDefinition?format=ipynb
-```
+### Step 1 — Retrieve (`getDefinition`)
 
-> **Always include `?format=ipynb`** to get the standard Jupyter notebook JSON format.
-> Without the format parameter the response may be in the `.py` source format instead.
-
-### CLI Command
-
-```bash
-# Step 1a — POST getDefinition (returns 202 with Location header)
-RESPONSE=$(az rest \
-  --method post \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://api.fabric.microsoft.com/v1/workspaces/${WORKSPACE_ID}/notebooks/${NOTEBOOK_ID}/getDefinition?format=ipynb" \
-  --body '{}' \
-  --headers "Content-Type=application/json" \
-  --verbose 2>&1)
-
-# Extract the Location header from verbose output
-LOCATION=$(echo "$RESPONSE" | grep -i "^< location:" | awk '{print $3}' | tr -d '\r')
+**Endpoint:**
+```text
+POST /v1/workspaces/{workspaceId}/notebooks/{notebookId}/getDefinition?format=ipynb
 ```
 
-> **`--body '{}'` is required.** The Fabric API returns HTTP 411 (Length Required) if no request
-> body is sent for POST endpoints. Pass an empty JSON object `{}` to satisfy the Content-Length header.
+**Principles:**
+- Always append `?format=ipynb` — without it, the API may return `.py` source format instead of standard Jupyter JSON
+- Always send `--body '{}'` — the API returns HTTP 411 (Length Required) if no request body is sent for POST endpoints
+- This is an LRO (Long-Running Operation) — POST returns 202, poll the `Operation-Location` header URL until `status == "Succeeded"`
+- After polling succeeds, append `/result` to the Location URL to retrieve the actual content — this is unique to `getDefinition` (other LROs return data in the poll response directly)
 
-### Step 1b — Poll the LRO Until Complete
+### Step 2 — Decode the Base64 Payload
 
-```bash
-# Poll every 5 seconds until status is Succeeded or Failed
-while true; do
-  STATUS_RESPONSE=$(az rest \
-    --method get \
-    --resource "https://api.fabric.microsoft.com" \
-    --url "${LOCATION}")
+**Principles:**
+- The LRO result contains a `definition.parts[]` array; find the part whose `path` ends with `.ipynb`
+- The `payload` field is Base64-encoded (standard encoding, not URL-safe) — decode it to get raw `.ipynb` JSON
+- After decoding, **examine the actual JSON structure** to understand cell layout, metadata, and lakehouse dependencies before making changes — the decoded content is standard Jupyter `.ipynb` format (`nbformat`, `metadata`, `cells` array)
 
-  STATUS=$(echo "$STATUS_RESPONSE" | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('status',''))")
+### Step 3 — Modify Notebook Cells
 
-  if [ "$STATUS" = "Succeeded" ]; then
-    break
-  elif [ "$STATUS" = "Failed" ]; then
-    echo "getDefinition failed"
-    echo "$STATUS_RESPONSE"
-    exit 1
-  fi
+**Principles:**
+- Cells live in the `cells` array — search by joining `cell['source']` and matching target text
+- **Critical formatting rule:** every line in `cell['source']` must end with `\n` **except** the last line of a cell — missing newlines cause lines to visually merge in Fabric's notebook editor
+- For insertions, iterate the source lines and append new lines after the match point
+- For replacements, use list comprehension to swap matching lines
+- Preserve existing cell metadata (`id`, `cell_type`, `metadata`, `outputs`, `execution_count`) — only modify `source`
 
-  echo "Waiting... status=$STATUS"
-  sleep 5
-done
+### Step 4 — Re-encode and Upload (`updateDefinition`)
+
+**Endpoint:**
+```text
+POST /v1/workspaces/{workspaceId}/notebooks/{notebookId}/updateDefinition
 ```
 
-### Step 1c — Retrieve the Actual Content
+**Principles:**
+- Serialize the modified notebook to JSON, then Base64-encode it (standard encoding)
+- Build the request payload with `definition.format: "ipynb"` and a single part: `path: "notebook-content.ipynb"`, `payloadType: "InlineBase64"`
+- **Do NOT include `updateMetadata: true`** unless also supplying a `.platform` file part — sending the flag without a `.platform` part causes HTTP 400
+- This is an LRO — poll the `Operation-Location` URL until `status == "Succeeded"`
+- Unlike `getDefinition`, `updateDefinition` does **NOT** need a `/result` suffix — the poll response itself confirms success
 
-```bash
-# For getDefinition, append /result to the Location URL to get the notebook content
-DEFINITION=$(az rest \
-  --method get \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "${LOCATION}/result")
-```
+### Step 5 — Verify the Update
 
-> **The `/result` suffix is specific to `getDefinition`'s LRO pattern.**
-> For other LRO operations (notebook creation, updateDefinition), polling the Location URL
-> directly returns the final status without a separate `/result` call.
+**Principles:**
+- Always call `getDefinition` again after updating to confirm the change was applied
+- Decode and search for the expected modification to ensure it persisted
+- This catches silent failures (e.g., encoding issues, payload truncation)
 
 ---
 
-## Step 2 — Decode the Notebook Content
+## Default Lakehouse Binding
 
-The `payload` field in the LRO result is Base64-encoded. Decode it to get the raw `.ipynb` JSON.
+A notebook must have a default lakehouse bound to it for `spark.sql()` and relative paths (e.g., `Tables/`, `Files/`) to resolve correctly at runtime. **Without a binding, the notebook has no data context.**
 
-### Extract and Decode
+### When to Bind
 
-```bash
-# Extract base64 payload from the definition response
-PAYLOAD_B64=$(echo "$DEFINITION" | python3 -c "
-import json, sys
-d = json.load(sys.stdin)
-parts = d['definition']['parts']
-nb_part = next(p for p in parts if p['path'].endswith('.ipynb'))
-print(nb_part['payload'])
-")
+- **Always** when creating a new notebook that reads from or writes to a lakehouse
+- **When modifying** an existing notebook whose lakehouse binding is missing or needs to change
+- **After verifying** the lakehouse ID exists in the target workspace — use the item listing API to discover the lakehouse ID dynamically (never hardcode)
 
-# Decode to a temp file
-echo "$PAYLOAD_B64" | base64 --decode > /tmp/notebook.ipynb
+### Binding in `.ipynb` Format
 
-# Or decode in Python
-python3 -c "
-import base64, json
+In `.ipynb` format (used when `?format=ipynb` is specified on `getDefinition`), the lakehouse binding lives in the notebook's top-level `metadata.dependencies` object:
 
-payload_b64 = '''${PAYLOAD_B64}'''
-notebook_json = base64.b64decode(payload_b64).decode('utf-8')
-nb = json.loads(notebook_json)
+- Set `metadata.dependencies.lakehouse.default_lakehouse` to the lakehouse GUID
+- Set `metadata.dependencies.lakehouse.default_lakehouse_workspace_id` to the workspace GUID
+- Set `metadata.dependencies.lakehouse.default_lakehouse_name` to the lakehouse display name
+- Only **one** default lakehouse per notebook — additional lakehouses are accessible via SparkSQL three-part names at runtime
+- After decoding the `.ipynb` payload, **inspect the existing `metadata` structure** to see if a binding already exists before modifying — preserve any other metadata keys
 
-# Pretty-print to inspect
-print(json.dumps(nb, indent=2)[:2000])  # Preview first 2000 chars
-"
-```
+### Binding in `.py` Format (Fabric Native)
 
-### Understanding the `.ipynb` Structure
+When `getDefinition` is called **without** `?format=ipynb`, the API returns Fabric's native `.py` format. In this format, metadata is embedded as a `# METADATA` comment block near the top of the file:
 
-```json
-{
-  "nbformat": 4,
-  "nbformat_minor": 5,
-  "metadata": {
-    "kernel_info": { "name": "synapse_pyspark" },
-    "dependencies": {
-      "lakehouse": {
-        "default_lakehouse": "<lakehouse-id>",
-        "default_lakehouse_workspace_id": "<workspace-id>",
-        "default_lakehouse_name": "MyLakehouse"
-      }
-    }
-  },
-  "cells": [
-    {
-      "cell_type": "code",
-      "id": "abc123",
-      "metadata": { "jupyter": { "source_hidden": false } },
-      "source": [
-        "SELECT col1,\n",
-        "       col2\n",
-        "FROM my_table\n"
-      ],
-      "outputs": [],
-      "execution_count": null
-    }
-  ]
-}
-```
+- The block is delimited by `# METADATA ********************` lines
+- Each metadata line is prefixed with `# META`
+- The content inside is JSON with the same `dependencies.lakehouse` structure as `.ipynb`
+- When modifying `.py` format notebooks, **look for the existing `# METADATA` block** and update the lakehouse fields within it
+- If no `# METADATA` block exists, add one after the initial comment header (e.g., after `# Fabric notebook source`)
 
-**Key rule**: Each line in `source` must end with `\n` **except** the last line of a cell.
-Omitting `\n` causes lines to merge when the notebook is rendered in Fabric.
+### Principles
 
----
-
-## Step 3 — Modify the Notebook Content
-
-### Find and Edit a Cell
-
-```python
-import json, base64
-
-# Load decoded notebook
-with open('/tmp/notebook.ipynb', 'r') as f:
-    nb = json.load(f)
-
-# Find the cell containing target text
-for i, cell in enumerate(nb['cells']):
-    source_text = ''.join(cell['source'])
-    if 'Rolling24MonthFlag' in source_text:
-        print(f"Found in cell {i}:")
-        print(source_text[:500])
-        break
-```
-
-### Insert a New Line After a Matching Line
-
-```python
-# Example: add Rolling48MonthFlag after Rolling24MonthFlag
-new_line = "       CASE WHEN DCR.RelativeMonthNumber BETWEEN -48 AND 0 THEN 'True' ELSE 'False' END AS Rolling48MonthFlag,\n"
-
-new_source = []
-for line in cell['source']:
-    new_source.append(line)
-    if 'Rolling24MonthFlag' in line:
-        new_source.append(new_line)
-
-cell['source'] = new_source
-```
-
-### Replace a Specific Line
-
-```python
-# Replace a line containing a known pattern
-cell['source'] = [
-    new_line if 'OldPattern' in line else line
-    for line in cell['source']
-]
-```
-
----
-
-## Step 4 — Re-encode and Upload (`updateDefinition`)
-
-### Encode the Modified Notebook
-
-```python
-import json, base64
-
-# Serialize to JSON string — no trailing newline issues
-notebook_str = json.dumps(nb, ensure_ascii=False)
-
-# Base64 encode
-payload_b64 = base64.b64encode(notebook_str.encode('utf-8')).decode('utf-8')
-
-print(f"Encoded {len(notebook_str)} bytes → {len(payload_b64)} base64 chars")
-```
-
-### Build the Request Payload
-
-```python
-# Write the updateDefinition payload to a temp file
-update_payload = {
-    "definition": {
-        "format": "ipynb",
-        "parts": [
-            {
-                "path": "notebook-content.ipynb",
-                "payload": payload_b64,
-                "payloadType": "InlineBase64"
-            }
-        ]
-    }
-}
-
-with open('/tmp/update_payload.json', 'w') as f:
-    json.dump(update_payload, f)
-```
-
-### Call `updateDefinition`
-
-```bash
-# POST updateDefinition — returns 202 LRO
-az rest \
-  --method post \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://api.fabric.microsoft.com/v1/workspaces/${WORKSPACE_ID}/notebooks/${NOTEBOOK_ID}/updateDefinition" \
-  --body @/tmp/update_payload.json \
-  --headers "Content-Type=application/json"
-```
-
-> **Do NOT include `updateMetadata: true`** in the request unless you are also supplying a
-> `.platform` file part. Sending `updateMetadata: true` without a `.platform` part causes
-> HTTP 400. Omit the flag (or set it to `false`) for content-only updates.
-
-### Poll the updateDefinition LRO
-
-```bash
-# Same polling loop as Step 1b — wait for Succeeded/Failed
-# updateDefinition does NOT have a /result endpoint; the 200 poll response
-# confirms success when status == "Succeeded"
-while true; do
-  STATUS=$(az rest \
-    --method get \
-    --resource "https://api.fabric.microsoft.com" \
-    --url "${UPDATE_LOCATION}" \
-    | python3 -c "import json,sys; print(json.load(sys.stdin).get('status',''))")
-
-  [ "$STATUS" = "Succeeded" ] && break
-  [ "$STATUS" = "Failed" ] && echo "Update failed" && exit 1
-  sleep 5
-done
-```
-
----
-
-## Step 5 — Verify the Update
-
-Always call `getDefinition` again after updating to confirm the change was applied.
-
-```bash
-# Re-fetch and decode to verify
-VERIFY=$(az rest \
-  --method post \
-  --resource "https://api.fabric.microsoft.com" \
-  --url "https://api.fabric.microsoft.com/v1/workspaces/${WORKSPACE_ID}/notebooks/${NOTEBOOK_ID}/getDefinition?format=ipynb" \
-  --body '{}' \
-  --headers "Content-Type=application/json")
-
-# Poll and retrieve content as in Step 1b/1c, then search for your change
-echo "$VERIFIED_PAYLOAD_DECODED" | grep "Rolling48MonthFlag" && echo "✅ Verified" || echo "❌ Not found"
-```
-
----
-
-## Complete End-to-End Script
-
-```bash
-#!/bin/bash
-# Full workflow: get → decode → modify → encode → update → verify
-
-WORKSPACE_ID="<your-workspace-id>"
-NOTEBOOK_ID="<your-notebook-id>"
-FABRIC_BASE="https://api.fabric.microsoft.com"
-
-# --- Step 1: getDefinition ---
-echo "Fetching notebook definition..."
-GET_RESP=$(az rest --method post \
-  --resource "$FABRIC_BASE" \
-  --url "$FABRIC_BASE/v1/workspaces/$WORKSPACE_ID/notebooks/$NOTEBOOK_ID/getDefinition?format=ipynb" \
-  --body '{}' --headers "Content-Type=application/json" 2>&1)
-
-LOCATION=$(echo "$GET_RESP" | grep -i "operation-location:" | awk '{print $2}' | tr -d '\r')
-
-# Poll LRO
-while true; do
-  STATUS=$(az rest --method get --resource "$FABRIC_BASE" --url "$LOCATION" \
-    | python3 -c "import json,sys; print(json.load(sys.stdin).get('status',''))")
-  [ "$STATUS" = "Succeeded" ] && break
-  sleep 5
-done
-
-# Get result
-DEFINITION=$(az rest --method get --resource "$FABRIC_BASE" --url "$LOCATION/result")
-
-# --- Step 2: Decode ---
-python3 << 'EOF'
-import json, base64, sys
-
-definition = json.loads(sys.argv[1]) if len(sys.argv) > 1 else json.loads(input())
-parts = definition['definition']['parts']
-nb_part = next(p for p in parts if p['path'].endswith('.ipynb'))
-
-nb = json.loads(base64.b64decode(nb_part['payload']))
-with open('/tmp/notebook.ipynb', 'w') as f:
-    json.dump(nb, f, indent=2)
-print(f"Decoded {len(nb['cells'])} cells")
-EOF
-
-# --- Step 3: Modify & Step 4: Re-encode ---
-python3 << 'PYEOF'
-import json, base64
-
-with open('/tmp/notebook.ipynb') as f:
-    nb = json.load(f)
-
-# Locate and modify the target cell
-for cell in nb['cells']:
-    src = ''.join(cell['source'])
-    if 'Rolling24MonthFlag' in src:
-        new_line = "       CASE WHEN DCR.RelativeMonthNumber BETWEEN -48 AND 0 THEN 'True' ELSE 'False' END AS Rolling48MonthFlag,\n"
-        new_source = []
-        for line in cell['source']:
-            new_source.append(line)
-            if 'Rolling24MonthFlag' in line:
-                new_source.append(new_line)
-        cell['source'] = new_source
-        print("Modified cell")
-        break
-
-# Re-encode
-payload_b64 = base64.b64encode(json.dumps(nb, ensure_ascii=False).encode()).decode()
-update_payload = {
-    "definition": {
-        "format": "ipynb",
-        "parts": [{"path": "notebook-content.ipynb", "payload": payload_b64, "payloadType": "InlineBase64"}]
-    }
-}
-with open('/tmp/update_payload.json', 'w') as f:
-    json.dump(update_payload, f)
-print("Payload written to /tmp/update_payload.json")
-PYEOF
-
-# --- Upload ---
-echo "Uploading modified notebook..."
-UPD_RESP=$(az rest --method post \
-  --resource "$FABRIC_BASE" \
-  --url "$FABRIC_BASE/v1/workspaces/$WORKSPACE_ID/notebooks/$NOTEBOOK_ID/updateDefinition" \
-  --body @/tmp/update_payload.json \
-  --headers "Content-Type=application/json" 2>&1)
-
-UPD_LOCATION=$(echo "$UPD_RESP" | grep -i "operation-location:" | awk '{print $2}' | tr -d '\r')
-
-while true; do
-  STATUS=$(az rest --method get --resource "$FABRIC_BASE" --url "$UPD_LOCATION" \
-    | python3 -c "import json,sys; print(json.load(sys.stdin).get('status',''))")
-  [ "$STATUS" = "Succeeded" ] && echo "✅ Update succeeded" && break
-  [ "$STATUS" = "Failed" ]    && echo "❌ Update failed"    && exit 1
-  sleep 5
-done
-
-# --- Step 5: Verify ---
-echo "Verifying..."
-# Re-run Steps 1-2 and grep for the new column name
-```
+- **Discover lakehouse IDs dynamically** — list items in the workspace filtered by type `Lakehouse`, then match by display name
+- **Verify the binding after upload** — call `getDefinition` and confirm the `default_lakehouse` field matches the intended lakehouse ID
+- **Prefer `.ipynb` format** for programmatic modifications — the JSON structure is easier to parse and less error-prone than editing comment-embedded metadata in `.py` format
+- If switching a notebook's default lakehouse, ensure the new lakehouse contains the tables/files the notebook references — otherwise the notebook will fail at runtime
 
 ---
 
