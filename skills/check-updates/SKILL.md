@@ -69,8 +69,8 @@ Use the available tools in your environment to get the latest version. **Try met
 If the FabricSkills directory is a Git clone, fetch the remote `package.json` without pulling:
 
 ```bash
-git fetch origin master --quiet
-git show origin/master:package.json
+git fetch origin main --quiet
+git show origin/main:package.json
 ```
 
 Extract the `version` field from the JSON output. This method is the most reliable because it uses the already-configured remote URL and authentication, and avoids any owner/repo name parsing.
