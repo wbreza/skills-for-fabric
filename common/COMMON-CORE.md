@@ -343,6 +343,32 @@ GET  /v1/workspaces/<workspaceId>/items/<itemId>/jobs/instances/<jobInstanceId>
 POST /v1/workspaces/<workspaceId>/items/<itemId>/jobs/instances/<jobInstanceId>/cancel
 ```
 
+### Job Scheduling
+
+```
+POST /v1/workspaces/<workspaceId>/items/<itemId>/jobs/<jobType>/schedules
+{
+  "enabled": true,
+  "configuration": {
+    "startDateTime": "2026-01-01T06:00:00.000Z",
+    "endDateTime": "2027-01-01T06:00:00.000Z",
+    "type": "Daily",
+    "interval": 1,
+    "localTimeZoneId": "UTC",
+    "times": ["06:00"]
+  }
+}
+```
+
+**Required fields**: `enabled`, `configuration.startDateTime`, `configuration.endDateTime`, `configuration.type`
+
+`type` values: `Daily`, `Weekly` (also requires `weekDays`), `Monthly`.
+
+```
+GET    /v1/workspaces/<workspaceId>/items/<itemId>/jobs/<jobType>/schedules
+DELETE /v1/workspaces/<workspaceId>/items/<itemId>/jobs/<jobType>/schedules/<scheduleId>
+```
+
 ## Capacity Management
 
 ### List Capacities

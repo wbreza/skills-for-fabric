@@ -47,7 +47,7 @@ Prompt LLM to generate deployment commands:
 Guide LLM for execution patterns:
 1. **On-demand execution**: POST to Livy sessions endpoint to run notebook interactively
 2. **Pipeline execution**: Embed notebook in pipeline activity with parameter overrides
-3. **Scheduled execution**: Create pipeline schedule or use Fabric's notebook scheduler
+3. **Scheduled execution**: Create a schedule via Job Scheduling in COMMON-CLI.md
 4. **Monitoring**: Query Livy session state or pipeline run status to track progress
 
 ---

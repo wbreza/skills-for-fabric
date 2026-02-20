@@ -594,6 +594,41 @@ az rest --method post \
   --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items/$NOTEBOOK_ID/jobs/instances/$JOB_INSTANCE_ID/cancel"
 ```
 
+### Job Scheduling
+
+URL pattern: `POST /v1/workspaces/$WS_ID/items/$ITEM_ID/jobs/{jobType}/schedules`
+
+```bash
+az rest --method post \
+  --resource "https://api.fabric.microsoft.com" \
+  --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items/$ITEM_ID/jobs/Pipeline/schedules" \
+  --body '{
+    "enabled": true,
+    "configuration": {
+      "startDateTime": "2026-01-01T06:00:00.000Z",
+      "endDateTime": "2027-01-01T06:00:00.000Z",
+      "type": "Daily",
+      "interval": 1,
+      "localTimeZoneId": "UTC",
+      "times": ["06:00"]
+    }
+  }'
+```
+
+**Required fields**: `enabled`, `configuration.startDateTime`, `configuration.endDateTime`, `configuration.type`
+
+> **Gotchas**: URL path is `/jobs/{jobType}/schedules` — NOT `/jobs/instances/schedules`. `endDateTime` is required — omitting it returns 400. `type` values: `Daily`, `Weekly`, `Monthly`; `Weekly` also requires `weekDays` array.
+
+**List / Delete schedules**:
+```bash
+# List
+az rest --method get --resource "https://api.fabric.microsoft.com" \
+  --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items/$ITEM_ID/jobs/Pipeline/schedules"
+# Delete
+az rest --method delete --resource "https://api.fabric.microsoft.com" \
+  --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items/$ITEM_ID/jobs/Pipeline/schedules/$SCHEDULE_ID"
+```
+
 ---
 
 ## OneLake Shortcuts
