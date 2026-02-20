@@ -54,11 +54,11 @@
   "content_warnings": [
     {
       "skill": "check-updates",
-      "message": "Link may be broken (HTTP 404): https://api.github.com/repos/<owner..."
+      "message": "Link may be broken (HTTP 404): https://github.com/<owner..."
     },
     {
       "skill": "check-updates",
-      "message": "Link may be broken (HTTP 404): https://github.com/<owner..."
+      "message": "Link may be broken (HTTP 404): https://api.github.com/repos/<owner..."
     },
     {
       "skill": "e2e-medallion-architecture",
@@ -155,65 +155,65 @@
   },
   "token_costs": {
     "check-updates": {
-      "total": 1941,
+      "total": 2013,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 1941
+          "tokens": 2013
         }
       ]
     },
     "e2e-medallion-architecture": {
-      "total": 2470,
+      "total": 2784,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 2470
+          "tokens": 2784
         }
       ]
     },
     "powerbi-consumption-cli": {
-      "total": 3689,
+      "total": 3642,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 3689
+          "tokens": 3642
         }
       ]
     },
     "spark-authoring-cli": {
-      "total": 4341,
+      "total": 4607,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 4341
+          "tokens": 4607
         }
       ]
     },
     "spark-consumption-cli": {
-      "total": 3120,
+      "total": 3048,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 3120
+          "tokens": 3048
         }
       ]
     },
     "sqldw-authoring-cli": {
-      "total": 5674,
+      "total": 5354,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 5674
+          "tokens": 5354
         }
       ]
     },
     "sqldw-consumption-cli": {
-      "total": 4548,
+      "total": 4334,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 4548
+          "tokens": 4334
         }
       ]
     }

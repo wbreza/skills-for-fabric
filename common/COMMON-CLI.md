@@ -242,11 +242,25 @@ az rest --method post \
   }"
 ```
 
+> See ITEM-DEFINITIONS-CORE.md for per-item-type `format`, `path`, and content structure.
+
+**Get definition** (retrieve content from existing item):
+```bash
+# getDefinition is a POST (not GET); empty body required or 411 error
+RESPONSE=$(az rest --method post \
+  --resource "https://api.fabric.microsoft.com" \
+  --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items/$ITEM_ID/getDefinition?format=ipynb" \
+  --body '{}' \
+  --output json 2>/dev/null)
+```
+
+> The `?format=` parameter is item-type-specific (e.g. `ipynb` for Notebook, `TMDL` for SemanticModel). Omit for item types with a single default format. See ITEM-DEFINITIONS-CORE.md for per-item-type parts and content structure.
+
 **Update definition** (deploy content to existing item):
 ```bash
-az rest --method patch \
+az rest --method post \
   --resource "https://api.fabric.microsoft.com" \
-  --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items/$ITEM_ID/definition" \
+  --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items/$ITEM_ID/updateDefinition" \
   --body "{
     \"definition\": {
       \"format\": \"ipynb\",

@@ -212,8 +212,23 @@ POST /v1/workspaces/<workspaceId>/items
 
 Lakehouse creation auto-provisions a SQL analytics endpoint. Response includes `properties.sqlEndpointProperties`, `oneLakeFilesPath`, `oneLakeTablesPath`.
 
-Some item types are asynchronous (follow Long-Running Operations (LRO) pattern). Some require additional definition content (see type-specific APIs).
+Some item types are asynchronous (follow Long-Running Operations (LRO) pattern).
 
+For items that support definitions (content files), create the item first, then use Update Item Definition to deploy content. For the definition envelope, supported formats, and per-item-type parts, see [ITEM-DEFINITIONS-CORE.md](ITEM-DEFINITIONS-CORE.md).
+
+```
+POST /v1/workspaces/<workspaceId>/items/<itemId>/updateDefinition[?updateMetadata=true]
+{
+  "definition": {
+    "format": "<format>",
+    "parts": [
+      { "path": "<filePath>", "payload": "<base64>", "payloadType": "InlineBase64" }
+    ]
+  }
+}
+```
+
+> **Gotcha**: Omitting `?updateMetadata=true` silently ignores the `.platform` part.
 
 ### Pagination
 

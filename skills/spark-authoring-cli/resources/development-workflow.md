@@ -80,6 +80,37 @@ Guide LLM to implement one of these patterns:
 - Pass parameters via Livy API during session creation or statement execution
 - LLM generates: API calls with parameter payload in request body
 
+**Method 4: Variable Library**
+- Create a Variable Library item to store config (lakehouse names, workspace IDs, feature flags)
+- Use Value Sets (`valueSets/dev.json`, `valueSets/prod.json`) to promote across environments without code changes
+- Boolean values are returned as strings — compare with `.lower() == "true"`, not `bool()`
+
+*In Notebooks:*
+- Read with `notebookutils.variableLibrary.getLibrary("LibName").variable_name` (dot notation)
+- **NEVER** use `.get("lib", "var")` — it does not exist and causes runtime failure
+
+*In Data Pipelines:*
+1. Declare `libraryVariables` in pipeline `properties` (sibling to `activities`):
+   ```json
+   "libraryVariables": {
+     "notebook_id": {
+       "libraryName": "sales_analytics_config",
+       "libraryId": "<variable-library-item-id>",
+       "variableName": "notebook_id",
+       "type": "String"
+     }
+   }
+   ```
+2. Reference via expression syntax in activity `typeProperties`:
+   ```json
+   "notebookId": {
+     "value": "@pipeline().libraryVariables.notebook_id",
+     "type": "Expression"
+   }
+   ```
+- Each entry needs `libraryName`, `libraryId`, `variableName`, and `type`
+- Use `@pipeline().libraryVariables.<name>` — not `@variables()` (that is for regular pipeline variables)
+
 ### Configuration Management
 Guide LLM to generate:
 - **Environment-specific configs**: Separate JSON files for dev/test/prod with workspace IDs, paths
