@@ -19,4 +19,4 @@ configuration:
   - team: adfteall
     role: Pull
   - team: fabricskillsdev
-    role: Pull
+    role: Write
