@@ -14,7 +14,7 @@ This skill checks for updates to the FabricSkills marketplace at the start of ea
 
 ## When to Run
 
-Run this check **once per day** when any FabricSkills skill is first invoked. Skip if already checked today.
+Run this check **once per week** when any FabricSkills skill is first invoked. Skip if already checked within the last 7 days.
 
 ## Session State
 
@@ -34,8 +34,8 @@ This file contains a JSON object mapping plugin names to the **UTC date** (YYYY-
 ```
 
 Before checking, read `~/.config/fabric-marketplace-skills/last-update-check.json`:
-- If the file exists and the entry for the current plugin matches today's **UTC date**, skip the check.
-- If the file is missing, the plugin entry is absent, or the date is older than today's **UTC date**, run the update check.
+- If the file exists and the entry for the current plugin is within the last **7 days** (compared to the current **UTC date**), skip the check.
+- If the file is missing, the plugin entry is absent, or the date is more than 7 days old (compared to the current **UTC date**), run the update check.
 
 > **IMPORTANT — use UTC consistently**: Always use the current UTC date when saving and comparing the last-update-check timestamp. Do not use the local system timezone, as it varies across environments and can cause the check to run too often or be skipped. In shell, use `date -u +%Y-%m-%d` (Linux/macOS) or `(Get-Date).ToUniversalTime().ToString("yyyy-MM-dd")` (PowerShell).
 
@@ -160,7 +160,7 @@ After completing the check (regardless of result), update `~/.config/fabric-mark
 
 ## Must
 
-- Check for updates only once per day (based on UTC calendar date, not session lifetime or local timezone)
+- Check for updates only once per week (based on UTC calendar date, not session lifetime or local timezone)
 - Always proceed with the requested skill after the check (non-blocking)
 - Handle network errors gracefully (show warning, continue with skill)
 - Display the CHANGELOG.md content for versions between current and latest
@@ -176,7 +176,7 @@ After completing the check (regardless of result), update `~/.config/fabric-mark
 ## Avoid
 
 - Blocking the user from using skills if update check fails
-- Checking on every skill invocation (once per day is sufficient)
+- Checking on every skill invocation (once per week is sufficient)
 - Attempting Method C (public API) before trying Methods A or B
 - Relying solely on unauthenticated public API calls (will fail for private repos)
 - Auto-updating without user consent
