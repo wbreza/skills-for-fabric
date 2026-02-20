@@ -1,12 +1,10 @@
 ---
 name: powerbi-consumption-cli
 description: >
-  Consume Power BI semantic models.
-  This skill is the ONLY supported path for all Power BI semantic model interactions, including discovery, schema exploration, and DAX execution.
-  Orchestrates: PowerBIQuery-DiscoverArtifacts, PowerBIQuery-GetSemanticModelSchema, PowerBIQuery-GenerateQuery, PowerBIQuery-ExecuteQuery. 
-  Execute DAX queries against Microsoft Fabric Power BI semantic models to discover metadata and retrieve data
-  via the ExecuteQuery tool of MCP server. Use when the user wants to: (1) discover semantic model metadata (tables, columns,
-  measures, relationships, hierarchies, etc.) and their properties, (2) run DAX queries to extract data from a semantic model.
+  The ONLY supported path for all Microsoft Fabric Power BI semantic model (formerly "Power BI dataset") interactions.
+  Execute DAX queries via the MCP server ExecuteQuery tool to: (1) discover semantic model metadata
+  (tables, columns, measures, relationships, hierarchies, etc.) and their properties,
+  (2) retrieve data from a semantic model.
   Triggers: "DAX query", "semantic model metadata", "list tables", "run EVALUATE", "get measure expression".
 ---
 
@@ -46,22 +44,21 @@ description: >
 | Composite Recipes | [COMMON-CLI.md § Composite Recipes](../../common/COMMON-CLI.md#composite-recipes) | End-to-end workspace→lakehouse→file, SQL endpoint→query, and notebook execution recipes |
 | Gotchas & Troubleshooting (CLI-Specific) | [COMMON-CLI.md § Gotchas & Troubleshooting (CLI-Specific)](../../common/COMMON-CLI.md#gotchas--troubleshooting-cli-specific) ||
 | Quick Reference | [COMMON-CLI.md § Quick Reference](../../common/COMMON-CLI.md#quick-reference) | `az rest` Template; Token Audience ↔ CLI Tool Matrix |
-| Complete INFO Function Catalog (Dynamic) | [discovery-queries.md § Complete INFO Function Catalog (Dynamic)](./references/discovery-queries.md#complete-info-function-catalog-dynamic) ||
-| Critical INFO Function Columns (Quick Reference) | [discovery-queries.md § Critical INFO Function Columns (Quick Reference)](./references/discovery-queries.md#critical-info-function-columns-quick-reference) | INFO.VIEW.* (preferred first-pass metadata); Critical INFO.* (deep metadata / diagnostics) |
-| Pre-Discovery Probes | [discovery-queries.md § Pre-Discovery Probes](./references/discovery-queries.md#pre-discovery-probes) ||
-| Core Inventory | [discovery-queries.md § Core Inventory](./references/discovery-queries.md#core-inventory) ||
-| Detailed Metadata | [discovery-queries.md § Detailed Metadata](./references/discovery-queries.md#detailed-metadata) ||
-| Narrowing Results (Projection + Filtering) | [discovery-queries.md § Narrowing Results (Projection + Filtering)](./references/discovery-queries.md#narrowing-results-projection--filtering) ||
-| Dependency Discovery | [discovery-queries.md § Dependency Discovery](./references/discovery-queries.md#dependency-discovery) | Dependency rowset for a DAX query; Dependency rows scoped to a measure; Reverse dependencies (what references a measure) |
 | Prerequisites | [SKILL.md § Prerequisites](#prerequisites) ||
 | Must/Prefer/Avoid | [SKILL.md § Must/Prefer/Avoid](#mustpreferavoid) | Guardrails for read-only semantic model usage. MUST DO; PREFER; AVOID |
-| Metadata Discovery | [SKILL.md § Metadata Discovery](#metadata-discovery) | INFO.VIEW.* and INFO.* functions. Special Case: `INFO.CSDLMETADATA()`; Special Case: `INFO.EXPRESSIONS()` |
+| Metadata Discovery | [SKILL.md § Metadata Discovery](#metadata-discovery) | INFO.VIEW.* and INFO.* functions. |
 | Recommended Discovery Order | [SKILL.md § Recommended Discovery Order](#recommended-discovery-order) | Preferred order for metadata exploration |
 | Frequently Used INFO Functions | [SKILL.md § Frequently Used INFO Functions](#frequently-used-info-functions) | High-usage function list for first-pass discovery |
+| Complete INFO Function Catalog (Dynamic) | [discovery-queries.md § Complete INFO Function Catalog (Dynamic)](./references/discovery-queries.md#complete-info-function-catalog-dynamic) ||
 | Metadata Object → INFO Function Map | [SKILL.md § Metadata Object → INFO Function Map](#metadata-object--info-function-map) | Inlined mapping for object-focused discovery |
 | Query Execution | [SKILL.md § Query Execution](#query-execution) | ExecuteQuery usage shape |
 | Troubleshooting | [SKILL.md § Troubleshooting](#troubleshooting) | Resolve common execution and metadata issues |
 | Examples | [SKILL.md § Examples](#examples) | Sample Metadata Query; Sample Data Query |
+| Scope Estimation Queries | [discovery-queries.md § Scope Estimation Queries](./references/discovery-queries.md#scope-estimation-queries) ||
+| INFO Output Columns | [discovery-queries.md § INFO Output Columns](./references/discovery-queries.md#info-output-columns) | INFO.VIEW.* (preferred first-pass metadata); Critical INFO.* (deep metadata / diagnostics) |
+| Narrowing Results (Projection + Filtering) | [discovery-queries.md § Narrowing Results (Projection + Filtering)](./references/discovery-queries.md#narrowing-results-projection--filtering) ||
+| Deep Metadata Queries | [discovery-queries.md § Deep Metadata Queries](./references/discovery-queries.md#deep-metadata-queries) ||
+| Dependency Discovery | [discovery-queries.md § Dependency Discovery](./references/discovery-queries.md#dependency-discovery) | Dependency rowset for a DAX query; Dependency rows scoped to a measure; Reverse dependencies (what references a measure) |
 
 ## Prerequisites
 
@@ -73,38 +70,23 @@ description: >
 ### MUST DO
 
 - Keep this skill read-only: metadata discovery and analytical DAX queries only.
-- Treat DAX data queries, `INFO.VIEW.*`, and `INFO.CSDLMETADATA()` as read-access operations; assume most other `INFO.*` functions require elevated semantic model permissions.
+- Treat DAX data queries and `INFO.VIEW.*` as available to any user with read access to the semantic model; assume other `INFO.*` functions may require elevated permissions.
 - Resolve workspace and semantic model item identity dynamically; do not hardcode IDs.
-- Use DAX `INFO.VIEW.*` / `INFO.*` for metadata discovery before writing complex queries.
+- Use DAX `INFO.VIEW.*` / `INFO.*` for metadata discovery before writing data queries.
 
 ### PREFER
 
-- Use focused `EVALUATE` queries with explicit filters and ordering.
 - Validate semantic model scope early (`artifactId`) before iterative query refinement.
+- Discover semantic model schema progressively: use filtered and projected `INFO.VIEW.*` / `INFO.*` calls (e.g., `SELECTCOLUMNS` + `FILTER`) to fetch only the information directly relevant to the current task instead of retrieving the full schema up front. See [discovery-queries.md § Narrowing Results (Projection + Filtering)](./references/discovery-queries.md#narrowing-results-projection--filtering).
 - Keep guidance provider-agnostic so tool endpoint migration is low risk.
 
 ### AVOID
 
 - Model-change operations in this skill.
 
-## Metadata Discovery
-
-Use DAX metadata functions to inspect semantic model structure:
-
-### Special Case: `INFO.CSDLMETADATA()`
-
-- `INFO.CSDLMETADATA()` is not a typical rowset query; it returns a single XML payload string.
-- The XML contains the full semantic model schema (tables, columns, measures, relationships, hierarchies, and related metadata objects).
-- Use it as a schema bootstrap source when preparing or validating complex DAX data queries.
-
-### Special Case: `INFO.EXPRESSIONS()`
-
-- `INFO.EXPRESSIONS()` returns underlying queries bound to partition objects.
-- Use it to inspect partition-level query definitions that feed model tables.
-
 ## Recommended Discovery Order
 
-1. Run the [discovery-queries.md § Pre-Discovery Probes](./references/discovery-queries.md#pre-discovery-probes) to estimate metadata scope (table, column, measure, and relationship counts) before deep discovery.
+1. Run the [discovery-queries.md § Scope Estimation Queries](./references/discovery-queries.md#scope-estimation-queries) to estimate metadata scope (table, column, measure, and relationship counts) before deep discovery.
 2. Start with `INFO.VIEW.TABLES()` for a fast table inventory.
 3. Expand to `INFO.VIEW.COLUMNS()` and `INFO.VIEW.MEASURES()` for semantic details.
 4. Use `INFO.VIEW.RELATIONSHIPS()` to validate joins and filter behavior.
@@ -112,41 +94,40 @@ Use DAX metadata functions to inspect semantic model structure:
 
 ## Frequently Used INFO Functions
 
-- `INFO.VIEW.TABLES()`
-- `INFO.VIEW.MEASURES()`
-- `INFO.VIEW.COLUMNS()`
-- `INFO.VIEW.RELATIONSHIPS()`
-- `INFO.PARTITIONS()`
-- `INFO.MODEL()`
-- `INFO.STORAGETABLECOLUMNSEGMENTS()`
-- `INFO.DEPENDENCIES()`
-- `INFO.EXPRESSIONS()`
-- `INFO.ROLES()`
-- `INFO.STORAGETABLECOLUMNS()`
-- `INFO.CALCULATIONGROUPS()`
-- `INFO.CALCULATIONITEMS()`
-- `INFO.CULTURES()`
-- `INFO.OBJECTTRANSLATIONS()`
-- `INFO.USERDEFINEDFUNCTIONS()`
-- `INFO.REFRESHPOLICIES()`
-- `INFO.ATTRIBUTEHIERARCHYSTORAGES()`
-- `INFO.COLUMNPARTITIONSTORAGES()`
-- `INFO.COLUMNSTORAGES()`
-- `INFO.DICTIONARYSTORAGES()`
-- `INFO.HIERARCHYSTORAGES()`
-- `INFO.PARTITIONSTORAGES()`
-- `INFO.RELATIONSHIPINDEXSTORAGES()`
-- `INFO.RELATIONSHIPSTORAGES()`
-- `INFO.SEGMENTMAPSTORAGES()`
-- `INFO.SEGMENTSTORAGES()`
-- `INFO.STORAGEFOLDERS()`
-- `INFO.STORAGEFILES()`
-- `INFO.TABLESTORAGES()`
-- `INFO.GENERALSEGMENTMAPSEGMENTMETADATASTORAGES()`
-- `INFO.DELTATABLEMETADATASTORAGES()`
-- `INFO.PARQUETFILESTORAGES()`
-- `INFO.STORAGETABLES()`
-- `INFO.CSDLMETADATA()`
+- `INFO.VIEW.TABLES`
+- `INFO.VIEW.MEASURES`
+- `INFO.VIEW.COLUMNS`
+- `INFO.VIEW.RELATIONSHIPS`
+- `INFO.PARTITIONS`
+- `INFO.MODEL`
+- `INFO.STORAGETABLECOLUMNSEGMENTS`
+- `INFO.DEPENDENCIES`
+- `INFO.EXPRESSIONS`
+- `INFO.ROLES`
+- `INFO.STORAGETABLECOLUMNS`
+- `INFO.CALCULATIONGROUPS`
+- `INFO.CALCULATIONITEMS`
+- `INFO.CULTURES`
+- `INFO.OBJECTTRANSLATIONS`
+- `INFO.USERDEFINEDFUNCTIONS`
+- `INFO.REFRESHPOLICIES`
+- `INFO.ATTRIBUTEHIERARCHYSTORAGES`
+- `INFO.COLUMNPARTITIONSTORAGES`
+- `INFO.COLUMNSTORAGES`
+- `INFO.DICTIONARYSTORAGES`
+- `INFO.HIERARCHYSTORAGES`
+- `INFO.PARTITIONSTORAGES`
+- `INFO.RELATIONSHIPINDEXSTORAGES`
+- `INFO.RELATIONSHIPSTORAGES`
+- `INFO.SEGMENTMAPSTORAGES`
+- `INFO.SEGMENTSTORAGES`
+- `INFO.STORAGEFOLDERS`
+- `INFO.STORAGEFILES`
+- `INFO.TABLESTORAGES`
+- `INFO.GENERALSEGMENTMAPSEGMENTMETADATASTORAGES`
+- `INFO.DELTATABLEMETADATASTORAGES`
+- `INFO.PARQUETFILESTORAGES`
+- `INFO.STORAGETABLES`
 
 ## Metadata Object → INFO Function Map
 
@@ -168,7 +149,6 @@ Use DAX metadata functions to inspect semantic model structure:
 | Functions | `INFO.USERDEFINEDFUNCTIONS` |
 | Dependencies / lineage | `INFO.DEPENDENCIES`, `INFO.CHANGEDPROPERTIES`, `INFO.EXCLUDEDARTIFACTS` |
 | Storage internals / size | `INFO.STORAGEFOLDERS`, `INFO.STORAGEFILES`, `INFO.TABLESTORAGES`, `INFO.COLUMNSTORAGES`, `INFO.PARTITIONSTORAGES`, `INFO.SEGMENTMAPSTORAGES`, `INFO.DICTIONARYSTORAGES`, `INFO.COLUMNPARTITIONSTORAGES`, `INFO.SEGMENTSTORAGES`, `INFO.RELATIONSHIPSTORAGES`, `INFO.RELATIONSHIPINDEXSTORAGES`, `INFO.ATTRIBUTEHIERARCHYSTORAGES`, `INFO.HIERARCHYSTORAGES`, `INFO.GENERALSEGMENTMAPSEGMENTMETADATASTORAGES`, `INFO.DELTATABLEMETADATASTORAGES`, `INFO.PARQUETFILESTORAGES`, `INFO.STORAGETABLES`, `INFO.STORAGETABLECOLUMNS`, `INFO.STORAGETABLECOLUMNSEGMENTS` |
-| Full model schema (XML) | `INFO.CSDLMETADATA` |
 
 ## Query Execution
 
@@ -188,11 +168,11 @@ Use a single `ExecuteQuery` capability with payload concepts:
 - **Advanced INFO functions return permission errors**
   - **Issue:** Queries against `INFO.*` fail with authorization or privilege-related errors.
   - **Cause:** Many `INFO.*` functions require elevated semantic model permissions beyond standard read access.
-  - **Fix:** Start with `INFO.VIEW.*` functions and `INFO.CSDLMETADATA()` for read-oriented discovery.
+  - **Fix:** Start with `INFO.VIEW.*` functions for read-oriented discovery.
 - **Metadata output volume is too large for focused analysis**
   - **Issue:** Returning full metadata rowsets introduces too many properties and crowds the working context.
   - **Cause:** Unbounded `INFO.VIEW.*` and `INFO.*` queries return broad object/property surfaces that are often unnecessary for the current task.
-  - **Fix:** Use the pre-discovery probes in [discovery-queries.md § Pre-Discovery Probes](./references/discovery-queries.md#pre-discovery-probes) to estimate scope and inspect output schemas, then narrow results with projection and filtering as shown in [discovery-queries.md § Narrowing Results (Projection + Filtering)](./references/discovery-queries.md#narrowing-results-projection--filtering).
+  - **Fix:** Use the scope estimation queries in [discovery-queries.md § Scope Estimation Queries](./references/discovery-queries.md#scope-estimation-queries) to estimate scope and inspect output schemas, then narrow results with projection and filtering as shown in [discovery-queries.md § Narrowing Results (Projection + Filtering)](./references/discovery-queries.md#narrowing-results-projection--filtering).
 
 ## Examples
 

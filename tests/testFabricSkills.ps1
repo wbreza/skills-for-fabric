@@ -1,6 +1,8 @@
 param(
     [Parameter(Mandatory = $false)]
-    [string]$directoryPath
+    [string]$directoryPath,
+    [Parameter(Mandatory = $false)]
+    [string]$testName
 )
 
 $ErrorActionPreference = "Stop"
@@ -36,6 +38,14 @@ try {
     }
 
     $tests = Get-Content $testsJsonPath -Raw | ConvertFrom-Json
+    if ($testName) {
+        $tests = @($tests | Where-Object { $_.name -eq $testName })
+        if ($tests.Count -eq 0) {
+            Write-Error "Test '$testName' not found in tests.json"
+            return
+        }
+        Write-Host "Running single test: $testName" -ForegroundColor Cyan
+    }
     $dtFormat = "yyyy-MM-dd HH:mm:ss.fff"
     $allTestsStart = Get-Date
     $throttleLimit = 50
@@ -47,8 +57,8 @@ try {
     # Launch all tests in parallel using thread jobs with throttling
     $jobs = @()
     foreach ($test in $tests) {
-        $testName = $test.name
-        $safeName = $testName -replace '[^a-zA-Z0-9_-]', '_'
+        $currentTestName = $test.name
+        $safeName = $currentTestName -replace '[^a-zA-Z0-9_-]', '_'
         $outputFile = Join-Path $directoryPath "${safeName}_output.txt"
         $prompt = $test.prompt
         $expectedSkills = $test.expectedSkills
@@ -127,7 +137,7 @@ try {
                 Passed   = $passed
                 Lines    = $lines
             }
-        } -ArgumentList $testName, $prompt, $outputFile, $expectedSkills, $expectedResults, $dtFormat, $directoryPath
+        } -ArgumentList $currentTestName, $prompt, $outputFile, $expectedSkills, $expectedResults, $dtFormat, $directoryPath
 
         $jobs += $job
     }

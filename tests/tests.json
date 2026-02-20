@@ -33,6 +33,6 @@
     "name": "powerbi-consumption-basic",
     "prompt": "Find me a Power BI Semantic model covering NYC Taxi trips. If multiple, use the one from the FabricCLIDemo workspace. Show me 3 of the measures in the metadata and explain them. Execute the DAX query that tells me What is the average fare for a trip on Thursdays?",
     "expectedSkills": ["powerbi-consumption-cli"],
-    "expectedResults": ["DiscoverArtifacts", "12.72"]
+    "expectedResults": ["ExecuteQuery", "12.72"]
   }  
 ]
