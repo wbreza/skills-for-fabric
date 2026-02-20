@@ -20,3 +20,5 @@ configuration:
     role: Pull
   - team: fabricskillsdev
     role: Write
+  - member: alihamud
+    role: Write
