@@ -28,6 +28,8 @@ The `common/` folder serves as a **shared knowledge base** for AI assistants. In
 common/
 ├── COMMON-CORE.md              # Fabric topology, auth, REST API patterns
 ├── COMMON-CLI.md               # az rest, curl, jq recipes
+├── EVENTHOUSE-AUTHORING-CORE.md       # KQL management commands, table/policy/function authoring
+├── EVENTHOUSE-CONSUMPTION-CORE.md     # KQL query patterns, time-series, performance best practices
 ├── SPARK-AUTHORING-CORE.md     # Spark job development, notebooks, CI/CD
 ├── SPARK-CONSUMPTION-CORE.md   # Livy sessions, interactive Spark
 ├── SQLDW-AUTHORING-CORE.md     # T-SQL DDL/DML, COPY INTO, transactions

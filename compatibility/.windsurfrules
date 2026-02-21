@@ -35,10 +35,22 @@ rules:
     description: Always use TOP/LIMIT when exploring data
     pattern: "SELECT TOP"
     
-  # KQL
+  # KQL (Real-Time Intelligence)
   - name: kql_time_filter
     description: Always include time filters in KQL queries
     pattern: "where Timestamp > ago("
+
+  - name: kql_has_over_contains
+    description: Use 'has' over 'contains' for indexed string search in KQL
+    pattern: "| where .* has "
+
+  - name: kql_idempotent_schema
+    description: Use .create-merge table and .create-or-alter function for safe KQL schema deployment
+    pattern: ".create-merge table"
+
+  - name: kql_skills
+    description: Authoring skill is kql-authoring-cli, consumption skill is kql-consumption-cli
+    reference: skills/kql-authoring-cli/SKILL.md
     
   # Security
   - name: no_hardcoded_secrets
@@ -64,6 +76,8 @@ documentation_links:
   notebooks: https://learn.microsoft.com/en-us/fabric/data-engineering/how-to-use-notebook
   pipelines: https://learn.microsoft.com/en-us/fabric/data-factory/data-factory-overview
   kql: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/create-database
+  kql_query_reference: https://learn.microsoft.com/en-us/kusto/query/
+  kusto_cli: https://learn.microsoft.com/en-us/kusto/tools/kusto-cli
   semantic_models: https://learn.microsoft.com/en-us/power-bi/connect-data/service-datasets-understand
   data_agents: https://learn.microsoft.com/en-us/fabric/data-science/concept-data-agent
   data_agent_evaluation: https://learn.microsoft.com/en-us/fabric/data-science/fabric-data-agent-sdk

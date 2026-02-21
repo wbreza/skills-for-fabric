@@ -7,16 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added (2026-02-19)
+### Added
+- New `skills/eventhouse-consumption-cli/` — Read-only KQL queries against Fabric Eventhouse and KQL Databases via `az rest`
+- New `skills/eventhouse-authoring-cli/` — KQL management commands (table management, ingestion, policies, materialized views, functions) via `az rest`
+- New `common/EVENTHOUSE-CONSUMPTION-CORE.md` — KQL query patterns, operators, data types, performance best practices
+- New `common/EVENTHOUSE-AUTHORING-CORE.md` — KQL management command reference, policies, ingestion patterns, schema evolution
+- Updated `agents/FabricDataEngineer.agent.md` with KQL skill delegation
+- Updated compatibility files (AGENTS.md, CLAUDE.md, .cursorrules, .windsurfrules) with KQL patterns and skill references
+- New `agents/FabricDataEngineer.agent.md` data engineering orchestration agent for medallion resource guidance.
+- New `agents/FabricAdmin.agent.md` administration orchestration agent for capacity, governance, cost optimization, and workspace documentation.
+- New `agents/FabricAppDev.agent.md` application developer agents, for building applications connected to Fabric 
 - **Consumer Skills**: `powerbi-consumption-cli`
 - **spark-authoring-cli**: New `resources/notebook-api-operations.md` resource — step-by-step CLI guide for reading and updating Fabric notebook content via REST API. Covers: `getDefinition`/`updateDefinition` full LRO flow, base64 encode/decode patterns, cell modification examples, and an end-to-end script.
 - **spark-authoring-cli** SKILL.md: Added 9 new TOC entries pointing to `notebook-api-operations.md` sections.
 - **SPARK-AUTHORING-CORE.md**: Added 4 new gotchas (#11–#14): HTTP 411 empty body, HTTP 400 `updateMetadata` flag, `getDefinition` `/result` suffix, and source line `\n` requirement. Added `getDefinition` read pattern to Quick Reference decision guide.
-
-### Added (2026-02-16)
-- New `agents/FabricDataEngineer.agent.md` data engineering orchestration agent for medallion resource guidance.
-- New `agents/FabricAdmin.agent.md` administration orchestration agent for capacity, governance, cost optimization, and workspace documentation.
-- New `agents/FabricAppDev.agent.md` application developer agents, for building applications connected to Fabric 
 - Hybrid architecture documentation updates describing Agents → Skills → Common layering and the skill-vs-agent decision framework.
 
 ### Changed

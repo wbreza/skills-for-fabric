@@ -21,6 +21,8 @@
         "./skills/sqldw-authoring-cli",
         "./skills/spark-consumption-cli",
         "./skills/spark-authoring-cli",
+        "./skills/eventhouse-consumption-cli",
+        "./skills/eventhouse-authoring-cli",
         "./skills/e2e-medallion-architecture"
       ],
       "agents": [
@@ -34,7 +36,11 @@
         "medallion",
         "data-warehouse",
         "lakehouse",
-        "analytics"
+        "analytics",
+        "kql",
+        "kusto",
+        "eventhouse",
+        "real-time-intelligence"
       ]
     },
     {
@@ -46,6 +52,7 @@
         "./skills/check-updates",
         "./skills/sqldw-authoring-cli",
         "./skills/spark-authoring-cli",
+        "./skills/eventhouse-authoring-cli",
         "./skills/e2e-medallion-architecture"
       ],
       "agents": [
@@ -75,7 +82,8 @@
         "./skills/check-updates",
         "./skills/powerbi-consumption-cli",
         "./skills/sqldw-consumption-cli",
-        "./skills/spark-consumption-cli"
+        "./skills/spark-consumption-cli",
+        "./skills/eventhouse-consumption-cli"
       ],
       "agents": [
         "./agents/FabricAdmin.agent.md",

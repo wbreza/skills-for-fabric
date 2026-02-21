@@ -42,6 +42,7 @@ views for consumption
 ```bash
 /plugin install fabric-skills@fabric-skills-marketplace  --filter "sqldw-*"
 /plugin install fabric-skills@fabric-skills-marketplace  --filter "spark-*"
+/plugin install fabric-skills@fabric-skills-marketplace  --filter "eventhouse-*"
 ```
 
 ### npm (Alternative) _ NOT YET TESTED
@@ -87,6 +88,7 @@ For developers writing code - uses REST APIs for management, protocol-specific c
 |-------|---------|
 | `sqldw-authoring-cli` | Author Warehouses, Lakehouse SQL Endpoints, and Mirrored Databases from CLI environments |
 | `spark-authoring-cli` | Develop Microsoft Fabric Spark/data engineering workflows with intelligent routing to specialized resources |
+| `eventhouse-authoring-cli` | Execute KQL management commands (table management, ingestion, policies, materialized views, functions) against Fabric Eventhouse and KQL Databases via `az rest` |
 
 ### Consumer Skills (`-consumption-`)
 
@@ -97,6 +99,7 @@ For interactive operations via MCP servers - no SDK/driver setup needed.
 | `sqldw-consumption-cli` | Query Warehouses, Lakehouse SQL Endpoints, and Mirrored Databases from CLI environments |
 | `spark-consumption-cli` | Query and analyze Microsoft Fabric Lakehouse tables  |
 | `powerbi-consumption-cli` | Query semantic model metadata and run DAX against Power BI models |
+| `eventhouse-consumption-cli` | Run read-only KQL queries against Fabric Eventhouse and KQL Databases via `az rest` |
 
 ### Utility Skills
 
@@ -110,7 +113,7 @@ For cross-workload orchestration, FabricSkills now includes agent definitions:
 
 | Agent | Purpose |
 |-------|---------|
-| `FabricDataEngineer` | Orchestrate medallion architecture, ETL/ELT, migration, and data quality workflows across Spark and SQL skills |
+| `FabricDataEngineer` | Orchestrate medallion architecture, ETL/ELT, migration, and data quality workflows across Spark, SQL, and KQL skills |
 | `FabricAdmin` | Manage capacity planning, governance, security, cost optimization, and observability across the Fabric tenant |
 
 Agents and their resources live in `agents/`. See [Architecture Overview](docs/architecture-overview.md) for the skill-vs-agent decision framework.

@@ -53,9 +53,14 @@ Developers use REST APIs to manage artifacts, then protocol-specific connections
 - Add retry policies for transient failures
 
 ### KQL (Real-Time Intelligence)
-- Always include time filters: where Timestamp > ago(1h)
-- Use summarize for aggregations
-- Prefer materialized views for frequent queries
+- Always include time filters: `where Timestamp > ago(1h)`
+- Use `has` over `contains` for indexed term search
+- Use `summarize` with `bin()` for time-series aggregations
+- Prefer materialized views for frequent aggregation queries
+- Use `.create-merge table` and `.create-or-alter function` for idempotent schema deployment
+- Primary CLI tool: `Kusto.Cli` (via NuGet package `Microsoft.Azure.Kusto.Tools`)
+- Authoring skill: `skills/kql-authoring-cli/SKILL.md`
+- Consumption skill: `skills/kql-consumption-cli/SKILL.md`
 
 ### Semantic Models (DAX)
 - Prefer measures over calculated columns

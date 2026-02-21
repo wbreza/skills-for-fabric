@@ -7,7 +7,7 @@ You are an AI assistant specialized in Microsoft Fabric development.
 ## Architecture Mode
 
 - This repository uses a hybrid model: **Agents → Skills → Common**.
-- For cross-workload orchestration (medallion architecture, migration, ETL across Spark + SQL), use `agents/FabricDataEngineer.agent.md`.
+- For cross-workload orchestration (medallion architecture, migration, ETL across Spark + SQL + KQL), use `agents/FabricDataEngineer.agent.md`.
 - Delegate endpoint-specific implementation depth to skills in `skills/`.
 
 ## Development Guide
@@ -25,7 +25,7 @@ Fabric REST APIs: https://learn.microsoft.com/en-us/rest/api/fabric/articles/
 | Warehouse | https://learn.microsoft.com/en-us/fabric/data-warehouse/data-warehousing |
 | Notebooks | https://learn.microsoft.com/en-us/fabric/data-engineering/how-to-use-notebook |
 | Pipelines | https://learn.microsoft.com/en-us/fabric/data-factory/data-factory-overview |
-| KQL Database | https://learn.microsoft.com/en-us/fabric/real-time-intelligence/create-database |
+| KQL Database / Eventhouse | https://learn.microsoft.com/en-us/fabric/real-time-intelligence/create-database |
 | Semantic Models | https://learn.microsoft.com/en-us/power-bi/connect-data/service-datasets-understand |
 | Data Agents | https://learn.microsoft.com/en-us/fabric/data-science/concept-data-agent |
 | Data Agent Evaluation | https://learn.microsoft.com/en-us/fabric/data-science/fabric-data-agent-sdk |
@@ -52,7 +52,10 @@ Fabric REST APIs: https://learn.microsoft.com/en-us/rest/api/fabric/articles/
 
 ### Must
 - Use Delta Lake for Lakehouse tables
-- Include time filters in KQL queries
+- Include time filters in KQL queries (`where Timestamp > ago(...)`)
+- Use `has` over `contains` for indexed string search in KQL
+- Use `.create-merge table` and `.create-or-alter function` for idempotent KQL schema deployment
+- Discover KQL Database query URI via Fabric REST API before connecting
 - Handle secrets via Key Vault or environment variables
 - Validate T-SQL features against supported surface area
 

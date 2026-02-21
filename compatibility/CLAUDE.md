@@ -69,8 +69,12 @@ https://learn.microsoft.com/en-us/rest/api/fabric/articles/
 ### Real-Time Intelligence
 - **Eventstreams**: Real-time data ingestion
   - Docs: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/overview
-- **KQL Database**: Time-series queries with Kusto
+- **KQL Database / Eventhouse**: Time-series queries with Kusto
   - Docs: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/create-database
+  - Authoring skill: `skills/eventhouse-authoring-cli/SKILL.md` — table management, ingestion, policies, materialized views
+  - Consumption skill: `skills/eventhouse-consumption-cli/SKILL.md` — read-only KQL queries, schema discovery
+  - Primary CLI tool: `az rest` via Kusto REST API (`/v1/rest/query` and `/v1/rest/mgmt`)
+  - Token audience: `https://kusto.kusto.windows.net/.default`
 
 ### Business Intelligence
 - **Semantic Models**: DAX, XMLA, Power BI integration
@@ -86,7 +90,9 @@ https://learn.microsoft.com/en-us/rest/api/fabric/articles/
 
 ### Must
 - Use Delta Lake format for Lakehouse tables
-- Include time filters in KQL queries
+- Include time filters in KQL queries (`where Timestamp > ago(...)`)
+- Use `has` over `contains` for indexed string search in KQL
+- Use idempotent KQL commands (`.create-merge table`, `.create-or-alter function`)
 - Handle credentials via environment variables or Key Vault
 - Use parameterized notebooks and pipelines
 

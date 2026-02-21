@@ -94,7 +94,7 @@ Every skill except `check-updates` must include this notice:
 
 | Component | Options | Examples |
 |-----------|---------|----------|
-| endpoint_or_engine | `sqldw`, `spark`, `kql`, `pbi` | SQL Data Warehouse, Spark, KQL, Power BI |
+| endpoint_or_engine | `sqldw`, `spark`, `eventhouse`, `pbi` | SQL Data Warehouse, Spark, Eventhouse, Power BI |
 | authoring/consumption | `authoring`, `consumption` | Developer vs. interactive use |
 | access_method | `cli`, `sdk`, `mcp` | CLI tools, SDK, MCP server |
 

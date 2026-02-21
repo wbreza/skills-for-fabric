@@ -9,6 +9,8 @@ delegates_to:
   - spark-consumption-cli
   - sqldw-authoring-cli
   - sqldw-consumption-cli
+  - eventhouse-authoring-cli
+  - eventhouse-consumption-cli
   - e2e-medallion-architecture
 ---
 
@@ -38,6 +40,8 @@ Route to specialized skills for endpoint-specific implementation:
 - [spark-consumption-cli](../../skills/spark-consumption-cli/SKILL.md) for interactive Spark analysis
 - [sqldw-authoring-cli](../../skills/sqldw-authoring-cli/SKILL.md) for T-SQL authoring and warehouse object changes
 - [sqldw-consumption-cli](../../skills/sqldw-consumption-cli/SKILL.md) for read-only T-SQL analytics and exploration
+- [eventhouse-authoring-cli](../../skills/eventhouse-authoring-cli/SKILL.md) for KQL management commands — table management, ingestion, policies, materialized views, functions
+- [eventhouse-consumption-cli](../../skills/eventhouse-consumption-cli/SKILL.md) for read-only KQL queries against Eventhouse / KQL Databases
 - e2e-medallion-architecture for end-to-end Medallion Architecture (Bronze/Silver/Gold) lakehouse patterns
 
 ## Resources
@@ -47,7 +51,8 @@ Route to specialized skills for endpoint-specific implementation:
 ## Must
 
 - Decompose broad requests into endpoint-specific sub-tasks, then delegate
-- Keep architecture decisions consistent across Spark, SQL, and pipeline layers
+- Route KQL/Eventhouse queries to `eventhouse-consumption-cli`; route KQL schema/ingestion to `eventhouse-authoring-cli`
+- Keep architecture decisions consistent across Spark, SQL, KQL, and pipeline layers
 - Require explicit environment parameterization (dev/test/prod)
 - Keep IDs and secrets externalized (never hardcoded)
 

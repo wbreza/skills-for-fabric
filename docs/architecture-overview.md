@@ -65,7 +65,9 @@ FabricSkills/
 │   └── FabricAdmin.agent.md
 ├── skills/                    # Individual skill definitions
 │   ├── check-updates/
-│   └── powerbi-consumption-cli/
+│   ├── eventhouse-authoring-cli/
+│   ├── eventhouse-consumption-cli/
+│   ├── powerbi-consumption-cli/
 │   ├── spark-authoring-cli/
 │   ├── spark-consumption-cli/
 │   ├── sqldw-authoring-cli/
@@ -128,8 +130,8 @@ Contains language-agnostic and implementation-specific reference material that m
 |--------------|---------|---------|
 | `COMMON-CORE.md` | Fabric-wide concepts (topology, auth, APIs) | Token audiences, REST patterns |
 | `COMMON-CLI.md` | CLI implementation patterns | `az rest`, `curl`, `jq` recipes |
-| `{ENDPOINT}-AUTHORING-CORE.md` | Authoring reference for an endpoint | T-SQL DDL/DML, transactions |
-| `{ENDPOINT}-CONSUMPTION-CORE.md` | Consumption reference for an endpoint | SELECT patterns, DMVs |
+| `{ENDPOINT}-AUTHORING-CORE.md` | Authoring reference for an endpoint | T-SQL DDL/DML, KQL `.create-merge table` |
+| `{ENDPOINT}-CONSUMPTION-CORE.md` | Consumption reference for an endpoint | SELECT patterns, KQL `summarize` |
 
 **Why common/?**
 - Avoids duplication across skills
@@ -156,6 +158,7 @@ plugins/
   "name": "fabric-authoring",
   "skills": [
     "../../skills/check-updates",
+    "../../skills/eventhouse-authoring-cli",
     "../../skills/sqldw-authoring-cli",
     "../../skills/spark-authoring-cli"
   ]

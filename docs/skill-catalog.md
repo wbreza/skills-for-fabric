@@ -28,6 +28,8 @@ This catalog lists all available FabricSkills with their purpose and triggers.
 |-------|------|---------|
 | [check-updates](#check-updates) | Utility | Check for FabricSkills marketplace updates at session start.... |
 | [e2e-medallion-architecture](#e2e-medallion-architecture) | End-to-End | Implement end-to-end Medallion Architecture (Bronze/Silver/G... |
+| [eventhouse-authoring-cli](#eventhouse-authoring-cli) | Authoring | Execute KQL management commands (table management, ingestion... |
+| [eventhouse-consumption-cli](#eventhouse-consumption-cli) | Consumption | Run KQL queries against Fabric Eventhouse for real-time inte... |
 | [powerbi-consumption-cli](#powerbi-consumption-cli) | Consumption | Execute DAX queries against Microsoft Fabric Power BI semant... |
 | [spark-authoring-cli](#spark-authoring-cli) | Authoring | Develop Microsoft Fabric Spark/data engineering workflows wi... |
 | [spark-consumption-cli](#spark-consumption-cli) | Consumption | Analyze lakehouse data interactively using Fabric Livy sessi... |
@@ -56,6 +58,23 @@ This catalog lists all available FabricSkills with their purpose and triggers.
 
 ---
 
+## eventhouse-authoring-cli
+
+**Type:** Authoring
+
+**Purpose:** Execute KQL management commands (table management, ingestion, policies, functions, materialized views) against Fabric Eventhouse and KQL Databases via CLI.
+
+**Location:** `skills/eventhouse-authoring-cli/`
+
+---
+
+## eventhouse-consumption-cli
+
+**Type:** Consumption
+
+**Purpose:** Run KQL queries against Fabric Eventhouse for real-time intelligence and time-series analytics using `az rest` against the Kusto REST API. Covers KQL operators (where, summarize, join, render), Eventhouse schema discovery (.show tables), time-series patterns with bin(), and ingestion monitoring.
+
+**Location:** `skills/eventhouse-consumption-cli/`
 ## powerbi-consumption-cli
 
 **Type:** Consumption
@@ -112,8 +131,8 @@ This catalog lists all available FabricSkills with their purpose and triggers.
 
 | Type | Skills |
 |------|--------|
-| Authoring | spark-authoring-cli, sqldw-authoring-cli |
-| Consumption | powerbi-consumption-cli, spark-consumption-cli, sqldw-consumption-cli |
+| Authoring | eventhouse-authoring-cli, spark-authoring-cli, sqldw-authoring-cli |
+| Consumption | eventhouse-consumption-cli, powerbi-consumption-cli, spark-consumption-cli, sqldw-consumption-cli |
 | End-to-End | e2e-medallion-architecture |
 | Utility | check-updates |
 
