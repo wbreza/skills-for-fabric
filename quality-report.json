@@ -1,42 +1,22 @@
 {
   "overall_status": "WARNING",
-  "files_scanned": 7,
+  "files_scanned": 9,
   "critical_count": 0,
-  "warning_count": 10,
+  "warning_count": 13,
   "semantic_conflicts": [],
   "duplicate_triggers": [],
   "ambiguous_triggers": [
     {
-      "trigger_phrase": "run sql",
-      "skills": [
-        {
-          "skill": "powerbi-consumption-cli",
-          "match": "description contains \"query\""
-        },
-        {
-          "skill": "sqldw-consumption-cli",
-          "match": "description contains \"sql query\""
-        }
-      ],
-      "ambiguity": "Could match 2 skills"
-    },
-    {
-      "trigger_phrase": "query",
-      "skills": [
-        {
-          "skill": "powerbi-consumption-cli",
-          "match": "description contains \"query\""
-        },
-        {
-          "skill": "sqldw-consumption-cli",
-          "match": "description contains \"query\""
-        }
-      ],
-      "ambiguity": "Could match 2 skills"
-    },
-    {
       "trigger_phrase": "describe schema",
       "skills": [
+        {
+          "skill": "eventhouse-authoring-cli",
+          "match": "description contains \"schema\""
+        },
+        {
+          "skill": "eventhouse-consumption-cli",
+          "match": "description contains \"schema\""
+        },
         {
           "skill": "sqldw-authoring-cli",
           "match": "description contains \"schema\""
@@ -46,7 +26,71 @@
           "match": "description contains \"describe\""
         }
       ],
+      "ambiguity": "Could match 4 skills"
+    },
+    {
+      "trigger_phrase": "run sql",
+      "skills": [
+        {
+          "skill": "eventhouse-consumption-cli",
+          "match": "description contains \"query\""
+        },
+        {
+          "skill": "powerbi-consumption-cli",
+          "match": "description contains \"query\""
+        },
+        {
+          "skill": "sqldw-consumption-cli",
+          "match": "description contains \"sql query\""
+        }
+      ],
+      "ambiguity": "Could match 3 skills"
+    },
+    {
+      "trigger_phrase": "show tables",
+      "skills": [
+        {
+          "skill": "eventhouse-consumption-cli",
+          "match": "description contains \"show tables\""
+        },
+        {
+          "skill": "powerbi-consumption-cli",
+          "match": "description contains \"list tables\""
+        }
+      ],
       "ambiguity": "Could match 2 skills"
+    },
+    {
+      "trigger_phrase": "explore data",
+      "skills": [
+        {
+          "skill": "eventhouse-consumption-cli",
+          "match": "description contains \"explore\""
+        },
+        {
+          "skill": "sqldw-consumption-cli",
+          "match": "description contains \"explore\""
+        }
+      ],
+      "ambiguity": "Could match 2 skills"
+    },
+    {
+      "trigger_phrase": "query",
+      "skills": [
+        {
+          "skill": "eventhouse-consumption-cli",
+          "match": "description contains \"query\""
+        },
+        {
+          "skill": "powerbi-consumption-cli",
+          "match": "description contains \"query\""
+        },
+        {
+          "skill": "sqldw-consumption-cli",
+          "match": "description contains \"query\""
+        }
+      ],
+      "ambiguity": "Could match 3 skills"
     }
   ],
   "broken_references": [],
@@ -54,15 +98,19 @@
   "content_warnings": [
     {
       "skill": "check-updates",
-      "message": "Link may be broken (HTTP 404): https://github.com/<owner..."
+      "message": "Link may be broken (HTTP 404): https://api.github.com/repos/<owner..."
     },
     {
       "skill": "check-updates",
-      "message": "Link may be broken (HTTP 404): https://api.github.com/repos/<owner..."
+      "message": "Link may be broken (HTTP 404): https://github.com/<owner..."
     },
     {
       "skill": "e2e-medallion-architecture",
       "message": "Description should start with an action verb"
+    },
+    {
+      "skill": "eventhouse-consumption-cli",
+      "message": "1 code block(s) missing language tag"
     },
     {
       "skill": "powerbi-consumption-cli",
@@ -101,6 +149,26 @@
       "has_examples": true,
       "code_blocks_tagged": true,
       "untagged_code_blocks": 0
+    },
+    "eventhouse-authoring-cli": {
+      "has_frontmatter": true,
+      "has_name": true,
+      "has_description": true,
+      "has_update_notice": true,
+      "has_must_prefer_avoid": true,
+      "has_examples": true,
+      "code_blocks_tagged": true,
+      "untagged_code_blocks": 0
+    },
+    "eventhouse-consumption-cli": {
+      "has_frontmatter": true,
+      "has_name": true,
+      "has_description": true,
+      "has_update_notice": true,
+      "has_must_prefer_avoid": true,
+      "has_examples": true,
+      "code_blocks_tagged": false,
+      "untagged_code_blocks": 1
     },
     "powerbi-consumption-cli": {
       "has_frontmatter": true,
@@ -155,65 +223,83 @@
   },
   "token_costs": {
     "check-updates": {
-      "total": 2013,
+      "total": 1967,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 2013
+          "tokens": 1967
         }
       ]
     },
     "e2e-medallion-architecture": {
-      "total": 2784,
+      "total": 2470,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 2784
+          "tokens": 2470
+        }
+      ]
+    },
+    "eventhouse-authoring-cli": {
+      "total": 6663,
+      "files": [
+        {
+          "path": "SKILL.md",
+          "tokens": 6663
+        }
+      ]
+    },
+    "eventhouse-consumption-cli": {
+      "total": 4470,
+      "files": [
+        {
+          "path": "SKILL.md",
+          "tokens": 4470
         }
       ]
     },
     "powerbi-consumption-cli": {
-      "total": 3642,
+      "total": 3689,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 3642
+          "tokens": 3689
         }
       ]
     },
     "spark-authoring-cli": {
-      "total": 4607,
+      "total": 4716,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 4607
+          "tokens": 4716
         }
       ]
     },
     "spark-consumption-cli": {
-      "total": 3048,
+      "total": 3120,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 3048
+          "tokens": 3120
         }
       ]
     },
     "sqldw-authoring-cli": {
-      "total": 5354,
+      "total": 5799,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 5354
+          "tokens": 5799
         }
       ]
     },
     "sqldw-consumption-cli": {
-      "total": 4334,
+      "total": 4548,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 4334
+          "tokens": 4548
         }
       ]
     }
@@ -223,27 +309,43 @@
       "severity": "WARNING",
       "skill": null,
       "category": "disambiguation",
-      "message": "Trigger \"run sql\" matches multiple skills: powerbi-consumption-cli, sqldw-consumption-cli",
+      "message": "Trigger \"describe schema\" matches multiple skills: eventhouse-authoring-cli, eventhouse-consumption-cli, sqldw-authoring-cli, sqldw-consumption-cli",
       "impact": "May cause incorrect skill routing"
     },
     {
       "severity": "WARNING",
       "skill": null,
       "category": "disambiguation",
-      "message": "Trigger \"query\" matches multiple skills: powerbi-consumption-cli, sqldw-consumption-cli",
+      "message": "Trigger \"run sql\" matches multiple skills: eventhouse-consumption-cli, powerbi-consumption-cli, sqldw-consumption-cli",
       "impact": "May cause incorrect skill routing"
     },
     {
       "severity": "WARNING",
       "skill": null,
       "category": "disambiguation",
-      "message": "Trigger \"describe schema\" matches multiple skills: sqldw-authoring-cli, sqldw-consumption-cli",
+      "message": "Trigger \"show tables\" matches multiple skills: eventhouse-consumption-cli, powerbi-consumption-cli",
+      "impact": "May cause incorrect skill routing"
+    },
+    {
+      "severity": "WARNING",
+      "skill": null,
+      "category": "disambiguation",
+      "message": "Trigger \"explore data\" matches multiple skills: eventhouse-consumption-cli, sqldw-consumption-cli",
+      "impact": "May cause incorrect skill routing"
+    },
+    {
+      "severity": "WARNING",
+      "skill": null,
+      "category": "disambiguation",
+      "message": "Trigger \"query\" matches multiple skills: eventhouse-consumption-cli, powerbi-consumption-cli, sqldw-consumption-cli",
       "impact": "May cause incorrect skill routing"
     }
   ],
   "similarity_matrix": {
     "skills": [
       "e2e-medallion-architecture",
+      "eventhouse-authoring-cli",
+      "eventhouse-consumption-cli",
       "powerbi-consumption-cli",
       "spark-authoring-cli",
       "spark-consumption-cli",
@@ -253,6 +355,8 @@
     "matrix": [
       [
         1.0,
+        0.07,
+        0.09,
         0.05,
         0.22,
         0.14,
@@ -260,7 +364,29 @@
         0.08
       ],
       [
+        0.07,
+        1.0,
+        0.14,
+        0.09,
+        0.11,
+        0.04,
+        0.26,
+        0.16
+      ],
+      [
+        0.09,
+        0.14,
+        1.0,
+        0.13,
+        0.07,
+        0.1,
+        0.11,
+        0.23
+      ],
+      [
         0.05,
+        0.09,
+        0.13,
         1.0,
         0.06,
         0.06,
@@ -269,6 +395,8 @@
       ],
       [
         0.22,
+        0.11,
+        0.07,
         0.06,
         1.0,
         0.13,
@@ -277,6 +405,8 @@
       ],
       [
         0.14,
+        0.04,
+        0.1,
         0.06,
         0.13,
         1.0,
@@ -285,6 +415,8 @@
       ],
       [
         0.07,
+        0.26,
+        0.11,
         0.08,
         0.09,
         0.08,
@@ -293,6 +425,8 @@
       ],
       [
         0.08,
+        0.16,
+        0.23,
         0.13,
         0.09,
         0.14,
