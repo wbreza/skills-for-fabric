@@ -34,7 +34,7 @@ POST /v1/workspaces/{workspaceId}/notebooks/{notebookId}/getDefinition?format=ip
 **Principles:**
 - Always append `?format=ipynb` — without it, the API may return `.py` source format instead of standard Jupyter JSON
 - Always send `--body '{}'` — the API returns HTTP 411 (Length Required) if no request body is sent for POST endpoints
-- This is an LRO (Long-Running Operation) — POST returns 202, poll the `Operation-Location` header URL until `status == "Succeeded"`
+- This is an LRO (Long-Running Operation) — POST returns 202, poll the `Location` header URL until `status == "Succeeded"`
 - After polling succeeds, append `/result` to the Location URL to retrieve the actual content — this is unique to `getDefinition` (other LROs return data in the poll response directly)
 
 ### Step 2 — Decode the Base64 Payload
@@ -64,7 +64,7 @@ POST /v1/workspaces/{workspaceId}/notebooks/{notebookId}/updateDefinition
 - Serialize the modified notebook to JSON, then Base64-encode it (standard encoding)
 - Build the request payload with `definition.format: "ipynb"` and a single part: `path: "notebook-content.ipynb"`, `payloadType: "InlineBase64"`
 - **Do NOT include `updateMetadata: true`** unless also supplying a `.platform` file part — sending the flag without a `.platform` part causes HTTP 400
-- This is an LRO — poll the `Operation-Location` URL until `status == "Succeeded"`
+- This is an LRO — poll the `Location` header URL until `status == "Succeeded"`
 - Unlike `getDefinition`, `updateDefinition` does **NOT** need a `/result` suffix — the poll response itself confirms success
 
 ### Step 5 — Verify the Update
@@ -138,4 +138,3 @@ When `getDefinition` is called **without** `?format=ipynb`, the API returns Fabr
 | 4 | `updateMetadata: true` requires `.platform` part | If you include this flag, you must also supply a `.platform` file in the `parts` array; for content-only updates, omit the flag entirely |
 | 5 | Source lines must end with `\n` | Every line in `cell['source']` except the last must end with `\n`; missing newlines cause lines to visually merge in Fabric's notebook editor |
 | 6 | `format=ipynb` query parameter matters | Without it, `getDefinition` may return `.py` source format; always append `?format=ipynb` |
-| 7 | Operation-Location vs Location header | Fabric uses `Operation-Location` (not `Location`) for async responses; check both header names if polling fails |
