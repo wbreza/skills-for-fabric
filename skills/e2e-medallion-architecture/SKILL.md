@@ -6,7 +6,7 @@ description: >
   wants to: (1) design a Bronze/Silver/Gold data lakehouse, (2) set up multi-layer
   workspace with lakehouses for each tier, (3) build ingestion-to-analytics pipelines
   with data quality enforcement, (4) optimize Spark configurations per medallion layer,
-  (5) orchestrate Bronze-to-Silver-to-Gold data flows. Triggers: "medallion architecture",
+  (5) orchestrate Bronze-to-Silver-to-Gold flows via notebooks. Triggers: "medallion architecture",
   "bronze silver gold", "lakehouse layers", "e2e data pipeline", "end-to-end lakehouse",
   "data lakehouse pattern", "multi-layer lakehouse", "build medallion", "setup medallion".
 ---

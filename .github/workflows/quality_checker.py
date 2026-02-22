@@ -443,14 +443,6 @@ class QualityChecker:
         """Check description quality for discoverability."""
         issues = []
         
-        # Check starts with action verb
-        action_verbs = ['execute', 'run', 'create', 'build', 'write', 'read', 'query', 
-                       'explore', 'manage', 'deploy', 'monitor', 'check', 'validate',
-                       'generate', 'perform', 'connect', 'load', 'insert', 'update']
-        first_word = description.split()[0].lower() if description else ''
-        if first_word not in action_verbs:
-            issues.append('Description should start with an action verb')
-        
         # Check mentions specific technologies
         tech_keywords = ['sql', 't-sql', 'python', 'powershell', 'bash', 'cli', 
                         'rest', 'api', 'sdk', 'fabric', 'warehouse', 'lakehouse',

@@ -59,8 +59,8 @@ Developers use REST APIs to manage artifacts, then protocol-specific connections
 - Prefer materialized views for frequent aggregation queries
 - Use `.create-merge table` and `.create-or-alter function` for idempotent schema deployment
 - Primary CLI tool: `Kusto.Cli` (via NuGet package `Microsoft.Azure.Kusto.Tools`)
-- Authoring skill: `skills/kql-authoring-cli/SKILL.md`
-- Consumption skill: `skills/kql-consumption-cli/SKILL.md`
+- Authoring skill: `skills/eventhouse-authoring-cli/SKILL.md`
+- Consumption skill: `skills/eventhouse-consumption-cli/SKILL.md`
 
 ### Semantic Models (DAX)
 - Prefer measures over calculated columns

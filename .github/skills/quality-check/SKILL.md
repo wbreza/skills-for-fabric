@@ -93,7 +93,7 @@ The checker creates `quality-report.json` with detailed findings. Key sections:
 | Must/Prefer/Avoid | Guidance sections present |
 | Examples | Code examples or prompt/response pairs |
 | Code Block Tags | Language tags on fenced code blocks |
-| Description Quality | Starts with action verb, mentions technologies |
+| Description Quality | Mentions technologies |
 | Naming Convention | Follows `{endpoint}-authoring/consumption-{access}` |
 | External Links | URLs are accessible (sampled) |
 
@@ -107,7 +107,7 @@ Add at the top of SKILL.md:
 ---
 name: my-skill-name
 description: >
-  Clear description starting with action verb...
+  Clear description ...
 ---
 ```
 

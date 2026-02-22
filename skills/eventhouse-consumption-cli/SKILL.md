@@ -71,7 +71,7 @@ description: >
 | Security Discovery | [discovery-queries.md § Security Discovery](references/discovery-queries.md#security-discovery) | |
 | Database Overview Script | [discovery-queries.md § Database Overview Script](references/discovery-queries.md#database-overview-script) | |
 | Tool Stack | [SKILL.md § Tool Stack](#tool-stack) | |
-| Connection | [SKILL.md § Connection](#connection) | KQL-specific `az rest` connection steps |
+| Connection | [SKILL.md § Connection](#connection) | eventhouse-specific `az rest` connection steps |
 | Agentic Exploration ("Chat With My Data") | [SKILL.md § Agentic Exploration](#agentic-exploration) | **Start here** for data exploration |
 | Running Queries | [SKILL.md § Running Queries](#running-queries) | `az rest`, output formatting, export |
 | Monitoring | [SKILL.md § Monitoring](#monitoring) | |
@@ -133,7 +133,7 @@ az rest --method POST \
 
 When the user asks to explore or query an Eventhouse without specifying tables:
 
-```
+```kql
 Step 1 → .show tables                                    // discover tables
 Step 2 → .show table <TABLE> schema as json              // understand columns + types
 Step 3 → <TABLE> | take 10                               // see sample data
