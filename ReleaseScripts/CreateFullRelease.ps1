@@ -9,11 +9,11 @@
     GitHub Actions workflows.
 
     By default, makes all local changes (catalog, version stamps) without committing.
-    Use --commit-and-push to also commit, tag, push, and create a GitHub Release.
+    Use -CommitAndPush to also commit, tag, push, and create a GitHub Release.
 
 .EXAMPLE
-    .\CreateFullRelease.ps1                    # Local changes only
-    .\CreateFullRelease.ps1 --commit-and-push  # Full release with push and GitHub Release
+    .\CreateFullRelease.ps1                   # Local changes only
+    .\CreateFullRelease.ps1 -CommitAndPush    # Full release with push and GitHub Release
 #>
 
 param(
@@ -49,7 +49,7 @@ foreach ($tool in @('git', 'python')) {
 }
 if ($CommitAndPush) {
     if (-not (Get-Command 'gh' -ErrorAction SilentlyContinue)) {
-        Write-Fail "'gh' CLI is not installed or not in PATH (required for --commit-and-push)."
+        Write-Fail "'gh' CLI is not installed or not in PATH (required for -CommitAndPush)."
     }
 }
 Write-Ok "Required tools are available"
@@ -165,8 +165,8 @@ if (Test-Path $marketplacePath) {
 
 if (-not $CommitAndPush) {
     Write-Step "Local changes complete"
-    Write-Warn "Skipping commit/push/release (run with --commit-and-push to publish)."
-    Write-Host "`n📝 Release $newTag prepared locally. Review changes and re-run with --commit-and-push." -ForegroundColor Green
+    Write-Warn "Skipping commit/push/release (run with -CommitAndPush to publish)."
+    Write-Host "`n📝 Release $newTag prepared locally. Review changes and re-run with -CommitAndPush." -ForegroundColor Green
     exit 0
 }
 
@@ -215,11 +215,19 @@ Write-Ok "Pushed main and tag $newTag"
 
 Write-Step "Creating GitHub Release"
 
-$existingRelease = gh release view $newTag 2>$null
+# Derive repo owner/name from git remote to avoid requiring gh repo set-default
+$remoteUrl = git remote get-url origin
+if ($remoteUrl -match '(?:github\.com[:/])([^/]+/[^/.]+?)(?:\.git)?$') {
+    $ghRepo = $Matches[1]
+} else {
+    Write-Fail "Could not parse GitHub owner/repo from remote URL: $remoteUrl"
+}
+
+$existingRelease = gh release view $newTag --repo $ghRepo 2>$null
 if ($LASTEXITCODE -eq 0) {
     Write-Warn "GitHub Release $newTag already exists — skipping."
 } else {
-    gh release create $newTag --generate-notes --title $newTag
+    gh release create $newTag --generate-notes --title $newTag --repo $ghRepo
     Write-Ok "GitHub Release $newTag created"
 }
 
