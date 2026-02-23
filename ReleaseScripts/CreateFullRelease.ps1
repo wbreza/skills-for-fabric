@@ -59,10 +59,12 @@ if (-not (Test-Path 'package.json')) {
     Write-Fail "Run this script from the repository root."
 }
 
-# Check clean working tree
-$status = git status --porcelain
-if ($status) {
-    Write-Fail "Working tree is not clean. Commit or stash your changes first."
+# Check clean working tree (skip when --commit-and-push, since a prior local-only run may have left changes)
+if (-not $CommitAndPush) {
+    $status = git status --porcelain
+    if ($status) {
+        Write-Fail "Working tree is not clean. Commit or stash your changes first."
+    }
 }
 
 # Check we're on main
