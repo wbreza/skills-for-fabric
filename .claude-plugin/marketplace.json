@@ -2,7 +2,7 @@
   "name": "fabric-skills-marketplace",
   "metadata": {
     "description": "Microsoft Fabric Skills marketplace for GitHub Copilot CLI",
-    "version": "0.2.4"
+    "version": "0.2.5"
   },
   "owner": {
     "name": "bocrivat_microsoft",
@@ -13,7 +13,7 @@
       "name": "fabric-skills",
       "source": "./",
       "description": "Complete bundle: all Microsoft Fabric skills for developers and consumers",
-      "version": "0.2.4",
+      "version": "0.2.5",
       "skills": [
         "./skills/check-updates",
         "./skills/powerbi-consumption-cli",
@@ -47,7 +47,7 @@
       "name": "fabric-authoring",
       "source": "./",
       "description": "Developer skills for authoring Microsoft Fabric solutions - SDKs, APIs, automation scripts, CI/CD",
-      "version": "0.2.4",
+      "version": "0.2.5",
       "skills": [
         "./skills/check-updates",
         "./skills/sqldw-authoring-cli",
@@ -77,7 +77,7 @@
       "name": "fabric-consumption",
       "source": "./",
       "description": "Consumer skills for interactive Microsoft Fabric operations - queries, exploration, monitoring",
-      "version": "0.2.4",
+      "version": "0.2.5",
       "skills": [
         "./skills/check-updates",
         "./skills/powerbi-consumption-cli",

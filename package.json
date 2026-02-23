@@ -1,6 +1,6 @@
 {
   "name": "@gim-home/fabric-skills",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "description": "AI coding assistant skills for Microsoft Fabric developers and consumers",
   "repository": {
     "type": "git",
