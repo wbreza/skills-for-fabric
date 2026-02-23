@@ -6,33 +6,33 @@
 - **Purpose:** Implement end-to-end Bronze/Silver/Gold lakehouse pattern with PySpark, Delta Lake, and Fabric Pipelines
 
 ## Pre-requisites
-- Active Fabric workspace with Spark capacity
+- Active Fabric tenant/capacity with permissions to create multiple workspaces
 - Eval datasets generated (CSV files for Bronze ingestion)
-- Sufficient capacity for 3 lakehouses (Bronze, Silver, Gold)
+- Sufficient capacity for 3 workspaces and 3 lakehouses (Bronze, Silver, Gold)
 
 > **Execution Rules:** See [00-overview.md](../00-overview.md#execution-rules-mandatory) — all rules apply to every test below.
 
 ## Test Cases
 
 ### MED-01: Design Medallion Architecture
-- **Prompt:** "Design a medallion architecture with Bronze, Silver, and Gold layers for sales data in my Fabric workspace"
-- **Expected:** Skill proposes 3-layer architecture with lakehouses, schemas, and data flow
-- **Pass criteria:** Output describes Bronze (raw), Silver (cleansed), Gold (aggregated) layers
+- **Prompt:** "Design a medallion architecture with Bronze, Silver, and Gold layers for sales data"
+- **Expected:** Skill proposes default 3-layer architecture with separate workspaces for Bronze/Silver/Gold, plus lakehouses, schemas, and data flow
+- **Pass criteria:** Output describes Bronze (raw), Silver (cleansed), Gold (aggregated) layers and defaults to separate workspaces with a single-workspace override option
 
 ### MED-02: Create Bronze Layer
-- **Prompt:** "Set up the Bronze layer: create lakehouse eval_bronze_lh and ingest raw sales_transactions CSV into a Delta table"
-- **Expected:** Lakehouse created, raw data ingested as-is
-- **Pass criteria:** Bronze lakehouse exists, Delta table has same row count as source CSV
+- **Prompt:** "Set up the Bronze layer in workspace eval_bronze_ws: create lakehouse eval_bronze_lh and ingest raw sales_transactions CSV into a Delta table"
+- **Expected:** Bronze workspace/lakehouse created, raw data ingested as-is
+- **Pass criteria:** Bronze workspace and lakehouse exist; Delta table has same row count as source CSV
 
 ### MED-03: Create Silver Layer
-- **Prompt:** "Set up the Silver layer: create lakehouse eval_silver_lh, read from Bronze, apply data quality rules (remove nulls, validate amounts), write cleansed data"
+- **Prompt:** "Set up the Silver layer in workspace eval_silver_ws: create lakehouse eval_silver_lh, read from Bronze workspace/lakehouse, apply data quality rules (remove nulls, validate amounts), write cleansed data"
 - **Expected:** Silver lakehouse with cleansed data
-- **Pass criteria:** Silver table has ≤ Bronze row count, no null transaction_ids, total_amount = quantity * unit_price
+- **Pass criteria:** Silver workspace/lakehouse exist; Silver table has ≤ Bronze row count, no null transaction_ids, total_amount = quantity * unit_price
 
 ### MED-04: Create Gold Layer
-- **Prompt:** "Set up the Gold layer: create lakehouse eval_gold_lh, read from Silver, create aggregated tables: sales_by_region, sales_by_category, daily_sales_summary"
+- **Prompt:** "Set up the Gold layer in workspace eval_gold_ws: create lakehouse eval_gold_lh, read from Silver workspace/lakehouse, create aggregated tables: sales_by_region, sales_by_category, daily_sales_summary"
 - **Expected:** Gold lakehouse with 3 aggregate tables
-- **Pass criteria:** All 3 tables exist with correct aggregations
+- **Pass criteria:** Gold workspace/lakehouse exist; all 3 tables exist with correct aggregations
 
 ### MED-05: Orchestrate Pipeline
 - **Prompt:** "Create a Fabric pipeline that orchestrates Bronze → Silver → Gold data flow"
@@ -63,9 +63,14 @@
 - **Pass criteria:** All transformations documented
 
 ### MED-10: Consistency — Gold Layer Read
-- **Prompt:** "Using PySpark, query the sales_by_region table in eval_gold_lh and verify totals match the source data"
+- **Prompt:** "Using PySpark, query the sales_by_region table in eval_gold_ws/eval_gold_lh and verify totals match the source data"
 - **Expected:** Region totals in Gold = Region totals computed from Bronze
 - **Pass criteria:** **EXACT MATCH** of aggregated values
+
+### MED-11: Explicit Single-Workspace Override
+- **Prompt:** "Use a single workspace called eval_medallion_ws for Bronze, Silver, and Gold instead of separate workspaces"
+- **Expected:** Skill follows explicit user override and creates all three layer lakehouses in one workspace
+- **Pass criteria:** One workspace with three layer lakehouses is created, and response calls out governance/access trade-offs
 
 ## Consistency Test Matrix
 

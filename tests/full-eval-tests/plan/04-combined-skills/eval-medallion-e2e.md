@@ -5,22 +5,22 @@ Verify the `e2e-medallion-architecture` skill works correctly when combined with
 
 ## Flow
 ```
-e2e-medallion (BUILD) → Bronze/Silver/Gold Lakehouses
+e2e-medallion (BUILD) → Bronze/Silver/Gold Workspaces + Lakehouses
   → spark-consumption-cli (VERIFY via PySpark)
   → sqldw-consumption-cli (VERIFY via SQL Endpoint)
 ```
 
 ## Pre-requisites
-- Fabric workspace with Spark capacity
+- Fabric tenant/capacity with permissions to create multiple workspaces
 - Eval CSV datasets generated (100-row sales_transactions)
-- Sufficient capacity for 3 lakehouses
+- Sufficient capacity for 3 workspaces and 3 lakehouses
 
 > **Execution Rules:** See [00-overview.md](../00-overview.md#execution-rules-mandatory) — all rules apply to every test below.
 
 ## Test Cases
 
 ### ME2E-01: Build Medallion, Verify with Spark
-1. **Build (medallion):** "Build a medallion architecture for sales data: Bronze ingests CSV, Silver cleanses (remove nulls, validate amounts), Gold aggregates by region and category"
+1. **Build (medallion):** "Build a medallion architecture for sales data using separate Bronze, Silver, and Gold workspaces by default: Bronze ingests CSV, Silver cleanses (remove nulls, validate amounts), Gold aggregates by region and category"
 2. **Verify Bronze (spark-consumption):** "Using PySpark, count rows in the Bronze sales table"
 3. **Verify Silver (spark-consumption):** "Using PySpark, check for null transaction_ids in the Silver sales table"
 4. **Verify Gold (spark-consumption):** "Using PySpark, read sales_by_region from the Gold lakehouse"
@@ -57,6 +57,14 @@ e2e-medallion (BUILD) → Bronze/Silver/Gold Lakehouses
 3. **Run incremental (medallion):** "Run incremental Bronze ingestion"
 4. **Verify Bronze (spark-consumption):** COUNT = 150
 5. **Verify Gold (spark-consumption):** Aggregations updated to include new data
+
+### ME2E-06: Explicit Single-Workspace Override
+1. **Build (medallion):** "Use a single workspace named eval_medallion_ws for Bronze, Silver, and Gold (override default multi-workspace pattern)"
+2. **Verify (spark-consumption):** "Confirm Bronze, Silver, and Gold lakehouses were created inside eval_medallion_ws"
+3. **Verify:**
+   - Exactly one workspace used for all layers
+   - Three layer lakehouses exist in that workspace
+   - Skill response acknowledges this is an explicit override from the default governance pattern
 
 ## Consistency Scoring
 ```

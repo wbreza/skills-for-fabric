@@ -76,8 +76,8 @@ eventhouse-consumption-cli → validate Eventhouse data via KQL queries
 
 ### Step 6: Build Medallion Pipeline
 - **Skill:** `e2e-medallion-architecture`
-- **Prompt:** "Build a medallion architecture: Bronze ingests sales CSV, Silver joins with warehouse dimensions and cleanses, Gold produces analytics aggregates"
-- **Expected:** 3-layer pipeline built
+- **Prompt:** "Build a medallion architecture using separate Bronze, Silver, and Gold workspaces by default: Bronze ingests sales CSV, Silver joins with warehouse dimensions and cleanses, Gold produces analytics aggregates. If I explicitly ask for one workspace, then use single-workspace deployment."
+- **Expected:** 3-layer pipeline built with default multi-workspace pattern unless explicitly overridden
 - **Metric:** Success rate, token usage
 
 ### Step 7: Validate Bronze via Spark

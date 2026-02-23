@@ -61,7 +61,8 @@ For Spark-specific optimization details, see [data-engineering-patterns.md](../s
 - Use **Delta Lake format** for all medallion layer tables
 - Use **partition-aware overwrite** in Silver/Gold writes to avoid reprocessing unchanged data
 - Include **validation steps** after each layer (row counts, schema checks, anomaly detection)
-- Follow the **`.ipynb` structure requirements** in [notebook-api-operations.md](../spark-authoring-cli/resources/notebook-api-operations.md#ipynb-structure-requirements) when creating notebooks via REST API — every code cell must include `"outputs": []` and `"execution_count": null`
+- Follow the **`.ipynb` validation + Fabric nuances** in [notebook-api-operations.md](../spark-authoring-cli/resources/notebook-api-operations.md#ipynb-validation--fabric-nuances) when creating notebooks via REST API — every code cell must include `"outputs": []` and `"execution_count": null`
+- **Default to separate workspaces per layer** for governance and access control: one workspace each for Bronze, Silver, and Gold
 - **Complete the full end-to-end flow** — do not stop after creating notebooks; always bind lakehouses, execute notebooks sequentially (Bronze → Silver → Gold), verify results, and connect Power BI to the Gold layer unless the user explicitly requests a partial setup
 
 ### PREFER
@@ -73,6 +74,7 @@ For Spark-specific optimization details, see [data-engineering-patterns.md](../s
 - OneLake shortcuts to expose Gold data to consumer workspaces without duplication
 - Clear layer ownership: engineers own Bronze/Silver, analysts own Gold
 - Fabric Variable Libraries to centralize paths and configuration across layers
+- Multi-workspace deployment patterns for medium/high governance requirements (Bronze/Silver/Gold in separate workspaces)
 
 ### AVOID
 - Storing all layers in a single lakehouse — this defeats isolation and independent optimization
@@ -91,21 +93,35 @@ For Spark-specific optimization details, see [data-engineering-patterns.md](../s
 
 When setting up a medallion workspace, guide LLM to generate commands for:
 
-1. **Create workspace**: POST to `/v1/workspaces` with name pattern `{project}-data-engineering-{env}`
-2. **Create three lakehouses** within workspace:
-   - `{project}_bronze` — raw data ingestion
-   - `{project}_silver` — cleaned data
-   - `{project}_gold` — aggregated analytics
-3. **Assign RBAC**: Members for dev team, Contributors for analysts
-4. **Create notebooks** for each layer (one per transformation stage) — follow `.ipynb` structure requirements
+1. **Default architecture: create three workspaces** (recommended):
+   - `{project}-bronze-{env}`
+   - `{project}-silver-{env}`
+   - `{project}-gold-{env}`
+2. **Create one lakehouse per workspace**:
+   - Bronze workspace → `{project}_bronze` lakehouse
+   - Silver workspace → `{project}_silver` lakehouse
+   - Gold workspace → `{project}_gold` lakehouse
+3. **Assign RBAC per layer workspace**:
+   - Bronze: ingestion/engineering write permissions
+   - Silver: engineering/data quality permissions
+   - Gold: analytics/BI consumer access with stricter curation controls
+4. **Create notebooks** for each layer (one per transformation stage) — follow `.ipynb` validation + Fabric nuances
 5. **Bind each notebook to its lakehouse** — set `metadata.dependencies.lakehouse` with the correct lakehouse ID (see [notebook-api-operations.md § Default Lakehouse Binding](../spark-authoring-cli/resources/notebook-api-operations.md#default-lakehouse-binding)):
-   - Bronze notebook → `{project}_bronze` lakehouse
-   - Silver notebook → `{project}_silver` lakehouse (reads from Bronze via three-part names, writes to Silver default)
-   - Gold notebook → `{project}_gold` lakehouse (reads from Silver via three-part names, writes to Gold default)
+   - Bronze notebook → Bronze workspace/lakehouse
+   - Silver notebook → Silver workspace/lakehouse (reads Bronze via cross-workspace oneLake access / fully qualified references)
+   - Gold notebook → Gold workspace/lakehouse (reads Silver via cross-workspace access)
 6. **Verify notebook deployment** — call `getDefinition` on each notebook to confirm content and lakehouse binding persisted
 7. **Execute notebooks** sequentially — Bronze first, then Silver, then Gold — using `POST .../jobs/instances?jobType=RunNotebook` with the correct `defaultLakehouse` in execution config (both `id` and `name` required)
 8. **Connect Power BI to Gold layer** — discover the Gold lakehouse SQL endpoint, create a Direct Lake semantic model, create a report with visuals on the Gold summary table (see [Gold Layer → Power BI Consumption](#gold-layer--power-bi-consumption))
 9. **Create pipeline** to orchestrate the Bronze → Silver → Gold flow for recurring execution
+
+### Explicit Override: Single Workspace
+
+If the user explicitly asks for a single workspace deployment (for example, POC/small team/monolithic pattern), keep the current approach:
+
+- One workspace with separate Bronze/Silver/Gold lakehouses
+- Preserve layer separation logically even when workspace is shared
+- Call out governance trade-offs versus multi-workspace design
 
 Parameterize by environment: workspace name suffix (`-dev`, `-prod`), data volume (sample vs full), capacity SKU, and Bronze retention period.
 
@@ -165,7 +181,7 @@ Create Resources → Deploy Content → Bind Lakehouses → Execute → Verify R
 
 ### Step-by-Step
 
-1. **Create lakehouses** — three separate lakehouses (Bronze, Silver, Gold), capture each lakehouse ID
+1. **Create layer workspaces and lakehouses (default)** — one workspace and one lakehouse per layer (Bronze, Silver, Gold); capture workspace IDs and lakehouse IDs
 2. **Create notebooks** — one per layer, with valid `.ipynb` structure (see [notebook-api-operations.md](../spark-authoring-cli/resources/notebook-api-operations.md))
 3. **Bind lakehouse to each notebook** — include `metadata.dependencies.lakehouse` in the `.ipynb` payload with:
    - `default_lakehouse`: the target lakehouse GUID
@@ -246,14 +262,14 @@ When a user requests a pipeline for the medallion flow, guide LLM to design with
 
 ## Examples
 
-### Example 1: Set Up Medallion Workspace
+### Example 1: Set Up Medallion Workspaces (Default)
 
-**Prompt**: "Create a workspace for sales analytics with three lakehouses for medallion architecture"
+**Prompt**: "Set up medallion architecture with separate Bronze, Silver, and Gold workspaces for sales analytics"
 
 **What the LLM should generate**: REST API calls to:
-1. Create workspace `sales-analytics-dev`
-2. Create lakehouses: `sales_bronze`, `sales_silver`, `sales_gold`
-3. Assign RBAC roles
+1. Create workspaces: `sales-bronze-dev`, `sales-silver-dev`, `sales-gold-dev`
+2. Create one lakehouse in each workspace: `sales_bronze`, `sales_silver`, `sales_gold`
+3. Assign RBAC roles per workspace/layer
 
 ```bash
 # Workspace creation (see COMMON-CLI.md for full patterns)
