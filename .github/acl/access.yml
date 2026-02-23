@@ -22,3 +22,9 @@ configuration:
     role: Write
   - member: alihamud
     role: Write
+  - team: gbodegasdirects
+    role: Pull
+  - team: microsoft/all-employees
+    role: Pull
+
+
