@@ -131,12 +131,7 @@ When the user asks to run tests, respond **only** with instructions. Do not exec
    .\run-full-tests.ps1
    ```
 
-3. To run with a custom prompt:
-   ```powershell
-   .\run-full-tests.ps1 -Prompt "Run the spark evals only"
-   ```
-
-4. To specify an output directory:
+3. To specify an output directory:
    ```powershell
    .\run-full-tests.ps1 -TestFolder C:\temp\eval-run-01
    ```
@@ -298,7 +293,6 @@ Compare installed skills against existing eval plans to identify gaps.
 > cd tests
 > .\run-full-tests.ps1
 > ```
-> To run with a custom prompt: `.\run-full-tests.ps1 -Prompt "Run the spark evals only"`
 
 ### Viewing Results
 

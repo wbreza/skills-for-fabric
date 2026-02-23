@@ -34,5 +34,11 @@
     "prompt": "Find me a Power BI Semantic model covering NYC Taxi trips. If multiple, use the one from the FabricCLIDemo workspace. Show me 3 of the measures in the metadata and explain them. Execute the DAX query that tells me What is the average fare for a trip on Thursdays?",
     "expectedSkills": ["powerbi-consumption-cli"],
     "expectedResults": ["ExecuteQuery", "12.72"]
-  }  
+  },
+  {
+    "name": "medallion-e2e-basic",
+    "prompt": "In the FabricCLITest workspace, create a medallion architecture: create 3 lakehouses (eval_bronze, eval_silver, eval_gold), create a Bronze notebook that generates sample sales data and writes it as a Delta table, create a Silver notebook that reads from Bronze and cleanses the data, create a Gold notebook that reads from Silver and aggregates by region. Bind each notebook to its lakehouse and execute them in order (Bronze first, then Silver, then Gold). Verify that the Gold layer has a sales_by_region table.",
+    "expectedSkills": ["e2e-medallion-architecture"],
+    "expectedResults": ["eval_bronze", "eval_silver", "eval_gold", "sales_by_region"]
+  }
 ]

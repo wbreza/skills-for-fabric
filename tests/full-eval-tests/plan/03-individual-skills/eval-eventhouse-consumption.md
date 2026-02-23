@@ -10,6 +10,8 @@
 - Materialized view `eval_hourly_avg` created by authoring evals
 - Tables: `eval_sensor_readings` (5 or 500 rows), `eval_sales` (optional)
 
+> **Execution Rules:** See [00-overview.md](../00-overview.md#execution-rules-mandatory) — all rules apply to every test below.
+
 ## Test Cases
 
 ### KC-01: Simple Row Count

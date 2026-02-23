@@ -16,6 +16,27 @@ Delta tables written by Spark are exposed via the Lakehouse SQL Endpoint. T-SQL 
 - Spark capacity available
 - SQL connectivity to Lakehouse SQL Endpoint
 
+> **Execution Rules:** See [00-overview.md](../00-overview.md#execution-rules-mandatory) — all rules apply to every test below.
+
+## SQL Endpoint Metadata Sync — Important
+
+> **⚠️ Known Issue:** Delta tables written by Spark are NOT immediately visible via the Lakehouse SQL Endpoint.
+> The SQL endpoint requires a metadata sync to discover new tables, which can take **5–60+ minutes** depending
+> on the Fabric environment (MSIT environments may be slower).
+>
+> **Required approach for each T-SQL read step:**
+> 1. After the Spark write, wait **at least 60 seconds** before the first T-SQL query attempt.
+> 2. If the table is not found (`Invalid object name`), retry with 60-second intervals.
+> 3. Maximum retry duration: **15 minutes** per test case.
+> 4. If the table is still not visible after 15 minutes, mark the T-SQL read as `FAIL_SYNC_DELAY`
+>    (distinct from a logic failure) and continue to the next test.
+> 5. For XE-SPARK2SQL-04, upload the pre-generated CSV from `evalsets/data-generation/sales_transactions_100.csv`
+>    (matches the spec in `01-data-generation.md`).
+>
+> **Sync trigger (optional):** If using the Fabric REST API, try querying
+> `GET /v1/workspaces/{workspaceId}/lakehouses/{lakehouseId}` — accessing the lakehouse properties
+> may accelerate the SQL endpoint sync.
+
 ## Test Cases
 
 ### XE-SPARK2SQL-01: Write Delta via PySpark, Read via T-SQL
@@ -42,7 +63,8 @@ Delta tables written by Spark are exposed via the Lakehouse SQL Endpoint. T-SQL 
 3. **Verify:** All NULLs preserved in T-SQL result
 
 ### XE-SPARK2SQL-04: Aggregation Parity
-1. **Write (spark-authoring):** "Load 100-row sales CSV into eval_xe_sales Delta table in eval_sales_lh"
+- **Pre-step:** Upload `evalsets/data-generation/sales_transactions_100.csv` to `Files/sales_transactions_100.csv` in `eval_sales_lh`
+1. **Write (spark-authoring):** "Load the CSV at Files/sales_transactions_100.csv in eval_sales_lh into a Delta table called eval_xe_sales. It's 100 rows of sales data with transaction IDs, customers, products, categories, prices, dates, and regions."
 2. **Read (spark-consumption):** "Using PySpark, compute SUM(total_amount) from eval_xe_sales"
 3. **Read (sqldw-consumption):** "Query SUM(total_amount) from eval_xe_sales via SQL endpoint"
 4. **Verify:** Both results are identical

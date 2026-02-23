@@ -12,6 +12,8 @@ spark-authoring-cli (WRITE) → Lakehouse Delta Table → spark-consumption-cli 
 - Fabric workspace with Spark capacity
 - Lakehouse `eval_sales_lh` (will be created by authoring skill)
 
+> **Execution Rules:** See [00-overview.md](../00-overview.md#execution-rules-mandatory) — all rules apply to every test below.
+
 ## Test Cases
 
 ### SAC-01: Write 5 Rows, Read Back Exactly
@@ -23,7 +25,8 @@ spark-authoring-cli (WRITE) → Lakehouse Delta Table → spark-consumption-cli 
    - Decimal precision preserved (9.99 not 9.990000...)
 
 ### SAC-02: Bulk Load CSV, Verify Aggregates
-1. **Write (spark-authoring):** "Load Files/sales_transactions_100.csv into Delta table eval_sales in eval_sales_lh"
+- **Pre-step:** Upload `evalsets/data-generation/sales_transactions_100.csv` to `Files/sales_transactions_100.csv` in `eval_sales_lh`
+1. **Write (spark-authoring):** "Load the CSV file at Files/sales_transactions_100.csv in eval_sales_lh into a Delta table called eval_sales. It has 100 rows of sales transactions with transaction_id, customer_id, product info, categories, prices, and regions."
 2. **Read (spark-consumption):** "Using PySpark, compute COUNT(*), SUM(total_amount), and COUNT(DISTINCT category) from eval_sales in eval_sales_lh"
 3. **Verify:**
    - COUNT = 100

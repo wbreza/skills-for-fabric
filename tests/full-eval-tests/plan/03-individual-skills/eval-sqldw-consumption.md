@@ -10,6 +10,8 @@
 - Lakehouse SQL Endpoint accessible
 - Tables: `eval.sales_transactions` (5 or 100 rows), `eval.customers` (optional)
 
+> **Execution Rules:** See [00-overview.md](../00-overview.md#execution-rules-mandatory) — all rules apply to every test below.
+
 ## Test Cases
 
 ### DWC-01: Simple Row Count

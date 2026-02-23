@@ -19,6 +19,31 @@ Use this guide when the task requires modifying an **existing** notebook in a Fa
 
 ---
 
+## `.ipynb` Validation + Fabric Nuances
+
+Use the official Jupyter schema for generic notebook structure validation, and keep this document focused on Fabric-specific behavior.
+
+- Official schema (nbformat v4): https://github.com/jupyter/nbformat/blob/main/nbformat/v4/nbformat.v4.schema.json
+- Validate against the schema before Base64 encoding and `updateDefinition` upload
+- Prefer preserving the decoded notebook's existing structure and metadata shape, then apply minimal edits
+
+### Fabric-Specific Nuances (keep these in this doc)
+
+| Area | Fabric nuance | Why it matters |
+|---|---|---|
+| Code cell execution fields | Keep `outputs` and `execution_count` explicitly present on code cells (`[]` / `null` when not executed) | Missing fields commonly cause Fabric rejection or execution/runtime issues |
+| Cell metadata | Keep `metadata` object on every cell (use `{}` when empty) | Missing metadata frequently breaks update/round-trip consistency |
+| Source line endings | Ensure each source line ends with `\n` except the final line | Missing trailing newlines can make code appear merged in Fabric editor |
+| Kernel/language metadata | Keep notebook kernel/language metadata consistent with notebook language/runtime | Inconsistent kernel metadata can lead to editor/runtime mismatch |
+| Lakehouse dependency metadata | Preserve/maintain `metadata.dependencies.lakehouse` when notebook uses `spark.sql()` or relative lakehouse paths | Notebook execution needs data context; missing binding causes runtime failures |
+
+### Principles
+- **Schema-first for notebook JSON correctness** — rely on Jupyter schema for generic `.ipynb` compliance
+- **Fabric-only rules here** — document only behaviors specific to Fabric API/runtime/editor
+- **Round-trip safely** — when modifying existing notebooks, preserve non-target metadata and update only required cells/fields
+
+---
+
 ## Workflow: Get → Decode → Modify → Encode → Upload → Verify
 
 The notebook modification lifecycle always follows this six-step flow.
@@ -43,6 +68,7 @@ POST /v1/workspaces/{workspaceId}/notebooks/{notebookId}/getDefinition?format=ip
 - The LRO result contains a `definition.parts[]` array; find the part whose `path` ends with `.ipynb`
 - The `payload` field is Base64-encoded (standard encoding, not URL-safe) — decode it to get raw `.ipynb` JSON
 - After decoding, **examine the actual JSON structure** to understand cell layout, metadata, and lakehouse dependencies before making changes — the decoded content is standard Jupyter `.ipynb` format (`nbformat`, `metadata`, `cells` array)
+- When constructing or modifying cells, follow the [`.ipynb` Structure Requirements](#ipynb-structure-requirements) — especially the required fields for code cells (`outputs`, `execution_count`)
 
 ### Step 3 — Modify Notebook Cells
 

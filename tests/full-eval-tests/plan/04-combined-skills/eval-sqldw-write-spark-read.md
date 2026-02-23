@@ -16,6 +16,8 @@ Cross-engine consistency is critical in Fabric where the same data may be access
 - Lakehouse with SQL Endpoint enabled
 - Both Spark and SQL connectivity available
 
+> **Execution Rules:** See [00-overview.md](../00-overview.md#execution-rules-mandatory) — all rules apply to every test below.
+
 ## Test Cases
 
 ### XE-SQL2SPARK-01: Write via T-SQL, Read via PySpark

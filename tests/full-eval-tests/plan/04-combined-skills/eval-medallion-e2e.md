@@ -15,6 +15,8 @@ e2e-medallion (BUILD) → Bronze/Silver/Gold Lakehouses
 - Eval CSV datasets generated (100-row sales_transactions)
 - Sufficient capacity for 3 lakehouses
 
+> **Execution Rules:** See [00-overview.md](../00-overview.md#execution-rules-mandatory) — all rules apply to every test below.
+
 ## Test Cases
 
 ### ME2E-01: Build Medallion, Verify with Spark

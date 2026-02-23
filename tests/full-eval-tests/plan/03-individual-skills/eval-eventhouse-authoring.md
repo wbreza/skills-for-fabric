@@ -10,6 +10,8 @@
 - Eval datasets generated per `01-data-generation.md` (sensor_readings.json, sales CSVs)
 - Fabric API authentication configured
 
+> **Execution Rules:** See [00-overview.md](../00-overview.md#execution-rules-mandatory) — all rules apply to every test below.
+
 ## Test Cases
 
 ### KA-01: Create KQL Table

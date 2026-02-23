@@ -107,6 +107,7 @@ description: >
 - **Verify workspace capacity assignment** before operations — Workspace must have capacity assigned and active
 - **Verify deployments after upload** — Call getDefinition to confirm notebook content or lakehouse attachments succeeded
 - **Format notebook cells correctly** — Each line in cell source array MUST end with `\n` to prevent code merging
+- **Use correct Livy session body format** — Send a FLAT JSON with `name`, `driverMemory`, `driverCores`, `executorMemory`, `executorCores`. Do NOT wrap in `{"payload": ...}` or send only `{"kind": "pyspark"}` — that causes HTTP 500. Use valid memory values (28g, 56g, 112g, 224g). See Create Livy Session example below and SPARK-CONSUMPTION-CORE.md.
 
 ### PREFER
 - **Poll job status with proper intervals** — 10-30 seconds between polls; timeout after reasonable duration (e.g., 30 minutes)
@@ -172,10 +173,16 @@ spark.sql("CREATE SCHEMA IF NOT EXISTS gold")
 ### Create Livy Session
 ```bash
 # See SPARK-CONSUMPTION-CORE.md for Livy session configuration and management
+# IMPORTANT: Body MUST be flat JSON with memory/cores — do NOT wrap in {"payload": ...}
 az rest --method post --resource "https://api.fabric.microsoft.com" \
   --url "https://api.fabric.microsoft.com/v1/workspaces/$workspace_id/lakehouses/$lakehouse_id/livyapi/versions/2023-12-01/sessions" \
   --body '{"name": "dev-session", "driverMemory": "56g", "driverCores": 8, "executorMemory": "56g", "executorCores": 8, "conf": {"spark.dynamicAllocation.enabled": "true", "spark.fabric.pool.name": "Starter Pool"}}'
 ```
+
+> **Livy Session Body — Common Mistakes**
+> - ❌ `{"payload": {"kind": "pyspark"}}` → HTTP 500 (wrong wrapper, missing required fields)
+> - ❌ `{"kind": "pyspark"}` → HTTP 500 (missing `driverMemory`, `executorMemory`, etc.)
+> - ✅ Flat JSON with `name`, `driverMemory`, `driverCores`, `executorMemory`, `executorCores` (and optionally `conf` with Starter Pool)
 
 ### Spark Performance Configs
 **For detailed workload-specific configurations, see data-engineering-patterns.md Delta Lake Best Practices.**

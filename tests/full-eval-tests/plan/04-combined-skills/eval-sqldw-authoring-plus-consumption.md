@@ -12,6 +12,8 @@ sqldw-authoring-cli (WRITE) → Fabric Warehouse Table → sqldw-consumption-cli
 - Fabric Data Warehouse provisioned
 - Eval CSV datasets available
 
+> **Execution Rules:** See [00-overview.md](../00-overview.md#execution-rules-mandatory) — all rules apply to every test below.
+
 ## Test Cases
 
 ### DWC-01: Create Table + Insert, Read Back Exactly

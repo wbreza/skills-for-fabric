@@ -3,668 +3,681 @@
     "device_id": "sensor_001",
     "timestamp": "2025-01-01T00:00:00Z",
     "readings": {
+      "temperature": 20.5,
+      "humidity": 41.05,
+      "pressure": 1013.09
+    },
+    "tags": [
+      "outdoor",
+      "floor2"
+    ]
+  },
+  {
+    "device_id": "sensor_001",
+    "timestamp": "2025-01-01T01:00:00Z",
+    "readings": {
       "temperature": 20.6,
       "humidity": 41.05,
       "pressure": 1013.09
     },
     "tags": [
-      "indoor",
-      "floor1"
+      "outdoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_001",
-    "timestamp": "2025-01-02T01:00:00Z",
+    "timestamp": "2025-01-01T02:00:00Z",
     "readings": {
       "temperature": 20.7,
-      "humidity": 41.1,
-      "pressure": 1013.08
+      "humidity": 41.05,
+      "pressure": 1013.09
     },
     "tags": [
-      "indoor",
-      "floor1"
+      "outdoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_001",
-    "timestamp": "2025-01-03T02:00:00Z",
+    "timestamp": "2025-01-01T03:00:00Z",
     "readings": {
       "temperature": 20.8,
-      "humidity": 41.15,
-      "pressure": 1013.07
+      "humidity": 41.05,
+      "pressure": 1013.09
     },
     "tags": [
-      "indoor",
-      "floor1"
-    ]
-  },
-  {
-    "device_id": "sensor_001",
-    "timestamp": "2025-01-04T03:00:00Z",
-    "readings": {
-      "temperature": 20.9,
-      "humidity": 41.2,
-      "pressure": 1013.06
-    },
-    "tags": [
-      "indoor",
-      "floor1"
-    ]
-  },
-  {
-    "device_id": "sensor_001",
-    "timestamp": "2025-01-05T04:00:00Z",
-    "readings": {
-      "temperature": 21.0,
-      "humidity": 41.25,
-      "pressure": 1013.05
-    },
-    "tags": [
-      "indoor",
-      "floor1"
-    ]
-  },
-  {
-    "device_id": "sensor_001",
-    "timestamp": "2025-01-06T05:00:00Z",
-    "readings": {
-      "temperature": 21.1,
-      "humidity": 41.3,
-      "pressure": 1013.04
-    },
-    "tags": [
-      "indoor",
-      "floor1"
-    ]
-  },
-  {
-    "device_id": "sensor_001",
-    "timestamp": "2025-01-07T06:00:00Z",
-    "readings": {
-      "temperature": 21.2,
-      "humidity": 41.35,
-      "pressure": 1013.03
-    },
-    "tags": [
-      "indoor",
-      "floor1"
-    ]
-  },
-  {
-    "device_id": "sensor_001",
-    "timestamp": "2025-01-08T07:00:00Z",
-    "readings": {
-      "temperature": 21.3,
-      "humidity": 41.4,
-      "pressure": 1013.02
-    },
-    "tags": [
-      "indoor",
-      "floor1"
-    ]
-  },
-  {
-    "device_id": "sensor_001",
-    "timestamp": "2025-01-09T08:00:00Z",
-    "readings": {
-      "temperature": 21.4,
-      "humidity": 41.45,
-      "pressure": 1013.01
-    },
-    "tags": [
-      "indoor",
-      "floor1"
-    ]
-  },
-  {
-    "device_id": "sensor_001",
-    "timestamp": "2025-01-10T09:00:00Z",
-    "readings": {
-      "temperature": 21.5,
-      "humidity": 41.5,
-      "pressure": 1013.0
-    },
-    "tags": [
-      "indoor",
-      "floor1"
-    ]
-  },
-  {
-    "device_id": "sensor_001",
-    "timestamp": "2025-01-11T10:00:00Z",
-    "readings": {
-      "temperature": 21.6,
-      "humidity": 41.55,
-      "pressure": 1012.99
-    },
-    "tags": [
-      "indoor",
-      "floor1"
-    ]
-  },
-  {
-    "device_id": "sensor_001",
-    "timestamp": "2025-01-12T11:00:00Z",
-    "readings": {
-      "temperature": 21.7,
-      "humidity": 41.6,
-      "pressure": 1012.98
-    },
-    "tags": [
-      "indoor",
-      "floor1"
-    ]
-  },
-  {
-    "device_id": "sensor_001",
-    "timestamp": "2025-01-13T12:00:00Z",
-    "readings": {
-      "temperature": 21.8,
-      "humidity": 41.65,
-      "pressure": 1012.97
-    },
-    "tags": [
-      "indoor",
-      "floor1"
-    ]
-  },
-  {
-    "device_id": "sensor_001",
-    "timestamp": "2025-01-14T13:00:00Z",
-    "readings": {
-      "temperature": 21.9,
-      "humidity": 41.7,
-      "pressure": 1012.96
-    },
-    "tags": [
-      "indoor",
-      "floor1"
-    ]
-  },
-  {
-    "device_id": "sensor_001",
-    "timestamp": "2025-01-15T14:00:00Z",
-    "readings": {
-      "temperature": 22.0,
-      "humidity": 41.75,
-      "pressure": 1012.95
-    },
-    "tags": [
-      "indoor",
-      "floor1"
-    ]
-  },
-  {
-    "device_id": "sensor_001",
-    "timestamp": "2025-01-16T15:00:00Z",
-    "readings": {
-      "temperature": 22.1,
-      "humidity": 41.8,
-      "pressure": 1012.94
-    },
-    "tags": [
-      "indoor",
-      "floor1"
-    ]
-  },
-  {
-    "device_id": "sensor_001",
-    "timestamp": "2025-01-17T16:00:00Z",
-    "readings": {
-      "temperature": 22.2,
-      "humidity": 41.85,
-      "pressure": 1012.93
-    },
-    "tags": [
-      "indoor",
-      "floor1"
-    ]
-  },
-  {
-    "device_id": "sensor_001",
-    "timestamp": "2025-01-18T17:00:00Z",
-    "readings": {
-      "temperature": 22.3,
-      "humidity": 41.9,
-      "pressure": 1012.92
-    },
-    "tags": [
-      "indoor",
-      "floor1"
-    ]
-  },
-  {
-    "device_id": "sensor_001",
-    "timestamp": "2025-01-19T18:00:00Z",
-    "readings": {
-      "temperature": 22.4,
-      "humidity": 41.95,
-      "pressure": 1012.91
-    },
-    "tags": [
-      "indoor",
-      "floor1"
-    ]
-  },
-  {
-    "device_id": "sensor_001",
-    "timestamp": "2025-01-20T19:00:00Z",
-    "readings": {
-      "temperature": 22.5,
-      "humidity": 42.0,
-      "pressure": 1012.9
-    },
-    "tags": [
-      "indoor",
-      "floor1"
-    ]
-  },
-  {
-    "device_id": "sensor_001",
-    "timestamp": "2025-01-21T20:00:00Z",
-    "readings": {
-      "temperature": 22.6,
-      "humidity": 42.05,
-      "pressure": 1012.89
-    },
-    "tags": [
-      "indoor",
-      "floor1"
-    ]
-  },
-  {
-    "device_id": "sensor_001",
-    "timestamp": "2025-01-22T21:00:00Z",
-    "readings": {
-      "temperature": 22.7,
-      "humidity": 42.1,
-      "pressure": 1012.88
-    },
-    "tags": [
-      "indoor",
-      "floor1"
-    ]
-  },
-  {
-    "device_id": "sensor_001",
-    "timestamp": "2025-01-23T22:00:00Z",
-    "readings": {
-      "temperature": 22.8,
-      "humidity": 42.15,
-      "pressure": 1012.87
-    },
-    "tags": [
-      "indoor",
-      "floor1"
-    ]
-  },
-  {
-    "device_id": "sensor_001",
-    "timestamp": "2025-01-24T23:00:00Z",
-    "readings": {
-      "temperature": 22.9,
-      "humidity": 42.2,
-      "pressure": 1012.86
-    },
-    "tags": [
-      "indoor",
-      "floor1"
-    ]
-  },
-  {
-    "device_id": "sensor_001",
-    "timestamp": "2025-01-25T00:00:00Z",
-    "readings": {
-      "temperature": 23.0,
-      "humidity": 42.25,
-      "pressure": 1012.85
-    },
-    "tags": [
-      "indoor",
-      "floor1"
-    ]
-  },
-  {
-    "device_id": "sensor_001",
-    "timestamp": "2025-01-26T01:00:00Z",
-    "readings": {
-      "temperature": 23.1,
-      "humidity": 42.3,
-      "pressure": 1012.84
-    },
-    "tags": [
-      "indoor",
-      "floor1"
-    ]
-  },
-  {
-    "device_id": "sensor_001",
-    "timestamp": "2025-01-27T02:00:00Z",
-    "readings": {
-      "temperature": 23.2,
-      "humidity": 42.35,
-      "pressure": 1012.83
-    },
-    "tags": [
-      "indoor",
-      "floor1"
-    ]
-  },
-  {
-    "device_id": "sensor_001",
-    "timestamp": "2025-01-28T03:00:00Z",
-    "readings": {
-      "temperature": 23.3,
-      "humidity": 42.4,
-      "pressure": 1012.82
-    },
-    "tags": [
-      "indoor",
-      "floor1"
+      "outdoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_001",
     "timestamp": "2025-01-01T04:00:00Z",
     "readings": {
-      "temperature": 23.4,
-      "humidity": 42.45,
-      "pressure": 1012.81
+      "temperature": 20.9,
+      "humidity": 41.05,
+      "pressure": 1013.09
     },
     "tags": [
-      "indoor",
-      "floor1"
+      "outdoor",
+      "floor2"
+    ]
+  },
+  {
+    "device_id": "sensor_001",
+    "timestamp": "2025-01-01T05:00:00Z",
+    "readings": {
+      "temperature": 21.0,
+      "humidity": 41.05,
+      "pressure": 1013.09
+    },
+    "tags": [
+      "outdoor",
+      "floor2"
+    ]
+  },
+  {
+    "device_id": "sensor_001",
+    "timestamp": "2025-01-01T06:00:00Z",
+    "readings": {
+      "temperature": 21.1,
+      "humidity": 41.05,
+      "pressure": 1013.09
+    },
+    "tags": [
+      "outdoor",
+      "floor2"
+    ]
+  },
+  {
+    "device_id": "sensor_001",
+    "timestamp": "2025-01-01T07:00:00Z",
+    "readings": {
+      "temperature": 21.2,
+      "humidity": 41.05,
+      "pressure": 1013.09
+    },
+    "tags": [
+      "outdoor",
+      "floor2"
+    ]
+  },
+  {
+    "device_id": "sensor_001",
+    "timestamp": "2025-01-01T08:00:00Z",
+    "readings": {
+      "temperature": 21.3,
+      "humidity": 41.05,
+      "pressure": 1013.09
+    },
+    "tags": [
+      "outdoor",
+      "floor2"
+    ]
+  },
+  {
+    "device_id": "sensor_001",
+    "timestamp": "2025-01-01T09:00:00Z",
+    "readings": {
+      "temperature": 21.4,
+      "humidity": 41.05,
+      "pressure": 1013.09
+    },
+    "tags": [
+      "outdoor",
+      "floor2"
+    ]
+  },
+  {
+    "device_id": "sensor_001",
+    "timestamp": "2025-01-01T10:00:00Z",
+    "readings": {
+      "temperature": 21.5,
+      "humidity": 41.05,
+      "pressure": 1013.09
+    },
+    "tags": [
+      "outdoor",
+      "floor2"
+    ]
+  },
+  {
+    "device_id": "sensor_001",
+    "timestamp": "2025-01-01T11:00:00Z",
+    "readings": {
+      "temperature": 21.6,
+      "humidity": 41.05,
+      "pressure": 1013.09
+    },
+    "tags": [
+      "outdoor",
+      "floor2"
+    ]
+  },
+  {
+    "device_id": "sensor_001",
+    "timestamp": "2025-01-01T12:00:00Z",
+    "readings": {
+      "temperature": 21.7,
+      "humidity": 41.05,
+      "pressure": 1013.09
+    },
+    "tags": [
+      "outdoor",
+      "floor2"
+    ]
+  },
+  {
+    "device_id": "sensor_001",
+    "timestamp": "2025-01-01T13:00:00Z",
+    "readings": {
+      "temperature": 21.8,
+      "humidity": 41.05,
+      "pressure": 1013.09
+    },
+    "tags": [
+      "outdoor",
+      "floor2"
+    ]
+  },
+  {
+    "device_id": "sensor_001",
+    "timestamp": "2025-01-01T14:00:00Z",
+    "readings": {
+      "temperature": 21.9,
+      "humidity": 41.05,
+      "pressure": 1013.09
+    },
+    "tags": [
+      "outdoor",
+      "floor2"
+    ]
+  },
+  {
+    "device_id": "sensor_001",
+    "timestamp": "2025-01-01T15:00:00Z",
+    "readings": {
+      "temperature": 22.0,
+      "humidity": 41.05,
+      "pressure": 1013.09
+    },
+    "tags": [
+      "outdoor",
+      "floor2"
+    ]
+  },
+  {
+    "device_id": "sensor_001",
+    "timestamp": "2025-01-01T16:00:00Z",
+    "readings": {
+      "temperature": 22.1,
+      "humidity": 41.05,
+      "pressure": 1013.09
+    },
+    "tags": [
+      "outdoor",
+      "floor2"
+    ]
+  },
+  {
+    "device_id": "sensor_001",
+    "timestamp": "2025-01-01T17:00:00Z",
+    "readings": {
+      "temperature": 22.2,
+      "humidity": 41.05,
+      "pressure": 1013.09
+    },
+    "tags": [
+      "outdoor",
+      "floor2"
+    ]
+  },
+  {
+    "device_id": "sensor_001",
+    "timestamp": "2025-01-01T18:00:00Z",
+    "readings": {
+      "temperature": 22.3,
+      "humidity": 41.05,
+      "pressure": 1013.09
+    },
+    "tags": [
+      "outdoor",
+      "floor2"
+    ]
+  },
+  {
+    "device_id": "sensor_001",
+    "timestamp": "2025-01-01T19:00:00Z",
+    "readings": {
+      "temperature": 22.4,
+      "humidity": 41.05,
+      "pressure": 1013.09
+    },
+    "tags": [
+      "outdoor",
+      "floor2"
+    ]
+  },
+  {
+    "device_id": "sensor_001",
+    "timestamp": "2025-01-01T20:00:00Z",
+    "readings": {
+      "temperature": 22.5,
+      "humidity": 41.05,
+      "pressure": 1013.09
+    },
+    "tags": [
+      "outdoor",
+      "floor2"
+    ]
+  },
+  {
+    "device_id": "sensor_001",
+    "timestamp": "2025-01-01T21:00:00Z",
+    "readings": {
+      "temperature": 22.6,
+      "humidity": 41.05,
+      "pressure": 1013.09
+    },
+    "tags": [
+      "outdoor",
+      "floor2"
+    ]
+  },
+  {
+    "device_id": "sensor_001",
+    "timestamp": "2025-01-01T22:00:00Z",
+    "readings": {
+      "temperature": 22.7,
+      "humidity": 41.05,
+      "pressure": 1013.09
+    },
+    "tags": [
+      "outdoor",
+      "floor2"
+    ]
+  },
+  {
+    "device_id": "sensor_001",
+    "timestamp": "2025-01-01T23:00:00Z",
+    "readings": {
+      "temperature": 22.8,
+      "humidity": 41.05,
+      "pressure": 1013.09
+    },
+    "tags": [
+      "outdoor",
+      "floor2"
+    ]
+  },
+  {
+    "device_id": "sensor_001",
+    "timestamp": "2025-01-02T00:00:00Z",
+    "readings": {
+      "temperature": 22.9,
+      "humidity": 41.05,
+      "pressure": 1013.09
+    },
+    "tags": [
+      "outdoor",
+      "floor2"
+    ]
+  },
+  {
+    "device_id": "sensor_001",
+    "timestamp": "2025-01-02T01:00:00Z",
+    "readings": {
+      "temperature": 23.0,
+      "humidity": 41.05,
+      "pressure": 1013.09
+    },
+    "tags": [
+      "outdoor",
+      "floor2"
+    ]
+  },
+  {
+    "device_id": "sensor_001",
+    "timestamp": "2025-01-02T02:00:00Z",
+    "readings": {
+      "temperature": 23.1,
+      "humidity": 41.05,
+      "pressure": 1013.09
+    },
+    "tags": [
+      "outdoor",
+      "floor2"
+    ]
+  },
+  {
+    "device_id": "sensor_001",
+    "timestamp": "2025-01-02T03:00:00Z",
+    "readings": {
+      "temperature": 23.2,
+      "humidity": 41.05,
+      "pressure": 1013.09
+    },
+    "tags": [
+      "outdoor",
+      "floor2"
+    ]
+  },
+  {
+    "device_id": "sensor_001",
+    "timestamp": "2025-01-02T04:00:00Z",
+    "readings": {
+      "temperature": 23.3,
+      "humidity": 41.05,
+      "pressure": 1013.09
+    },
+    "tags": [
+      "outdoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_001",
     "timestamp": "2025-01-02T05:00:00Z",
     "readings": {
-      "temperature": 23.5,
-      "humidity": 42.5,
-      "pressure": 1012.8
+      "temperature": 23.4,
+      "humidity": 41.05,
+      "pressure": 1013.09
     },
     "tags": [
-      "indoor",
-      "floor1"
+      "outdoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_001",
-    "timestamp": "2025-01-03T06:00:00Z",
+    "timestamp": "2025-01-02T06:00:00Z",
+    "readings": {
+      "temperature": 23.5,
+      "humidity": 41.05,
+      "pressure": 1013.09
+    },
+    "tags": [
+      "outdoor",
+      "floor2"
+    ]
+  },
+  {
+    "device_id": "sensor_001",
+    "timestamp": "2025-01-02T07:00:00Z",
     "readings": {
       "temperature": 23.6,
-      "humidity": 42.55,
-      "pressure": 1012.79
+      "humidity": 41.05,
+      "pressure": 1013.09
     },
     "tags": [
-      "indoor",
-      "floor1"
+      "outdoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_001",
-    "timestamp": "2025-01-04T07:00:00Z",
+    "timestamp": "2025-01-02T08:00:00Z",
     "readings": {
       "temperature": 23.7,
-      "humidity": 42.6,
-      "pressure": 1012.78
+      "humidity": 41.05,
+      "pressure": 1013.09
     },
     "tags": [
-      "indoor",
-      "floor1"
+      "outdoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_001",
-    "timestamp": "2025-01-05T08:00:00Z",
+    "timestamp": "2025-01-02T09:00:00Z",
     "readings": {
       "temperature": 23.8,
-      "humidity": 42.65,
-      "pressure": 1012.77
+      "humidity": 41.05,
+      "pressure": 1013.09
     },
     "tags": [
-      "indoor",
-      "floor1"
+      "outdoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_001",
-    "timestamp": "2025-01-06T09:00:00Z",
+    "timestamp": "2025-01-02T10:00:00Z",
     "readings": {
       "temperature": 23.9,
-      "humidity": 42.7,
-      "pressure": 1012.76
+      "humidity": 41.05,
+      "pressure": 1013.09
     },
     "tags": [
-      "indoor",
-      "floor1"
+      "outdoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_001",
-    "timestamp": "2025-01-07T10:00:00Z",
+    "timestamp": "2025-01-02T11:00:00Z",
     "readings": {
       "temperature": 24.0,
-      "humidity": 42.75,
-      "pressure": 1012.75
+      "humidity": 41.05,
+      "pressure": 1013.09
     },
     "tags": [
-      "indoor",
-      "floor1"
+      "outdoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_001",
-    "timestamp": "2025-01-08T11:00:00Z",
+    "timestamp": "2025-01-02T12:00:00Z",
     "readings": {
       "temperature": 24.1,
-      "humidity": 42.8,
-      "pressure": 1012.74
+      "humidity": 41.05,
+      "pressure": 1013.09
     },
     "tags": [
-      "indoor",
-      "floor1"
+      "outdoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_001",
-    "timestamp": "2025-01-09T12:00:00Z",
+    "timestamp": "2025-01-02T13:00:00Z",
     "readings": {
       "temperature": 24.2,
-      "humidity": 42.85,
-      "pressure": 1012.73
+      "humidity": 41.05,
+      "pressure": 1013.09
     },
     "tags": [
-      "indoor",
-      "floor1"
+      "outdoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_001",
-    "timestamp": "2025-01-10T13:00:00Z",
+    "timestamp": "2025-01-02T14:00:00Z",
     "readings": {
       "temperature": 24.3,
-      "humidity": 42.9,
-      "pressure": 1012.72
+      "humidity": 41.05,
+      "pressure": 1013.09
     },
     "tags": [
-      "indoor",
-      "floor1"
+      "outdoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_001",
-    "timestamp": "2025-01-11T14:00:00Z",
+    "timestamp": "2025-01-02T15:00:00Z",
     "readings": {
       "temperature": 24.4,
-      "humidity": 42.95,
-      "pressure": 1012.71
+      "humidity": 41.05,
+      "pressure": 1013.09
     },
     "tags": [
-      "indoor",
-      "floor1"
+      "outdoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_001",
-    "timestamp": "2025-01-12T15:00:00Z",
+    "timestamp": "2025-01-02T16:00:00Z",
     "readings": {
       "temperature": 24.5,
-      "humidity": 43.0,
-      "pressure": 1012.7
+      "humidity": 41.05,
+      "pressure": 1013.09
     },
     "tags": [
-      "indoor",
-      "floor1"
+      "outdoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_001",
-    "timestamp": "2025-01-13T16:00:00Z",
+    "timestamp": "2025-01-02T17:00:00Z",
     "readings": {
       "temperature": 24.6,
-      "humidity": 43.05,
-      "pressure": 1012.69
+      "humidity": 41.05,
+      "pressure": 1013.09
     },
     "tags": [
-      "indoor",
-      "floor1"
+      "outdoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_001",
-    "timestamp": "2025-01-14T17:00:00Z",
+    "timestamp": "2025-01-02T18:00:00Z",
     "readings": {
       "temperature": 24.7,
-      "humidity": 43.1,
-      "pressure": 1012.68
+      "humidity": 41.05,
+      "pressure": 1013.09
     },
     "tags": [
-      "indoor",
-      "floor1"
+      "outdoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_001",
-    "timestamp": "2025-01-15T18:00:00Z",
+    "timestamp": "2025-01-02T19:00:00Z",
     "readings": {
       "temperature": 24.8,
-      "humidity": 43.15,
-      "pressure": 1012.67
+      "humidity": 41.05,
+      "pressure": 1013.09
     },
     "tags": [
-      "indoor",
-      "floor1"
+      "outdoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_001",
-    "timestamp": "2025-01-16T19:00:00Z",
+    "timestamp": "2025-01-02T20:00:00Z",
     "readings": {
       "temperature": 24.9,
-      "humidity": 43.2,
-      "pressure": 1012.66
+      "humidity": 41.05,
+      "pressure": 1013.09
     },
     "tags": [
-      "indoor",
-      "floor1"
+      "outdoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_001",
-    "timestamp": "2025-01-17T20:00:00Z",
+    "timestamp": "2025-01-02T21:00:00Z",
     "readings": {
       "temperature": 25.0,
-      "humidity": 43.25,
-      "pressure": 1012.65
+      "humidity": 41.05,
+      "pressure": 1013.09
     },
     "tags": [
-      "indoor",
-      "floor1"
+      "outdoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_001",
-    "timestamp": "2025-01-18T21:00:00Z",
+    "timestamp": "2025-01-02T22:00:00Z",
     "readings": {
       "temperature": 25.1,
-      "humidity": 43.3,
-      "pressure": 1012.64
+      "humidity": 41.05,
+      "pressure": 1013.09
     },
     "tags": [
-      "indoor",
-      "floor1"
+      "outdoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_001",
-    "timestamp": "2025-01-19T22:00:00Z",
+    "timestamp": "2025-01-02T23:00:00Z",
     "readings": {
       "temperature": 25.2,
-      "humidity": 43.35,
-      "pressure": 1012.63
+      "humidity": 41.05,
+      "pressure": 1013.09
     },
     "tags": [
-      "indoor",
-      "floor1"
+      "outdoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_001",
-    "timestamp": "2025-01-20T23:00:00Z",
+    "timestamp": "2025-01-03T00:00:00Z",
     "readings": {
       "temperature": 25.3,
-      "humidity": 43.4,
-      "pressure": 1012.62
+      "humidity": 41.05,
+      "pressure": 1013.09
     },
     "tags": [
-      "indoor",
-      "floor1"
+      "outdoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_001",
-    "timestamp": "2025-01-21T00:00:00Z",
+    "timestamp": "2025-01-03T01:00:00Z",
     "readings": {
       "temperature": 25.4,
-      "humidity": 43.45,
-      "pressure": 1012.61
+      "humidity": 41.05,
+      "pressure": 1013.09
     },
     "tags": [
-      "indoor",
-      "floor1"
-    ]
-  },
-  {
-    "device_id": "sensor_001",
-    "timestamp": "2025-01-22T01:00:00Z",
-    "readings": {
-      "temperature": 25.5,
-      "humidity": 43.5,
-      "pressure": 1012.6
-    },
-    "tags": [
-      "indoor",
-      "floor1"
+      "outdoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_002",
     "timestamp": "2025-01-01T00:00:00Z",
     "readings": {
-      "temperature": 21.1,
-      "humidity": 42.05,
-      "pressure": 1013.19
+      "temperature": 21.0,
+      "humidity": 42.1,
+      "pressure": 1013.18
     },
     "tags": [
       "indoor",
-      "floor2"
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_002",
-    "timestamp": "2025-01-02T01:00:00Z",
+    "timestamp": "2025-01-01T01:00:00Z",
+    "readings": {
+      "temperature": 21.1,
+      "humidity": 42.1,
+      "pressure": 1013.18
+    },
+    "tags": [
+      "indoor",
+      "floor3"
+    ]
+  },
+  {
+    "device_id": "sensor_002",
+    "timestamp": "2025-01-01T02:00:00Z",
     "readings": {
       "temperature": 21.2,
       "humidity": 42.1,
@@ -672,1325 +685,1325 @@
     },
     "tags": [
       "indoor",
-      "floor2"
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_002",
-    "timestamp": "2025-01-03T02:00:00Z",
+    "timestamp": "2025-01-01T03:00:00Z",
     "readings": {
       "temperature": 21.3,
-      "humidity": 42.15,
-      "pressure": 1013.17
+      "humidity": 42.1,
+      "pressure": 1013.18
     },
     "tags": [
       "indoor",
-      "floor2"
-    ]
-  },
-  {
-    "device_id": "sensor_002",
-    "timestamp": "2025-01-04T03:00:00Z",
-    "readings": {
-      "temperature": 21.4,
-      "humidity": 42.2,
-      "pressure": 1013.16
-    },
-    "tags": [
-      "indoor",
-      "floor2"
-    ]
-  },
-  {
-    "device_id": "sensor_002",
-    "timestamp": "2025-01-05T04:00:00Z",
-    "readings": {
-      "temperature": 21.5,
-      "humidity": 42.25,
-      "pressure": 1013.15
-    },
-    "tags": [
-      "indoor",
-      "floor2"
-    ]
-  },
-  {
-    "device_id": "sensor_002",
-    "timestamp": "2025-01-06T05:00:00Z",
-    "readings": {
-      "temperature": 21.6,
-      "humidity": 42.3,
-      "pressure": 1013.14
-    },
-    "tags": [
-      "indoor",
-      "floor2"
-    ]
-  },
-  {
-    "device_id": "sensor_002",
-    "timestamp": "2025-01-07T06:00:00Z",
-    "readings": {
-      "temperature": 21.7,
-      "humidity": 42.35,
-      "pressure": 1013.13
-    },
-    "tags": [
-      "indoor",
-      "floor2"
-    ]
-  },
-  {
-    "device_id": "sensor_002",
-    "timestamp": "2025-01-08T07:00:00Z",
-    "readings": {
-      "temperature": 21.8,
-      "humidity": 42.4,
-      "pressure": 1013.12
-    },
-    "tags": [
-      "indoor",
-      "floor2"
-    ]
-  },
-  {
-    "device_id": "sensor_002",
-    "timestamp": "2025-01-09T08:00:00Z",
-    "readings": {
-      "temperature": 21.9,
-      "humidity": 42.45,
-      "pressure": 1013.11
-    },
-    "tags": [
-      "indoor",
-      "floor2"
-    ]
-  },
-  {
-    "device_id": "sensor_002",
-    "timestamp": "2025-01-10T09:00:00Z",
-    "readings": {
-      "temperature": 22.0,
-      "humidity": 42.5,
-      "pressure": 1013.1
-    },
-    "tags": [
-      "indoor",
-      "floor2"
-    ]
-  },
-  {
-    "device_id": "sensor_002",
-    "timestamp": "2025-01-11T10:00:00Z",
-    "readings": {
-      "temperature": 22.1,
-      "humidity": 42.55,
-      "pressure": 1013.09
-    },
-    "tags": [
-      "indoor",
-      "floor2"
-    ]
-  },
-  {
-    "device_id": "sensor_002",
-    "timestamp": "2025-01-12T11:00:00Z",
-    "readings": {
-      "temperature": 22.2,
-      "humidity": 42.6,
-      "pressure": 1013.08
-    },
-    "tags": [
-      "indoor",
-      "floor2"
-    ]
-  },
-  {
-    "device_id": "sensor_002",
-    "timestamp": "2025-01-13T12:00:00Z",
-    "readings": {
-      "temperature": 22.3,
-      "humidity": 42.65,
-      "pressure": 1013.07
-    },
-    "tags": [
-      "indoor",
-      "floor2"
-    ]
-  },
-  {
-    "device_id": "sensor_002",
-    "timestamp": "2025-01-14T13:00:00Z",
-    "readings": {
-      "temperature": 22.4,
-      "humidity": 42.7,
-      "pressure": 1013.06
-    },
-    "tags": [
-      "indoor",
-      "floor2"
-    ]
-  },
-  {
-    "device_id": "sensor_002",
-    "timestamp": "2025-01-15T14:00:00Z",
-    "readings": {
-      "temperature": 22.5,
-      "humidity": 42.75,
-      "pressure": 1013.05
-    },
-    "tags": [
-      "indoor",
-      "floor2"
-    ]
-  },
-  {
-    "device_id": "sensor_002",
-    "timestamp": "2025-01-16T15:00:00Z",
-    "readings": {
-      "temperature": 22.6,
-      "humidity": 42.8,
-      "pressure": 1013.04
-    },
-    "tags": [
-      "indoor",
-      "floor2"
-    ]
-  },
-  {
-    "device_id": "sensor_002",
-    "timestamp": "2025-01-17T16:00:00Z",
-    "readings": {
-      "temperature": 22.7,
-      "humidity": 42.85,
-      "pressure": 1013.03
-    },
-    "tags": [
-      "indoor",
-      "floor2"
-    ]
-  },
-  {
-    "device_id": "sensor_002",
-    "timestamp": "2025-01-18T17:00:00Z",
-    "readings": {
-      "temperature": 22.8,
-      "humidity": 42.9,
-      "pressure": 1013.02
-    },
-    "tags": [
-      "indoor",
-      "floor2"
-    ]
-  },
-  {
-    "device_id": "sensor_002",
-    "timestamp": "2025-01-19T18:00:00Z",
-    "readings": {
-      "temperature": 22.9,
-      "humidity": 42.95,
-      "pressure": 1013.01
-    },
-    "tags": [
-      "indoor",
-      "floor2"
-    ]
-  },
-  {
-    "device_id": "sensor_002",
-    "timestamp": "2025-01-20T19:00:00Z",
-    "readings": {
-      "temperature": 23.0,
-      "humidity": 43.0,
-      "pressure": 1013.0
-    },
-    "tags": [
-      "indoor",
-      "floor2"
-    ]
-  },
-  {
-    "device_id": "sensor_002",
-    "timestamp": "2025-01-21T20:00:00Z",
-    "readings": {
-      "temperature": 23.1,
-      "humidity": 43.05,
-      "pressure": 1012.99
-    },
-    "tags": [
-      "indoor",
-      "floor2"
-    ]
-  },
-  {
-    "device_id": "sensor_002",
-    "timestamp": "2025-01-22T21:00:00Z",
-    "readings": {
-      "temperature": 23.2,
-      "humidity": 43.1,
-      "pressure": 1012.98
-    },
-    "tags": [
-      "indoor",
-      "floor2"
-    ]
-  },
-  {
-    "device_id": "sensor_002",
-    "timestamp": "2025-01-23T22:00:00Z",
-    "readings": {
-      "temperature": 23.3,
-      "humidity": 43.15,
-      "pressure": 1012.97
-    },
-    "tags": [
-      "indoor",
-      "floor2"
-    ]
-  },
-  {
-    "device_id": "sensor_002",
-    "timestamp": "2025-01-24T23:00:00Z",
-    "readings": {
-      "temperature": 23.4,
-      "humidity": 43.2,
-      "pressure": 1012.96
-    },
-    "tags": [
-      "indoor",
-      "floor2"
-    ]
-  },
-  {
-    "device_id": "sensor_002",
-    "timestamp": "2025-01-25T00:00:00Z",
-    "readings": {
-      "temperature": 23.5,
-      "humidity": 43.25,
-      "pressure": 1012.95
-    },
-    "tags": [
-      "indoor",
-      "floor2"
-    ]
-  },
-  {
-    "device_id": "sensor_002",
-    "timestamp": "2025-01-26T01:00:00Z",
-    "readings": {
-      "temperature": 23.6,
-      "humidity": 43.3,
-      "pressure": 1012.94
-    },
-    "tags": [
-      "indoor",
-      "floor2"
-    ]
-  },
-  {
-    "device_id": "sensor_002",
-    "timestamp": "2025-01-27T02:00:00Z",
-    "readings": {
-      "temperature": 23.7,
-      "humidity": 43.35,
-      "pressure": 1012.93
-    },
-    "tags": [
-      "indoor",
-      "floor2"
-    ]
-  },
-  {
-    "device_id": "sensor_002",
-    "timestamp": "2025-01-28T03:00:00Z",
-    "readings": {
-      "temperature": 23.8,
-      "humidity": 43.4,
-      "pressure": 1012.92
-    },
-    "tags": [
-      "indoor",
-      "floor2"
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_002",
     "timestamp": "2025-01-01T04:00:00Z",
     "readings": {
-      "temperature": 23.9,
-      "humidity": 43.45,
-      "pressure": 1012.91
+      "temperature": 21.4,
+      "humidity": 42.1,
+      "pressure": 1013.18
     },
     "tags": [
       "indoor",
-      "floor2"
+      "floor3"
+    ]
+  },
+  {
+    "device_id": "sensor_002",
+    "timestamp": "2025-01-01T05:00:00Z",
+    "readings": {
+      "temperature": 21.5,
+      "humidity": 42.1,
+      "pressure": 1013.18
+    },
+    "tags": [
+      "indoor",
+      "floor3"
+    ]
+  },
+  {
+    "device_id": "sensor_002",
+    "timestamp": "2025-01-01T06:00:00Z",
+    "readings": {
+      "temperature": 21.6,
+      "humidity": 42.1,
+      "pressure": 1013.18
+    },
+    "tags": [
+      "indoor",
+      "floor3"
+    ]
+  },
+  {
+    "device_id": "sensor_002",
+    "timestamp": "2025-01-01T07:00:00Z",
+    "readings": {
+      "temperature": 21.7,
+      "humidity": 42.1,
+      "pressure": 1013.18
+    },
+    "tags": [
+      "indoor",
+      "floor3"
+    ]
+  },
+  {
+    "device_id": "sensor_002",
+    "timestamp": "2025-01-01T08:00:00Z",
+    "readings": {
+      "temperature": 21.8,
+      "humidity": 42.1,
+      "pressure": 1013.18
+    },
+    "tags": [
+      "indoor",
+      "floor3"
+    ]
+  },
+  {
+    "device_id": "sensor_002",
+    "timestamp": "2025-01-01T09:00:00Z",
+    "readings": {
+      "temperature": 21.9,
+      "humidity": 42.1,
+      "pressure": 1013.18
+    },
+    "tags": [
+      "indoor",
+      "floor3"
+    ]
+  },
+  {
+    "device_id": "sensor_002",
+    "timestamp": "2025-01-01T10:00:00Z",
+    "readings": {
+      "temperature": 22.0,
+      "humidity": 42.1,
+      "pressure": 1013.18
+    },
+    "tags": [
+      "indoor",
+      "floor3"
+    ]
+  },
+  {
+    "device_id": "sensor_002",
+    "timestamp": "2025-01-01T11:00:00Z",
+    "readings": {
+      "temperature": 22.1,
+      "humidity": 42.1,
+      "pressure": 1013.18
+    },
+    "tags": [
+      "indoor",
+      "floor3"
+    ]
+  },
+  {
+    "device_id": "sensor_002",
+    "timestamp": "2025-01-01T12:00:00Z",
+    "readings": {
+      "temperature": 22.2,
+      "humidity": 42.1,
+      "pressure": 1013.18
+    },
+    "tags": [
+      "indoor",
+      "floor3"
+    ]
+  },
+  {
+    "device_id": "sensor_002",
+    "timestamp": "2025-01-01T13:00:00Z",
+    "readings": {
+      "temperature": 22.3,
+      "humidity": 42.1,
+      "pressure": 1013.18
+    },
+    "tags": [
+      "indoor",
+      "floor3"
+    ]
+  },
+  {
+    "device_id": "sensor_002",
+    "timestamp": "2025-01-01T14:00:00Z",
+    "readings": {
+      "temperature": 22.4,
+      "humidity": 42.1,
+      "pressure": 1013.18
+    },
+    "tags": [
+      "indoor",
+      "floor3"
+    ]
+  },
+  {
+    "device_id": "sensor_002",
+    "timestamp": "2025-01-01T15:00:00Z",
+    "readings": {
+      "temperature": 22.5,
+      "humidity": 42.1,
+      "pressure": 1013.18
+    },
+    "tags": [
+      "indoor",
+      "floor3"
+    ]
+  },
+  {
+    "device_id": "sensor_002",
+    "timestamp": "2025-01-01T16:00:00Z",
+    "readings": {
+      "temperature": 22.6,
+      "humidity": 42.1,
+      "pressure": 1013.18
+    },
+    "tags": [
+      "indoor",
+      "floor3"
+    ]
+  },
+  {
+    "device_id": "sensor_002",
+    "timestamp": "2025-01-01T17:00:00Z",
+    "readings": {
+      "temperature": 22.7,
+      "humidity": 42.1,
+      "pressure": 1013.18
+    },
+    "tags": [
+      "indoor",
+      "floor3"
+    ]
+  },
+  {
+    "device_id": "sensor_002",
+    "timestamp": "2025-01-01T18:00:00Z",
+    "readings": {
+      "temperature": 22.8,
+      "humidity": 42.1,
+      "pressure": 1013.18
+    },
+    "tags": [
+      "indoor",
+      "floor3"
+    ]
+  },
+  {
+    "device_id": "sensor_002",
+    "timestamp": "2025-01-01T19:00:00Z",
+    "readings": {
+      "temperature": 22.9,
+      "humidity": 42.1,
+      "pressure": 1013.18
+    },
+    "tags": [
+      "indoor",
+      "floor3"
+    ]
+  },
+  {
+    "device_id": "sensor_002",
+    "timestamp": "2025-01-01T20:00:00Z",
+    "readings": {
+      "temperature": 23.0,
+      "humidity": 42.1,
+      "pressure": 1013.18
+    },
+    "tags": [
+      "indoor",
+      "floor3"
+    ]
+  },
+  {
+    "device_id": "sensor_002",
+    "timestamp": "2025-01-01T21:00:00Z",
+    "readings": {
+      "temperature": 23.1,
+      "humidity": 42.1,
+      "pressure": 1013.18
+    },
+    "tags": [
+      "indoor",
+      "floor3"
+    ]
+  },
+  {
+    "device_id": "sensor_002",
+    "timestamp": "2025-01-01T22:00:00Z",
+    "readings": {
+      "temperature": 23.2,
+      "humidity": 42.1,
+      "pressure": 1013.18
+    },
+    "tags": [
+      "indoor",
+      "floor3"
+    ]
+  },
+  {
+    "device_id": "sensor_002",
+    "timestamp": "2025-01-01T23:00:00Z",
+    "readings": {
+      "temperature": 23.3,
+      "humidity": 42.1,
+      "pressure": 1013.18
+    },
+    "tags": [
+      "indoor",
+      "floor3"
+    ]
+  },
+  {
+    "device_id": "sensor_002",
+    "timestamp": "2025-01-02T00:00:00Z",
+    "readings": {
+      "temperature": 23.4,
+      "humidity": 42.1,
+      "pressure": 1013.18
+    },
+    "tags": [
+      "indoor",
+      "floor3"
+    ]
+  },
+  {
+    "device_id": "sensor_002",
+    "timestamp": "2025-01-02T01:00:00Z",
+    "readings": {
+      "temperature": 23.5,
+      "humidity": 42.1,
+      "pressure": 1013.18
+    },
+    "tags": [
+      "indoor",
+      "floor3"
+    ]
+  },
+  {
+    "device_id": "sensor_002",
+    "timestamp": "2025-01-02T02:00:00Z",
+    "readings": {
+      "temperature": 23.6,
+      "humidity": 42.1,
+      "pressure": 1013.18
+    },
+    "tags": [
+      "indoor",
+      "floor3"
+    ]
+  },
+  {
+    "device_id": "sensor_002",
+    "timestamp": "2025-01-02T03:00:00Z",
+    "readings": {
+      "temperature": 23.7,
+      "humidity": 42.1,
+      "pressure": 1013.18
+    },
+    "tags": [
+      "indoor",
+      "floor3"
+    ]
+  },
+  {
+    "device_id": "sensor_002",
+    "timestamp": "2025-01-02T04:00:00Z",
+    "readings": {
+      "temperature": 23.8,
+      "humidity": 42.1,
+      "pressure": 1013.18
+    },
+    "tags": [
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_002",
     "timestamp": "2025-01-02T05:00:00Z",
     "readings": {
-      "temperature": 24.0,
-      "humidity": 43.5,
-      "pressure": 1012.9
+      "temperature": 23.9,
+      "humidity": 42.1,
+      "pressure": 1013.18
     },
     "tags": [
       "indoor",
-      "floor2"
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_002",
-    "timestamp": "2025-01-03T06:00:00Z",
+    "timestamp": "2025-01-02T06:00:00Z",
+    "readings": {
+      "temperature": 24.0,
+      "humidity": 42.1,
+      "pressure": 1013.18
+    },
+    "tags": [
+      "indoor",
+      "floor3"
+    ]
+  },
+  {
+    "device_id": "sensor_002",
+    "timestamp": "2025-01-02T07:00:00Z",
     "readings": {
       "temperature": 24.1,
-      "humidity": 43.55,
-      "pressure": 1012.89
+      "humidity": 42.1,
+      "pressure": 1013.18
     },
     "tags": [
       "indoor",
-      "floor2"
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_002",
-    "timestamp": "2025-01-04T07:00:00Z",
+    "timestamp": "2025-01-02T08:00:00Z",
     "readings": {
       "temperature": 24.2,
-      "humidity": 43.6,
-      "pressure": 1012.88
+      "humidity": 42.1,
+      "pressure": 1013.18
     },
     "tags": [
       "indoor",
-      "floor2"
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_002",
-    "timestamp": "2025-01-05T08:00:00Z",
+    "timestamp": "2025-01-02T09:00:00Z",
     "readings": {
       "temperature": 24.3,
-      "humidity": 43.65,
-      "pressure": 1012.87
+      "humidity": 42.1,
+      "pressure": 1013.18
     },
     "tags": [
       "indoor",
-      "floor2"
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_002",
-    "timestamp": "2025-01-06T09:00:00Z",
+    "timestamp": "2025-01-02T10:00:00Z",
     "readings": {
       "temperature": 24.4,
-      "humidity": 43.7,
-      "pressure": 1012.86
+      "humidity": 42.1,
+      "pressure": 1013.18
     },
     "tags": [
       "indoor",
-      "floor2"
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_002",
-    "timestamp": "2025-01-07T10:00:00Z",
+    "timestamp": "2025-01-02T11:00:00Z",
     "readings": {
       "temperature": 24.5,
-      "humidity": 43.75,
-      "pressure": 1012.85
+      "humidity": 42.1,
+      "pressure": 1013.18
     },
     "tags": [
       "indoor",
-      "floor2"
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_002",
-    "timestamp": "2025-01-08T11:00:00Z",
+    "timestamp": "2025-01-02T12:00:00Z",
     "readings": {
       "temperature": 24.6,
-      "humidity": 43.8,
-      "pressure": 1012.84
+      "humidity": 42.1,
+      "pressure": 1013.18
     },
     "tags": [
       "indoor",
-      "floor2"
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_002",
-    "timestamp": "2025-01-09T12:00:00Z",
+    "timestamp": "2025-01-02T13:00:00Z",
     "readings": {
       "temperature": 24.7,
-      "humidity": 43.85,
-      "pressure": 1012.83
+      "humidity": 42.1,
+      "pressure": 1013.18
     },
     "tags": [
       "indoor",
-      "floor2"
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_002",
-    "timestamp": "2025-01-10T13:00:00Z",
+    "timestamp": "2025-01-02T14:00:00Z",
     "readings": {
       "temperature": 24.8,
-      "humidity": 43.9,
-      "pressure": 1012.82
+      "humidity": 42.1,
+      "pressure": 1013.18
     },
     "tags": [
       "indoor",
-      "floor2"
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_002",
-    "timestamp": "2025-01-11T14:00:00Z",
+    "timestamp": "2025-01-02T15:00:00Z",
     "readings": {
       "temperature": 24.9,
-      "humidity": 43.95,
-      "pressure": 1012.81
+      "humidity": 42.1,
+      "pressure": 1013.18
     },
     "tags": [
       "indoor",
-      "floor2"
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_002",
-    "timestamp": "2025-01-12T15:00:00Z",
+    "timestamp": "2025-01-02T16:00:00Z",
     "readings": {
       "temperature": 25.0,
-      "humidity": 44.0,
-      "pressure": 1012.8
+      "humidity": 42.1,
+      "pressure": 1013.18
     },
     "tags": [
       "indoor",
-      "floor2"
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_002",
-    "timestamp": "2025-01-13T16:00:00Z",
+    "timestamp": "2025-01-02T17:00:00Z",
     "readings": {
       "temperature": 25.1,
-      "humidity": 44.05,
-      "pressure": 1012.79
+      "humidity": 42.1,
+      "pressure": 1013.18
     },
     "tags": [
       "indoor",
-      "floor2"
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_002",
-    "timestamp": "2025-01-14T17:00:00Z",
+    "timestamp": "2025-01-02T18:00:00Z",
     "readings": {
       "temperature": 25.2,
-      "humidity": 44.1,
-      "pressure": 1012.78
+      "humidity": 42.1,
+      "pressure": 1013.18
     },
     "tags": [
       "indoor",
-      "floor2"
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_002",
-    "timestamp": "2025-01-15T18:00:00Z",
+    "timestamp": "2025-01-02T19:00:00Z",
     "readings": {
       "temperature": 25.3,
-      "humidity": 44.15,
-      "pressure": 1012.77
+      "humidity": 42.1,
+      "pressure": 1013.18
     },
     "tags": [
       "indoor",
-      "floor2"
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_002",
-    "timestamp": "2025-01-16T19:00:00Z",
+    "timestamp": "2025-01-02T20:00:00Z",
     "readings": {
       "temperature": 25.4,
-      "humidity": 44.2,
-      "pressure": 1012.76
+      "humidity": 42.1,
+      "pressure": 1013.18
     },
     "tags": [
       "indoor",
-      "floor2"
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_002",
-    "timestamp": "2025-01-17T20:00:00Z",
+    "timestamp": "2025-01-02T21:00:00Z",
     "readings": {
       "temperature": 25.5,
-      "humidity": 44.25,
-      "pressure": 1012.75
+      "humidity": 42.1,
+      "pressure": 1013.18
     },
     "tags": [
       "indoor",
-      "floor2"
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_002",
-    "timestamp": "2025-01-18T21:00:00Z",
+    "timestamp": "2025-01-02T22:00:00Z",
     "readings": {
       "temperature": 25.6,
-      "humidity": 44.3,
-      "pressure": 1012.74
+      "humidity": 42.1,
+      "pressure": 1013.18
     },
     "tags": [
       "indoor",
-      "floor2"
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_002",
-    "timestamp": "2025-01-19T22:00:00Z",
+    "timestamp": "2025-01-02T23:00:00Z",
     "readings": {
       "temperature": 25.7,
-      "humidity": 44.35,
-      "pressure": 1012.73
+      "humidity": 42.1,
+      "pressure": 1013.18
     },
     "tags": [
       "indoor",
-      "floor2"
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_002",
-    "timestamp": "2025-01-20T23:00:00Z",
+    "timestamp": "2025-01-03T00:00:00Z",
     "readings": {
       "temperature": 25.8,
-      "humidity": 44.4,
-      "pressure": 1012.72
+      "humidity": 42.1,
+      "pressure": 1013.18
     },
     "tags": [
       "indoor",
-      "floor2"
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_002",
-    "timestamp": "2025-01-21T00:00:00Z",
+    "timestamp": "2025-01-03T01:00:00Z",
     "readings": {
       "temperature": 25.9,
-      "humidity": 44.45,
-      "pressure": 1012.71
+      "humidity": 42.1,
+      "pressure": 1013.18
     },
     "tags": [
       "indoor",
-      "floor2"
-    ]
-  },
-  {
-    "device_id": "sensor_002",
-    "timestamp": "2025-01-22T01:00:00Z",
-    "readings": {
-      "temperature": 26.0,
-      "humidity": 44.5,
-      "pressure": 1012.7
-    },
-    "tags": [
-      "indoor",
-      "floor2"
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_003",
     "timestamp": "2025-01-01T00:00:00Z",
     "readings": {
-      "temperature": 21.6,
-      "humidity": 43.05,
-      "pressure": 1013.29
+      "temperature": 21.5,
+      "humidity": 43.15,
+      "pressure": 1013.27
     },
     "tags": [
-      "indoor",
-      "floor3"
+      "outdoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_003",
-    "timestamp": "2025-01-02T01:00:00Z",
+    "timestamp": "2025-01-01T01:00:00Z",
+    "readings": {
+      "temperature": 21.6,
+      "humidity": 43.15,
+      "pressure": 1013.27
+    },
+    "tags": [
+      "outdoor",
+      "floor1"
+    ]
+  },
+  {
+    "device_id": "sensor_003",
+    "timestamp": "2025-01-01T02:00:00Z",
     "readings": {
       "temperature": 21.7,
-      "humidity": 43.1,
-      "pressure": 1013.28
+      "humidity": 43.15,
+      "pressure": 1013.27
     },
     "tags": [
-      "indoor",
-      "floor3"
+      "outdoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_003",
-    "timestamp": "2025-01-03T02:00:00Z",
+    "timestamp": "2025-01-01T03:00:00Z",
     "readings": {
       "temperature": 21.8,
       "humidity": 43.15,
       "pressure": 1013.27
     },
     "tags": [
-      "indoor",
-      "floor3"
-    ]
-  },
-  {
-    "device_id": "sensor_003",
-    "timestamp": "2025-01-04T03:00:00Z",
-    "readings": {
-      "temperature": 21.9,
-      "humidity": 43.2,
-      "pressure": 1013.26
-    },
-    "tags": [
-      "indoor",
-      "floor3"
-    ]
-  },
-  {
-    "device_id": "sensor_003",
-    "timestamp": "2025-01-05T04:00:00Z",
-    "readings": {
-      "temperature": 22.0,
-      "humidity": 43.25,
-      "pressure": 1013.25
-    },
-    "tags": [
-      "indoor",
-      "floor3"
-    ]
-  },
-  {
-    "device_id": "sensor_003",
-    "timestamp": "2025-01-06T05:00:00Z",
-    "readings": {
-      "temperature": 22.1,
-      "humidity": 43.3,
-      "pressure": 1013.24
-    },
-    "tags": [
-      "indoor",
-      "floor3"
-    ]
-  },
-  {
-    "device_id": "sensor_003",
-    "timestamp": "2025-01-07T06:00:00Z",
-    "readings": {
-      "temperature": 22.2,
-      "humidity": 43.35,
-      "pressure": 1013.23
-    },
-    "tags": [
-      "indoor",
-      "floor3"
-    ]
-  },
-  {
-    "device_id": "sensor_003",
-    "timestamp": "2025-01-08T07:00:00Z",
-    "readings": {
-      "temperature": 22.3,
-      "humidity": 43.4,
-      "pressure": 1013.22
-    },
-    "tags": [
-      "indoor",
-      "floor3"
-    ]
-  },
-  {
-    "device_id": "sensor_003",
-    "timestamp": "2025-01-09T08:00:00Z",
-    "readings": {
-      "temperature": 22.4,
-      "humidity": 43.45,
-      "pressure": 1013.21
-    },
-    "tags": [
-      "indoor",
-      "floor3"
-    ]
-  },
-  {
-    "device_id": "sensor_003",
-    "timestamp": "2025-01-10T09:00:00Z",
-    "readings": {
-      "temperature": 22.5,
-      "humidity": 43.5,
-      "pressure": 1013.2
-    },
-    "tags": [
-      "indoor",
-      "floor3"
-    ]
-  },
-  {
-    "device_id": "sensor_003",
-    "timestamp": "2025-01-11T10:00:00Z",
-    "readings": {
-      "temperature": 22.6,
-      "humidity": 43.55,
-      "pressure": 1013.19
-    },
-    "tags": [
-      "indoor",
-      "floor3"
-    ]
-  },
-  {
-    "device_id": "sensor_003",
-    "timestamp": "2025-01-12T11:00:00Z",
-    "readings": {
-      "temperature": 22.7,
-      "humidity": 43.6,
-      "pressure": 1013.18
-    },
-    "tags": [
-      "indoor",
-      "floor3"
-    ]
-  },
-  {
-    "device_id": "sensor_003",
-    "timestamp": "2025-01-13T12:00:00Z",
-    "readings": {
-      "temperature": 22.8,
-      "humidity": 43.65,
-      "pressure": 1013.17
-    },
-    "tags": [
-      "indoor",
-      "floor3"
-    ]
-  },
-  {
-    "device_id": "sensor_003",
-    "timestamp": "2025-01-14T13:00:00Z",
-    "readings": {
-      "temperature": 22.9,
-      "humidity": 43.7,
-      "pressure": 1013.16
-    },
-    "tags": [
-      "indoor",
-      "floor3"
-    ]
-  },
-  {
-    "device_id": "sensor_003",
-    "timestamp": "2025-01-15T14:00:00Z",
-    "readings": {
-      "temperature": 23.0,
-      "humidity": 43.75,
-      "pressure": 1013.15
-    },
-    "tags": [
-      "indoor",
-      "floor3"
-    ]
-  },
-  {
-    "device_id": "sensor_003",
-    "timestamp": "2025-01-16T15:00:00Z",
-    "readings": {
-      "temperature": 23.1,
-      "humidity": 43.8,
-      "pressure": 1013.14
-    },
-    "tags": [
-      "indoor",
-      "floor3"
-    ]
-  },
-  {
-    "device_id": "sensor_003",
-    "timestamp": "2025-01-17T16:00:00Z",
-    "readings": {
-      "temperature": 23.2,
-      "humidity": 43.85,
-      "pressure": 1013.13
-    },
-    "tags": [
-      "indoor",
-      "floor3"
-    ]
-  },
-  {
-    "device_id": "sensor_003",
-    "timestamp": "2025-01-18T17:00:00Z",
-    "readings": {
-      "temperature": 23.3,
-      "humidity": 43.9,
-      "pressure": 1013.12
-    },
-    "tags": [
-      "indoor",
-      "floor3"
-    ]
-  },
-  {
-    "device_id": "sensor_003",
-    "timestamp": "2025-01-19T18:00:00Z",
-    "readings": {
-      "temperature": 23.4,
-      "humidity": 43.95,
-      "pressure": 1013.11
-    },
-    "tags": [
-      "indoor",
-      "floor3"
-    ]
-  },
-  {
-    "device_id": "sensor_003",
-    "timestamp": "2025-01-20T19:00:00Z",
-    "readings": {
-      "temperature": 23.5,
-      "humidity": 44.0,
-      "pressure": 1013.1
-    },
-    "tags": [
-      "indoor",
-      "floor3"
-    ]
-  },
-  {
-    "device_id": "sensor_003",
-    "timestamp": "2025-01-21T20:00:00Z",
-    "readings": {
-      "temperature": 23.6,
-      "humidity": 44.05,
-      "pressure": 1013.09
-    },
-    "tags": [
-      "indoor",
-      "floor3"
-    ]
-  },
-  {
-    "device_id": "sensor_003",
-    "timestamp": "2025-01-22T21:00:00Z",
-    "readings": {
-      "temperature": 23.7,
-      "humidity": 44.1,
-      "pressure": 1013.08
-    },
-    "tags": [
-      "indoor",
-      "floor3"
-    ]
-  },
-  {
-    "device_id": "sensor_003",
-    "timestamp": "2025-01-23T22:00:00Z",
-    "readings": {
-      "temperature": 23.8,
-      "humidity": 44.15,
-      "pressure": 1013.07
-    },
-    "tags": [
-      "indoor",
-      "floor3"
-    ]
-  },
-  {
-    "device_id": "sensor_003",
-    "timestamp": "2025-01-24T23:00:00Z",
-    "readings": {
-      "temperature": 23.9,
-      "humidity": 44.2,
-      "pressure": 1013.06
-    },
-    "tags": [
-      "indoor",
-      "floor3"
-    ]
-  },
-  {
-    "device_id": "sensor_003",
-    "timestamp": "2025-01-25T00:00:00Z",
-    "readings": {
-      "temperature": 24.0,
-      "humidity": 44.25,
-      "pressure": 1013.05
-    },
-    "tags": [
-      "indoor",
-      "floor3"
-    ]
-  },
-  {
-    "device_id": "sensor_003",
-    "timestamp": "2025-01-26T01:00:00Z",
-    "readings": {
-      "temperature": 24.1,
-      "humidity": 44.3,
-      "pressure": 1013.04
-    },
-    "tags": [
-      "indoor",
-      "floor3"
-    ]
-  },
-  {
-    "device_id": "sensor_003",
-    "timestamp": "2025-01-27T02:00:00Z",
-    "readings": {
-      "temperature": 24.2,
-      "humidity": 44.35,
-      "pressure": 1013.03
-    },
-    "tags": [
-      "indoor",
-      "floor3"
-    ]
-  },
-  {
-    "device_id": "sensor_003",
-    "timestamp": "2025-01-28T03:00:00Z",
-    "readings": {
-      "temperature": 24.3,
-      "humidity": 44.4,
-      "pressure": 1013.02
-    },
-    "tags": [
-      "indoor",
-      "floor3"
+      "outdoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_003",
     "timestamp": "2025-01-01T04:00:00Z",
     "readings": {
-      "temperature": 24.4,
-      "humidity": 44.45,
-      "pressure": 1013.01
+      "temperature": 21.9,
+      "humidity": 43.15,
+      "pressure": 1013.27
     },
     "tags": [
-      "indoor",
-      "floor3"
+      "outdoor",
+      "floor1"
+    ]
+  },
+  {
+    "device_id": "sensor_003",
+    "timestamp": "2025-01-01T05:00:00Z",
+    "readings": {
+      "temperature": 22.0,
+      "humidity": 43.15,
+      "pressure": 1013.27
+    },
+    "tags": [
+      "outdoor",
+      "floor1"
+    ]
+  },
+  {
+    "device_id": "sensor_003",
+    "timestamp": "2025-01-01T06:00:00Z",
+    "readings": {
+      "temperature": 22.1,
+      "humidity": 43.15,
+      "pressure": 1013.27
+    },
+    "tags": [
+      "outdoor",
+      "floor1"
+    ]
+  },
+  {
+    "device_id": "sensor_003",
+    "timestamp": "2025-01-01T07:00:00Z",
+    "readings": {
+      "temperature": 22.2,
+      "humidity": 43.15,
+      "pressure": 1013.27
+    },
+    "tags": [
+      "outdoor",
+      "floor1"
+    ]
+  },
+  {
+    "device_id": "sensor_003",
+    "timestamp": "2025-01-01T08:00:00Z",
+    "readings": {
+      "temperature": 22.3,
+      "humidity": 43.15,
+      "pressure": 1013.27
+    },
+    "tags": [
+      "outdoor",
+      "floor1"
+    ]
+  },
+  {
+    "device_id": "sensor_003",
+    "timestamp": "2025-01-01T09:00:00Z",
+    "readings": {
+      "temperature": 22.4,
+      "humidity": 43.15,
+      "pressure": 1013.27
+    },
+    "tags": [
+      "outdoor",
+      "floor1"
+    ]
+  },
+  {
+    "device_id": "sensor_003",
+    "timestamp": "2025-01-01T10:00:00Z",
+    "readings": {
+      "temperature": 22.5,
+      "humidity": 43.15,
+      "pressure": 1013.27
+    },
+    "tags": [
+      "outdoor",
+      "floor1"
+    ]
+  },
+  {
+    "device_id": "sensor_003",
+    "timestamp": "2025-01-01T11:00:00Z",
+    "readings": {
+      "temperature": 22.6,
+      "humidity": 43.15,
+      "pressure": 1013.27
+    },
+    "tags": [
+      "outdoor",
+      "floor1"
+    ]
+  },
+  {
+    "device_id": "sensor_003",
+    "timestamp": "2025-01-01T12:00:00Z",
+    "readings": {
+      "temperature": 22.7,
+      "humidity": 43.15,
+      "pressure": 1013.27
+    },
+    "tags": [
+      "outdoor",
+      "floor1"
+    ]
+  },
+  {
+    "device_id": "sensor_003",
+    "timestamp": "2025-01-01T13:00:00Z",
+    "readings": {
+      "temperature": 22.8,
+      "humidity": 43.15,
+      "pressure": 1013.27
+    },
+    "tags": [
+      "outdoor",
+      "floor1"
+    ]
+  },
+  {
+    "device_id": "sensor_003",
+    "timestamp": "2025-01-01T14:00:00Z",
+    "readings": {
+      "temperature": 22.9,
+      "humidity": 43.15,
+      "pressure": 1013.27
+    },
+    "tags": [
+      "outdoor",
+      "floor1"
+    ]
+  },
+  {
+    "device_id": "sensor_003",
+    "timestamp": "2025-01-01T15:00:00Z",
+    "readings": {
+      "temperature": 23.0,
+      "humidity": 43.15,
+      "pressure": 1013.27
+    },
+    "tags": [
+      "outdoor",
+      "floor1"
+    ]
+  },
+  {
+    "device_id": "sensor_003",
+    "timestamp": "2025-01-01T16:00:00Z",
+    "readings": {
+      "temperature": 23.1,
+      "humidity": 43.15,
+      "pressure": 1013.27
+    },
+    "tags": [
+      "outdoor",
+      "floor1"
+    ]
+  },
+  {
+    "device_id": "sensor_003",
+    "timestamp": "2025-01-01T17:00:00Z",
+    "readings": {
+      "temperature": 23.2,
+      "humidity": 43.15,
+      "pressure": 1013.27
+    },
+    "tags": [
+      "outdoor",
+      "floor1"
+    ]
+  },
+  {
+    "device_id": "sensor_003",
+    "timestamp": "2025-01-01T18:00:00Z",
+    "readings": {
+      "temperature": 23.3,
+      "humidity": 43.15,
+      "pressure": 1013.27
+    },
+    "tags": [
+      "outdoor",
+      "floor1"
+    ]
+  },
+  {
+    "device_id": "sensor_003",
+    "timestamp": "2025-01-01T19:00:00Z",
+    "readings": {
+      "temperature": 23.4,
+      "humidity": 43.15,
+      "pressure": 1013.27
+    },
+    "tags": [
+      "outdoor",
+      "floor1"
+    ]
+  },
+  {
+    "device_id": "sensor_003",
+    "timestamp": "2025-01-01T20:00:00Z",
+    "readings": {
+      "temperature": 23.5,
+      "humidity": 43.15,
+      "pressure": 1013.27
+    },
+    "tags": [
+      "outdoor",
+      "floor1"
+    ]
+  },
+  {
+    "device_id": "sensor_003",
+    "timestamp": "2025-01-01T21:00:00Z",
+    "readings": {
+      "temperature": 23.6,
+      "humidity": 43.15,
+      "pressure": 1013.27
+    },
+    "tags": [
+      "outdoor",
+      "floor1"
+    ]
+  },
+  {
+    "device_id": "sensor_003",
+    "timestamp": "2025-01-01T22:00:00Z",
+    "readings": {
+      "temperature": 23.7,
+      "humidity": 43.15,
+      "pressure": 1013.27
+    },
+    "tags": [
+      "outdoor",
+      "floor1"
+    ]
+  },
+  {
+    "device_id": "sensor_003",
+    "timestamp": "2025-01-01T23:00:00Z",
+    "readings": {
+      "temperature": 23.8,
+      "humidity": 43.15,
+      "pressure": 1013.27
+    },
+    "tags": [
+      "outdoor",
+      "floor1"
+    ]
+  },
+  {
+    "device_id": "sensor_003",
+    "timestamp": "2025-01-02T00:00:00Z",
+    "readings": {
+      "temperature": 23.9,
+      "humidity": 43.15,
+      "pressure": 1013.27
+    },
+    "tags": [
+      "outdoor",
+      "floor1"
+    ]
+  },
+  {
+    "device_id": "sensor_003",
+    "timestamp": "2025-01-02T01:00:00Z",
+    "readings": {
+      "temperature": 24.0,
+      "humidity": 43.15,
+      "pressure": 1013.27
+    },
+    "tags": [
+      "outdoor",
+      "floor1"
+    ]
+  },
+  {
+    "device_id": "sensor_003",
+    "timestamp": "2025-01-02T02:00:00Z",
+    "readings": {
+      "temperature": 24.1,
+      "humidity": 43.15,
+      "pressure": 1013.27
+    },
+    "tags": [
+      "outdoor",
+      "floor1"
+    ]
+  },
+  {
+    "device_id": "sensor_003",
+    "timestamp": "2025-01-02T03:00:00Z",
+    "readings": {
+      "temperature": 24.2,
+      "humidity": 43.15,
+      "pressure": 1013.27
+    },
+    "tags": [
+      "outdoor",
+      "floor1"
+    ]
+  },
+  {
+    "device_id": "sensor_003",
+    "timestamp": "2025-01-02T04:00:00Z",
+    "readings": {
+      "temperature": 24.3,
+      "humidity": 43.15,
+      "pressure": 1013.27
+    },
+    "tags": [
+      "outdoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_003",
     "timestamp": "2025-01-02T05:00:00Z",
     "readings": {
-      "temperature": 24.5,
-      "humidity": 44.5,
-      "pressure": 1013.0
+      "temperature": 24.4,
+      "humidity": 43.15,
+      "pressure": 1013.27
     },
     "tags": [
-      "indoor",
-      "floor3"
+      "outdoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_003",
-    "timestamp": "2025-01-03T06:00:00Z",
+    "timestamp": "2025-01-02T06:00:00Z",
+    "readings": {
+      "temperature": 24.5,
+      "humidity": 43.15,
+      "pressure": 1013.27
+    },
+    "tags": [
+      "outdoor",
+      "floor1"
+    ]
+  },
+  {
+    "device_id": "sensor_003",
+    "timestamp": "2025-01-02T07:00:00Z",
     "readings": {
       "temperature": 24.6,
-      "humidity": 44.55,
-      "pressure": 1012.99
+      "humidity": 43.15,
+      "pressure": 1013.27
     },
     "tags": [
-      "indoor",
-      "floor3"
+      "outdoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_003",
-    "timestamp": "2025-01-04T07:00:00Z",
+    "timestamp": "2025-01-02T08:00:00Z",
     "readings": {
       "temperature": 24.7,
-      "humidity": 44.6,
-      "pressure": 1012.98
+      "humidity": 43.15,
+      "pressure": 1013.27
     },
     "tags": [
-      "indoor",
-      "floor3"
+      "outdoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_003",
-    "timestamp": "2025-01-05T08:00:00Z",
+    "timestamp": "2025-01-02T09:00:00Z",
     "readings": {
       "temperature": 24.8,
-      "humidity": 44.65,
-      "pressure": 1012.97
+      "humidity": 43.15,
+      "pressure": 1013.27
     },
     "tags": [
-      "indoor",
-      "floor3"
+      "outdoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_003",
-    "timestamp": "2025-01-06T09:00:00Z",
+    "timestamp": "2025-01-02T10:00:00Z",
     "readings": {
       "temperature": 24.9,
-      "humidity": 44.7,
-      "pressure": 1012.96
+      "humidity": 43.15,
+      "pressure": 1013.27
     },
     "tags": [
-      "indoor",
-      "floor3"
+      "outdoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_003",
-    "timestamp": "2025-01-07T10:00:00Z",
+    "timestamp": "2025-01-02T11:00:00Z",
     "readings": {
       "temperature": 25.0,
-      "humidity": 44.75,
-      "pressure": 1012.95
+      "humidity": 43.15,
+      "pressure": 1013.27
     },
     "tags": [
-      "indoor",
-      "floor3"
+      "outdoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_003",
-    "timestamp": "2025-01-08T11:00:00Z",
+    "timestamp": "2025-01-02T12:00:00Z",
     "readings": {
       "temperature": 25.1,
-      "humidity": 44.8,
-      "pressure": 1012.94
+      "humidity": 43.15,
+      "pressure": 1013.27
     },
     "tags": [
-      "indoor",
-      "floor3"
+      "outdoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_003",
-    "timestamp": "2025-01-09T12:00:00Z",
+    "timestamp": "2025-01-02T13:00:00Z",
     "readings": {
       "temperature": 25.2,
-      "humidity": 44.85,
-      "pressure": 1012.93
+      "humidity": 43.15,
+      "pressure": 1013.27
     },
     "tags": [
-      "indoor",
-      "floor3"
+      "outdoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_003",
-    "timestamp": "2025-01-10T13:00:00Z",
+    "timestamp": "2025-01-02T14:00:00Z",
     "readings": {
       "temperature": 25.3,
-      "humidity": 44.9,
-      "pressure": 1012.92
+      "humidity": 43.15,
+      "pressure": 1013.27
     },
     "tags": [
-      "indoor",
-      "floor3"
+      "outdoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_003",
-    "timestamp": "2025-01-11T14:00:00Z",
+    "timestamp": "2025-01-02T15:00:00Z",
     "readings": {
       "temperature": 25.4,
-      "humidity": 44.95,
-      "pressure": 1012.91
+      "humidity": 43.15,
+      "pressure": 1013.27
     },
     "tags": [
-      "indoor",
-      "floor3"
+      "outdoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_003",
-    "timestamp": "2025-01-12T15:00:00Z",
+    "timestamp": "2025-01-02T16:00:00Z",
     "readings": {
       "temperature": 25.5,
-      "humidity": 45.0,
-      "pressure": 1012.9
+      "humidity": 43.15,
+      "pressure": 1013.27
     },
     "tags": [
-      "indoor",
-      "floor3"
+      "outdoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_003",
-    "timestamp": "2025-01-13T16:00:00Z",
+    "timestamp": "2025-01-02T17:00:00Z",
     "readings": {
       "temperature": 25.6,
-      "humidity": 45.05,
-      "pressure": 1012.89
+      "humidity": 43.15,
+      "pressure": 1013.27
     },
     "tags": [
-      "indoor",
-      "floor3"
+      "outdoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_003",
-    "timestamp": "2025-01-14T17:00:00Z",
+    "timestamp": "2025-01-02T18:00:00Z",
     "readings": {
       "temperature": 25.7,
-      "humidity": 45.1,
-      "pressure": 1012.88
+      "humidity": 43.15,
+      "pressure": 1013.27
     },
     "tags": [
-      "indoor",
-      "floor3"
+      "outdoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_003",
-    "timestamp": "2025-01-15T18:00:00Z",
+    "timestamp": "2025-01-02T19:00:00Z",
     "readings": {
       "temperature": 25.8,
-      "humidity": 45.15,
-      "pressure": 1012.87
+      "humidity": 43.15,
+      "pressure": 1013.27
     },
     "tags": [
-      "indoor",
-      "floor3"
+      "outdoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_003",
-    "timestamp": "2025-01-16T19:00:00Z",
+    "timestamp": "2025-01-02T20:00:00Z",
     "readings": {
       "temperature": 25.9,
-      "humidity": 45.2,
-      "pressure": 1012.86
+      "humidity": 43.15,
+      "pressure": 1013.27
     },
     "tags": [
-      "indoor",
-      "floor3"
+      "outdoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_003",
-    "timestamp": "2025-01-17T20:00:00Z",
+    "timestamp": "2025-01-02T21:00:00Z",
     "readings": {
       "temperature": 26.0,
-      "humidity": 45.25,
-      "pressure": 1012.85
+      "humidity": 43.15,
+      "pressure": 1013.27
     },
     "tags": [
-      "indoor",
-      "floor3"
+      "outdoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_003",
-    "timestamp": "2025-01-18T21:00:00Z",
+    "timestamp": "2025-01-02T22:00:00Z",
     "readings": {
       "temperature": 26.1,
-      "humidity": 45.3,
-      "pressure": 1012.84
+      "humidity": 43.15,
+      "pressure": 1013.27
     },
     "tags": [
-      "indoor",
-      "floor3"
+      "outdoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_003",
-    "timestamp": "2025-01-19T22:00:00Z",
+    "timestamp": "2025-01-02T23:00:00Z",
     "readings": {
       "temperature": 26.2,
-      "humidity": 45.35,
-      "pressure": 1012.83
+      "humidity": 43.15,
+      "pressure": 1013.27
     },
     "tags": [
-      "indoor",
-      "floor3"
+      "outdoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_003",
-    "timestamp": "2025-01-20T23:00:00Z",
+    "timestamp": "2025-01-03T00:00:00Z",
     "readings": {
       "temperature": 26.3,
-      "humidity": 45.4,
-      "pressure": 1012.82
+      "humidity": 43.15,
+      "pressure": 1013.27
     },
     "tags": [
-      "indoor",
-      "floor3"
+      "outdoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_003",
-    "timestamp": "2025-01-21T00:00:00Z",
+    "timestamp": "2025-01-03T01:00:00Z",
     "readings": {
       "temperature": 26.4,
-      "humidity": 45.45,
-      "pressure": 1012.81
+      "humidity": 43.15,
+      "pressure": 1013.27
     },
     "tags": [
-      "indoor",
-      "floor3"
-    ]
-  },
-  {
-    "device_id": "sensor_003",
-    "timestamp": "2025-01-22T01:00:00Z",
-    "readings": {
-      "temperature": 26.5,
-      "humidity": 45.5,
-      "pressure": 1012.8
-    },
-    "tags": [
-      "indoor",
-      "floor3"
+      "outdoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_004",
     "timestamp": "2025-01-01T00:00:00Z",
     "readings": {
-      "temperature": 22.1,
-      "humidity": 44.05,
-      "pressure": 1013.39
+      "temperature": 22.0,
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-02T01:00:00Z",
+    "timestamp": "2025-01-01T01:00:00Z",
+    "readings": {
+      "temperature": 22.1,
+      "humidity": 44.2,
+      "pressure": 1013.36
+    },
+    "tags": [
+      "indoor",
+      "floor2"
+    ]
+  },
+  {
+    "device_id": "sensor_004",
+    "timestamp": "2025-01-01T02:00:00Z",
     "readings": {
       "temperature": 22.2,
-      "humidity": 44.1,
-      "pressure": 1013.38
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-03T02:00:00Z",
+    "timestamp": "2025-01-01T03:00:00Z",
     "readings": {
       "temperature": 22.3,
-      "humidity": 44.15,
-      "pressure": 1013.37
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-04T03:00:00Z",
+    "timestamp": "2025-01-01T04:00:00Z",
     "readings": {
       "temperature": 22.4,
       "humidity": 44.2,
@@ -1998,1988 +2011,1988 @@
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-05T04:00:00Z",
+    "timestamp": "2025-01-01T05:00:00Z",
     "readings": {
       "temperature": 22.5,
-      "humidity": 44.25,
-      "pressure": 1013.35
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-06T05:00:00Z",
+    "timestamp": "2025-01-01T06:00:00Z",
     "readings": {
       "temperature": 22.6,
-      "humidity": 44.3,
-      "pressure": 1013.34
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-07T06:00:00Z",
+    "timestamp": "2025-01-01T07:00:00Z",
     "readings": {
       "temperature": 22.7,
-      "humidity": 44.35,
-      "pressure": 1013.33
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-08T07:00:00Z",
+    "timestamp": "2025-01-01T08:00:00Z",
     "readings": {
       "temperature": 22.8,
-      "humidity": 44.4,
-      "pressure": 1013.32
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-09T08:00:00Z",
+    "timestamp": "2025-01-01T09:00:00Z",
     "readings": {
       "temperature": 22.9,
-      "humidity": 44.45,
-      "pressure": 1013.31
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-10T09:00:00Z",
+    "timestamp": "2025-01-01T10:00:00Z",
     "readings": {
       "temperature": 23.0,
-      "humidity": 44.5,
-      "pressure": 1013.3
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-11T10:00:00Z",
+    "timestamp": "2025-01-01T11:00:00Z",
     "readings": {
       "temperature": 23.1,
-      "humidity": 44.55,
-      "pressure": 1013.29
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-12T11:00:00Z",
+    "timestamp": "2025-01-01T12:00:00Z",
     "readings": {
       "temperature": 23.2,
-      "humidity": 44.6,
-      "pressure": 1013.28
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-13T12:00:00Z",
+    "timestamp": "2025-01-01T13:00:00Z",
     "readings": {
       "temperature": 23.3,
-      "humidity": 44.65,
-      "pressure": 1013.27
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-14T13:00:00Z",
+    "timestamp": "2025-01-01T14:00:00Z",
     "readings": {
       "temperature": 23.4,
-      "humidity": 44.7,
-      "pressure": 1013.26
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-15T14:00:00Z",
+    "timestamp": "2025-01-01T15:00:00Z",
     "readings": {
       "temperature": 23.5,
-      "humidity": 44.75,
-      "pressure": 1013.25
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-16T15:00:00Z",
+    "timestamp": "2025-01-01T16:00:00Z",
     "readings": {
       "temperature": 23.6,
-      "humidity": 44.8,
-      "pressure": 1013.24
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-17T16:00:00Z",
+    "timestamp": "2025-01-01T17:00:00Z",
     "readings": {
       "temperature": 23.7,
-      "humidity": 44.85,
-      "pressure": 1013.23
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-18T17:00:00Z",
+    "timestamp": "2025-01-01T18:00:00Z",
     "readings": {
       "temperature": 23.8,
-      "humidity": 44.9,
-      "pressure": 1013.22
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-19T18:00:00Z",
+    "timestamp": "2025-01-01T19:00:00Z",
     "readings": {
       "temperature": 23.9,
-      "humidity": 44.95,
-      "pressure": 1013.21
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-20T19:00:00Z",
+    "timestamp": "2025-01-01T20:00:00Z",
     "readings": {
       "temperature": 24.0,
-      "humidity": 45.0,
-      "pressure": 1013.2
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-21T20:00:00Z",
+    "timestamp": "2025-01-01T21:00:00Z",
     "readings": {
       "temperature": 24.1,
-      "humidity": 45.05,
-      "pressure": 1013.19
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-22T21:00:00Z",
+    "timestamp": "2025-01-01T22:00:00Z",
     "readings": {
       "temperature": 24.2,
-      "humidity": 45.1,
-      "pressure": 1013.18
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-23T22:00:00Z",
+    "timestamp": "2025-01-01T23:00:00Z",
     "readings": {
       "temperature": 24.3,
-      "humidity": 45.15,
-      "pressure": 1013.17
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-24T23:00:00Z",
+    "timestamp": "2025-01-02T00:00:00Z",
     "readings": {
       "temperature": 24.4,
-      "humidity": 45.2,
-      "pressure": 1013.16
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-25T00:00:00Z",
+    "timestamp": "2025-01-02T01:00:00Z",
     "readings": {
       "temperature": 24.5,
-      "humidity": 45.25,
-      "pressure": 1013.15
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-26T01:00:00Z",
+    "timestamp": "2025-01-02T02:00:00Z",
     "readings": {
       "temperature": 24.6,
-      "humidity": 45.3,
-      "pressure": 1013.14
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-27T02:00:00Z",
+    "timestamp": "2025-01-02T03:00:00Z",
     "readings": {
       "temperature": 24.7,
-      "humidity": 45.35,
-      "pressure": 1013.13
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-28T03:00:00Z",
+    "timestamp": "2025-01-02T04:00:00Z",
     "readings": {
       "temperature": 24.8,
-      "humidity": 45.4,
-      "pressure": 1013.12
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
-    ]
-  },
-  {
-    "device_id": "sensor_004",
-    "timestamp": "2025-01-01T04:00:00Z",
-    "readings": {
-      "temperature": 24.9,
-      "humidity": 45.45,
-      "pressure": 1013.11
-    },
-    "tags": [
-      "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
     "timestamp": "2025-01-02T05:00:00Z",
     "readings": {
-      "temperature": 25.0,
-      "humidity": 45.5,
-      "pressure": 1013.1
+      "temperature": 24.9,
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-03T06:00:00Z",
+    "timestamp": "2025-01-02T06:00:00Z",
+    "readings": {
+      "temperature": 25.0,
+      "humidity": 44.2,
+      "pressure": 1013.36
+    },
+    "tags": [
+      "indoor",
+      "floor2"
+    ]
+  },
+  {
+    "device_id": "sensor_004",
+    "timestamp": "2025-01-02T07:00:00Z",
     "readings": {
       "temperature": 25.1,
-      "humidity": 45.55,
-      "pressure": 1013.09
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-04T07:00:00Z",
+    "timestamp": "2025-01-02T08:00:00Z",
     "readings": {
       "temperature": 25.2,
-      "humidity": 45.6,
-      "pressure": 1013.08
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-05T08:00:00Z",
+    "timestamp": "2025-01-02T09:00:00Z",
     "readings": {
       "temperature": 25.3,
-      "humidity": 45.65,
-      "pressure": 1013.07
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-06T09:00:00Z",
+    "timestamp": "2025-01-02T10:00:00Z",
     "readings": {
       "temperature": 25.4,
-      "humidity": 45.7,
-      "pressure": 1013.06
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-07T10:00:00Z",
+    "timestamp": "2025-01-02T11:00:00Z",
     "readings": {
       "temperature": 25.5,
-      "humidity": 45.75,
-      "pressure": 1013.05
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-08T11:00:00Z",
+    "timestamp": "2025-01-02T12:00:00Z",
     "readings": {
       "temperature": 25.6,
-      "humidity": 45.8,
-      "pressure": 1013.04
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-09T12:00:00Z",
+    "timestamp": "2025-01-02T13:00:00Z",
     "readings": {
       "temperature": 25.7,
-      "humidity": 45.85,
-      "pressure": 1013.03
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-10T13:00:00Z",
+    "timestamp": "2025-01-02T14:00:00Z",
     "readings": {
       "temperature": 25.8,
-      "humidity": 45.9,
-      "pressure": 1013.02
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-11T14:00:00Z",
+    "timestamp": "2025-01-02T15:00:00Z",
     "readings": {
       "temperature": 25.9,
-      "humidity": 45.95,
-      "pressure": 1013.01
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-12T15:00:00Z",
+    "timestamp": "2025-01-02T16:00:00Z",
     "readings": {
       "temperature": 26.0,
-      "humidity": 46.0,
-      "pressure": 1013.0
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-13T16:00:00Z",
+    "timestamp": "2025-01-02T17:00:00Z",
     "readings": {
       "temperature": 26.1,
-      "humidity": 46.05,
-      "pressure": 1012.99
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-14T17:00:00Z",
+    "timestamp": "2025-01-02T18:00:00Z",
     "readings": {
       "temperature": 26.2,
-      "humidity": 46.1,
-      "pressure": 1012.98
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-15T18:00:00Z",
+    "timestamp": "2025-01-02T19:00:00Z",
     "readings": {
       "temperature": 26.3,
-      "humidity": 46.15,
-      "pressure": 1012.97
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-16T19:00:00Z",
+    "timestamp": "2025-01-02T20:00:00Z",
     "readings": {
       "temperature": 26.4,
-      "humidity": 46.2,
-      "pressure": 1012.96
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-17T20:00:00Z",
+    "timestamp": "2025-01-02T21:00:00Z",
     "readings": {
       "temperature": 26.5,
-      "humidity": 46.25,
-      "pressure": 1012.95
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-18T21:00:00Z",
+    "timestamp": "2025-01-02T22:00:00Z",
     "readings": {
       "temperature": 26.6,
-      "humidity": 46.3,
-      "pressure": 1012.94
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-19T22:00:00Z",
+    "timestamp": "2025-01-02T23:00:00Z",
     "readings": {
       "temperature": 26.7,
-      "humidity": 46.35,
-      "pressure": 1012.93
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-20T23:00:00Z",
+    "timestamp": "2025-01-03T00:00:00Z",
     "readings": {
       "temperature": 26.8,
-      "humidity": 46.4,
-      "pressure": 1012.92
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_004",
-    "timestamp": "2025-01-21T00:00:00Z",
+    "timestamp": "2025-01-03T01:00:00Z",
     "readings": {
       "temperature": 26.9,
-      "humidity": 46.45,
-      "pressure": 1012.91
+      "humidity": 44.2,
+      "pressure": 1013.36
     },
     "tags": [
       "indoor",
-      "floor1"
-    ]
-  },
-  {
-    "device_id": "sensor_004",
-    "timestamp": "2025-01-22T01:00:00Z",
-    "readings": {
-      "temperature": 27.0,
-      "humidity": 46.5,
-      "pressure": 1012.9
-    },
-    "tags": [
-      "indoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_005",
     "timestamp": "2025-01-01T00:00:00Z",
     "readings": {
-      "temperature": 22.6,
-      "humidity": 45.05,
-      "pressure": 1013.49
+      "temperature": 22.5,
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-02T01:00:00Z",
+    "timestamp": "2025-01-01T01:00:00Z",
+    "readings": {
+      "temperature": 22.6,
+      "humidity": 45.25,
+      "pressure": 1013.45
+    },
+    "tags": [
+      "outdoor",
+      "floor3"
+    ]
+  },
+  {
+    "device_id": "sensor_005",
+    "timestamp": "2025-01-01T02:00:00Z",
     "readings": {
       "temperature": 22.7,
-      "humidity": 45.1,
-      "pressure": 1013.48
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-03T02:00:00Z",
+    "timestamp": "2025-01-01T03:00:00Z",
     "readings": {
       "temperature": 22.8,
-      "humidity": 45.15,
-      "pressure": 1013.47
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-04T03:00:00Z",
+    "timestamp": "2025-01-01T04:00:00Z",
     "readings": {
       "temperature": 22.9,
-      "humidity": 45.2,
-      "pressure": 1013.46
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-05T04:00:00Z",
+    "timestamp": "2025-01-01T05:00:00Z",
     "readings": {
       "temperature": 23.0,
       "humidity": 45.25,
       "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-06T05:00:00Z",
+    "timestamp": "2025-01-01T06:00:00Z",
     "readings": {
       "temperature": 23.1,
-      "humidity": 45.3,
-      "pressure": 1013.44
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-07T06:00:00Z",
+    "timestamp": "2025-01-01T07:00:00Z",
     "readings": {
       "temperature": 23.2,
-      "humidity": 45.35,
-      "pressure": 1013.43
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-08T07:00:00Z",
+    "timestamp": "2025-01-01T08:00:00Z",
     "readings": {
       "temperature": 23.3,
-      "humidity": 45.4,
-      "pressure": 1013.42
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-09T08:00:00Z",
+    "timestamp": "2025-01-01T09:00:00Z",
     "readings": {
       "temperature": 23.4,
-      "humidity": 45.45,
-      "pressure": 1013.41
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-10T09:00:00Z",
+    "timestamp": "2025-01-01T10:00:00Z",
     "readings": {
       "temperature": 23.5,
-      "humidity": 45.5,
-      "pressure": 1013.4
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-11T10:00:00Z",
+    "timestamp": "2025-01-01T11:00:00Z",
     "readings": {
       "temperature": 23.6,
-      "humidity": 45.55,
-      "pressure": 1013.39
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-12T11:00:00Z",
+    "timestamp": "2025-01-01T12:00:00Z",
     "readings": {
       "temperature": 23.7,
-      "humidity": 45.6,
-      "pressure": 1013.38
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-13T12:00:00Z",
+    "timestamp": "2025-01-01T13:00:00Z",
     "readings": {
       "temperature": 23.8,
-      "humidity": 45.65,
-      "pressure": 1013.37
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-14T13:00:00Z",
+    "timestamp": "2025-01-01T14:00:00Z",
     "readings": {
       "temperature": 23.9,
-      "humidity": 45.7,
-      "pressure": 1013.36
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-15T14:00:00Z",
+    "timestamp": "2025-01-01T15:00:00Z",
     "readings": {
       "temperature": 24.0,
-      "humidity": 45.75,
-      "pressure": 1013.35
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-16T15:00:00Z",
+    "timestamp": "2025-01-01T16:00:00Z",
     "readings": {
       "temperature": 24.1,
-      "humidity": 45.8,
-      "pressure": 1013.34
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-17T16:00:00Z",
+    "timestamp": "2025-01-01T17:00:00Z",
     "readings": {
       "temperature": 24.2,
-      "humidity": 45.85,
-      "pressure": 1013.33
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-18T17:00:00Z",
+    "timestamp": "2025-01-01T18:00:00Z",
     "readings": {
       "temperature": 24.3,
-      "humidity": 45.9,
-      "pressure": 1013.32
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-19T18:00:00Z",
+    "timestamp": "2025-01-01T19:00:00Z",
     "readings": {
       "temperature": 24.4,
-      "humidity": 45.95,
-      "pressure": 1013.31
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-20T19:00:00Z",
+    "timestamp": "2025-01-01T20:00:00Z",
     "readings": {
       "temperature": 24.5,
-      "humidity": 46.0,
-      "pressure": 1013.3
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-21T20:00:00Z",
+    "timestamp": "2025-01-01T21:00:00Z",
     "readings": {
       "temperature": 24.6,
-      "humidity": 46.05,
-      "pressure": 1013.29
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-22T21:00:00Z",
+    "timestamp": "2025-01-01T22:00:00Z",
     "readings": {
       "temperature": 24.7,
-      "humidity": 46.1,
-      "pressure": 1013.28
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-23T22:00:00Z",
+    "timestamp": "2025-01-01T23:00:00Z",
     "readings": {
       "temperature": 24.8,
-      "humidity": 46.15,
-      "pressure": 1013.27
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-24T23:00:00Z",
+    "timestamp": "2025-01-02T00:00:00Z",
     "readings": {
       "temperature": 24.9,
-      "humidity": 46.2,
-      "pressure": 1013.26
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-25T00:00:00Z",
+    "timestamp": "2025-01-02T01:00:00Z",
     "readings": {
       "temperature": 25.0,
-      "humidity": 46.25,
-      "pressure": 1013.25
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-26T01:00:00Z",
+    "timestamp": "2025-01-02T02:00:00Z",
     "readings": {
       "temperature": 25.1,
-      "humidity": 46.3,
-      "pressure": 1013.24
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-27T02:00:00Z",
+    "timestamp": "2025-01-02T03:00:00Z",
     "readings": {
       "temperature": 25.2,
-      "humidity": 46.35,
-      "pressure": 1013.23
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-28T03:00:00Z",
+    "timestamp": "2025-01-02T04:00:00Z",
     "readings": {
       "temperature": 25.3,
-      "humidity": 46.4,
-      "pressure": 1013.22
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
-    ]
-  },
-  {
-    "device_id": "sensor_005",
-    "timestamp": "2025-01-01T04:00:00Z",
-    "readings": {
-      "temperature": 25.4,
-      "humidity": 46.45,
-      "pressure": 1013.21
-    },
-    "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
     "timestamp": "2025-01-02T05:00:00Z",
     "readings": {
-      "temperature": 25.5,
-      "humidity": 46.5,
-      "pressure": 1013.2
+      "temperature": 25.4,
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-03T06:00:00Z",
+    "timestamp": "2025-01-02T06:00:00Z",
+    "readings": {
+      "temperature": 25.5,
+      "humidity": 45.25,
+      "pressure": 1013.45
+    },
+    "tags": [
+      "outdoor",
+      "floor3"
+    ]
+  },
+  {
+    "device_id": "sensor_005",
+    "timestamp": "2025-01-02T07:00:00Z",
     "readings": {
       "temperature": 25.6,
-      "humidity": 46.55,
-      "pressure": 1013.19
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-04T07:00:00Z",
+    "timestamp": "2025-01-02T08:00:00Z",
     "readings": {
       "temperature": 25.7,
-      "humidity": 46.6,
-      "pressure": 1013.18
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-05T08:00:00Z",
+    "timestamp": "2025-01-02T09:00:00Z",
     "readings": {
       "temperature": 25.8,
-      "humidity": 46.65,
-      "pressure": 1013.17
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-06T09:00:00Z",
+    "timestamp": "2025-01-02T10:00:00Z",
     "readings": {
       "temperature": 25.9,
-      "humidity": 46.7,
-      "pressure": 1013.16
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-07T10:00:00Z",
+    "timestamp": "2025-01-02T11:00:00Z",
     "readings": {
       "temperature": 26.0,
-      "humidity": 46.75,
-      "pressure": 1013.15
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-08T11:00:00Z",
+    "timestamp": "2025-01-02T12:00:00Z",
     "readings": {
       "temperature": 26.1,
-      "humidity": 46.8,
-      "pressure": 1013.14
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-09T12:00:00Z",
+    "timestamp": "2025-01-02T13:00:00Z",
     "readings": {
       "temperature": 26.2,
-      "humidity": 46.85,
-      "pressure": 1013.13
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-10T13:00:00Z",
+    "timestamp": "2025-01-02T14:00:00Z",
     "readings": {
       "temperature": 26.3,
-      "humidity": 46.9,
-      "pressure": 1013.12
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-11T14:00:00Z",
+    "timestamp": "2025-01-02T15:00:00Z",
     "readings": {
       "temperature": 26.4,
-      "humidity": 46.95,
-      "pressure": 1013.11
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-12T15:00:00Z",
+    "timestamp": "2025-01-02T16:00:00Z",
     "readings": {
       "temperature": 26.5,
-      "humidity": 47.0,
-      "pressure": 1013.1
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-13T16:00:00Z",
+    "timestamp": "2025-01-02T17:00:00Z",
     "readings": {
       "temperature": 26.6,
-      "humidity": 47.05,
-      "pressure": 1013.09
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-14T17:00:00Z",
+    "timestamp": "2025-01-02T18:00:00Z",
     "readings": {
       "temperature": 26.7,
-      "humidity": 47.1,
-      "pressure": 1013.08
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-15T18:00:00Z",
+    "timestamp": "2025-01-02T19:00:00Z",
     "readings": {
       "temperature": 26.8,
-      "humidity": 47.15,
-      "pressure": 1013.07
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-16T19:00:00Z",
+    "timestamp": "2025-01-02T20:00:00Z",
     "readings": {
       "temperature": 26.9,
-      "humidity": 47.2,
-      "pressure": 1013.06
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-17T20:00:00Z",
+    "timestamp": "2025-01-02T21:00:00Z",
     "readings": {
       "temperature": 27.0,
-      "humidity": 47.25,
-      "pressure": 1013.05
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-18T21:00:00Z",
+    "timestamp": "2025-01-02T22:00:00Z",
     "readings": {
       "temperature": 27.1,
-      "humidity": 47.3,
-      "pressure": 1013.04
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-19T22:00:00Z",
+    "timestamp": "2025-01-02T23:00:00Z",
     "readings": {
       "temperature": 27.2,
-      "humidity": 47.35,
-      "pressure": 1013.03
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-20T23:00:00Z",
+    "timestamp": "2025-01-03T00:00:00Z",
     "readings": {
       "temperature": 27.3,
-      "humidity": 47.4,
-      "pressure": 1013.02
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_005",
-    "timestamp": "2025-01-21T00:00:00Z",
+    "timestamp": "2025-01-03T01:00:00Z",
     "readings": {
       "temperature": 27.4,
-      "humidity": 47.45,
-      "pressure": 1013.01
+      "humidity": 45.25,
+      "pressure": 1013.45
     },
     "tags": [
-      "indoor",
-      "floor2"
-    ]
-  },
-  {
-    "device_id": "sensor_005",
-    "timestamp": "2025-01-22T01:00:00Z",
-    "readings": {
-      "temperature": 27.5,
-      "humidity": 47.5,
-      "pressure": 1013.0
-    },
-    "tags": [
-      "indoor",
-      "floor2"
+      "outdoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_006",
     "timestamp": "2025-01-01T00:00:00Z",
     "readings": {
-      "temperature": 23.1,
-      "humidity": 46.05,
-      "pressure": 1013.59
+      "temperature": 23.0,
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-02T01:00:00Z",
+    "timestamp": "2025-01-01T01:00:00Z",
+    "readings": {
+      "temperature": 23.1,
+      "humidity": 46.3,
+      "pressure": 1013.54
+    },
+    "tags": [
+      "indoor",
+      "floor1"
+    ]
+  },
+  {
+    "device_id": "sensor_006",
+    "timestamp": "2025-01-01T02:00:00Z",
     "readings": {
       "temperature": 23.2,
-      "humidity": 46.1,
-      "pressure": 1013.58
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-03T02:00:00Z",
+    "timestamp": "2025-01-01T03:00:00Z",
     "readings": {
       "temperature": 23.3,
-      "humidity": 46.15,
-      "pressure": 1013.57
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-04T03:00:00Z",
+    "timestamp": "2025-01-01T04:00:00Z",
     "readings": {
       "temperature": 23.4,
-      "humidity": 46.2,
-      "pressure": 1013.56
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-05T04:00:00Z",
+    "timestamp": "2025-01-01T05:00:00Z",
     "readings": {
       "temperature": 23.5,
-      "humidity": 46.25,
-      "pressure": 1013.55
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-06T05:00:00Z",
+    "timestamp": "2025-01-01T06:00:00Z",
     "readings": {
       "temperature": 23.6,
       "humidity": 46.3,
       "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-07T06:00:00Z",
+    "timestamp": "2025-01-01T07:00:00Z",
     "readings": {
       "temperature": 23.7,
-      "humidity": 46.35,
-      "pressure": 1013.53
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-08T07:00:00Z",
+    "timestamp": "2025-01-01T08:00:00Z",
     "readings": {
       "temperature": 23.8,
-      "humidity": 46.4,
-      "pressure": 1013.52
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-09T08:00:00Z",
+    "timestamp": "2025-01-01T09:00:00Z",
     "readings": {
       "temperature": 23.9,
-      "humidity": 46.45,
-      "pressure": 1013.51
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-10T09:00:00Z",
+    "timestamp": "2025-01-01T10:00:00Z",
     "readings": {
       "temperature": 24.0,
-      "humidity": 46.5,
-      "pressure": 1013.5
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-11T10:00:00Z",
+    "timestamp": "2025-01-01T11:00:00Z",
     "readings": {
       "temperature": 24.1,
-      "humidity": 46.55,
-      "pressure": 1013.49
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-12T11:00:00Z",
+    "timestamp": "2025-01-01T12:00:00Z",
     "readings": {
       "temperature": 24.2,
-      "humidity": 46.6,
-      "pressure": 1013.48
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-13T12:00:00Z",
+    "timestamp": "2025-01-01T13:00:00Z",
     "readings": {
       "temperature": 24.3,
-      "humidity": 46.65,
-      "pressure": 1013.47
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-14T13:00:00Z",
+    "timestamp": "2025-01-01T14:00:00Z",
     "readings": {
       "temperature": 24.4,
-      "humidity": 46.7,
-      "pressure": 1013.46
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-15T14:00:00Z",
+    "timestamp": "2025-01-01T15:00:00Z",
     "readings": {
       "temperature": 24.5,
-      "humidity": 46.75,
-      "pressure": 1013.45
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-16T15:00:00Z",
+    "timestamp": "2025-01-01T16:00:00Z",
     "readings": {
       "temperature": 24.6,
-      "humidity": 46.8,
-      "pressure": 1013.44
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-17T16:00:00Z",
+    "timestamp": "2025-01-01T17:00:00Z",
     "readings": {
       "temperature": 24.7,
-      "humidity": 46.85,
-      "pressure": 1013.43
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-18T17:00:00Z",
+    "timestamp": "2025-01-01T18:00:00Z",
     "readings": {
       "temperature": 24.8,
-      "humidity": 46.9,
-      "pressure": 1013.42
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-19T18:00:00Z",
+    "timestamp": "2025-01-01T19:00:00Z",
     "readings": {
       "temperature": 24.9,
-      "humidity": 46.95,
-      "pressure": 1013.41
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-20T19:00:00Z",
+    "timestamp": "2025-01-01T20:00:00Z",
     "readings": {
       "temperature": 25.0,
-      "humidity": 47.0,
-      "pressure": 1013.4
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-21T20:00:00Z",
+    "timestamp": "2025-01-01T21:00:00Z",
     "readings": {
       "temperature": 25.1,
-      "humidity": 47.05,
-      "pressure": 1013.39
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-22T21:00:00Z",
+    "timestamp": "2025-01-01T22:00:00Z",
     "readings": {
       "temperature": 25.2,
-      "humidity": 47.1,
-      "pressure": 1013.38
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-23T22:00:00Z",
+    "timestamp": "2025-01-01T23:00:00Z",
     "readings": {
       "temperature": 25.3,
-      "humidity": 47.15,
-      "pressure": 1013.37
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-24T23:00:00Z",
+    "timestamp": "2025-01-02T00:00:00Z",
     "readings": {
       "temperature": 25.4,
-      "humidity": 47.2,
-      "pressure": 1013.36
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-25T00:00:00Z",
+    "timestamp": "2025-01-02T01:00:00Z",
     "readings": {
       "temperature": 25.5,
-      "humidity": 47.25,
-      "pressure": 1013.35
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-26T01:00:00Z",
+    "timestamp": "2025-01-02T02:00:00Z",
     "readings": {
       "temperature": 25.6,
-      "humidity": 47.3,
-      "pressure": 1013.34
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-27T02:00:00Z",
+    "timestamp": "2025-01-02T03:00:00Z",
     "readings": {
       "temperature": 25.7,
-      "humidity": 47.35,
-      "pressure": 1013.33
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-28T03:00:00Z",
+    "timestamp": "2025-01-02T04:00:00Z",
     "readings": {
       "temperature": 25.8,
-      "humidity": 47.4,
-      "pressure": 1013.32
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
-    ]
-  },
-  {
-    "device_id": "sensor_006",
-    "timestamp": "2025-01-01T04:00:00Z",
-    "readings": {
-      "temperature": 25.9,
-      "humidity": 47.45,
-      "pressure": 1013.31
-    },
-    "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
     "timestamp": "2025-01-02T05:00:00Z",
     "readings": {
-      "temperature": 26.0,
-      "humidity": 47.5,
-      "pressure": 1013.3
+      "temperature": 25.9,
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-03T06:00:00Z",
+    "timestamp": "2025-01-02T06:00:00Z",
+    "readings": {
+      "temperature": 26.0,
+      "humidity": 46.3,
+      "pressure": 1013.54
+    },
+    "tags": [
+      "indoor",
+      "floor1"
+    ]
+  },
+  {
+    "device_id": "sensor_006",
+    "timestamp": "2025-01-02T07:00:00Z",
     "readings": {
       "temperature": 26.1,
-      "humidity": 47.55,
-      "pressure": 1013.29
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-04T07:00:00Z",
+    "timestamp": "2025-01-02T08:00:00Z",
     "readings": {
       "temperature": 26.2,
-      "humidity": 47.6,
-      "pressure": 1013.28
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-05T08:00:00Z",
+    "timestamp": "2025-01-02T09:00:00Z",
     "readings": {
       "temperature": 26.3,
-      "humidity": 47.65,
-      "pressure": 1013.27
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-06T09:00:00Z",
+    "timestamp": "2025-01-02T10:00:00Z",
     "readings": {
       "temperature": 26.4,
-      "humidity": 47.7,
-      "pressure": 1013.26
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-07T10:00:00Z",
+    "timestamp": "2025-01-02T11:00:00Z",
     "readings": {
       "temperature": 26.5,
-      "humidity": 47.75,
-      "pressure": 1013.25
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-08T11:00:00Z",
+    "timestamp": "2025-01-02T12:00:00Z",
     "readings": {
       "temperature": 26.6,
-      "humidity": 47.8,
-      "pressure": 1013.24
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-09T12:00:00Z",
+    "timestamp": "2025-01-02T13:00:00Z",
     "readings": {
       "temperature": 26.7,
-      "humidity": 47.85,
-      "pressure": 1013.23
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-10T13:00:00Z",
+    "timestamp": "2025-01-02T14:00:00Z",
     "readings": {
       "temperature": 26.8,
-      "humidity": 47.9,
-      "pressure": 1013.22
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-11T14:00:00Z",
+    "timestamp": "2025-01-02T15:00:00Z",
     "readings": {
       "temperature": 26.9,
-      "humidity": 47.95,
-      "pressure": 1013.21
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-12T15:00:00Z",
+    "timestamp": "2025-01-02T16:00:00Z",
     "readings": {
       "temperature": 27.0,
-      "humidity": 48.0,
-      "pressure": 1013.2
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-13T16:00:00Z",
+    "timestamp": "2025-01-02T17:00:00Z",
     "readings": {
       "temperature": 27.1,
-      "humidity": 48.05,
-      "pressure": 1013.19
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-14T17:00:00Z",
+    "timestamp": "2025-01-02T18:00:00Z",
     "readings": {
       "temperature": 27.2,
-      "humidity": 48.1,
-      "pressure": 1013.18
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-15T18:00:00Z",
+    "timestamp": "2025-01-02T19:00:00Z",
     "readings": {
       "temperature": 27.3,
-      "humidity": 48.15,
-      "pressure": 1013.17
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-16T19:00:00Z",
+    "timestamp": "2025-01-02T20:00:00Z",
     "readings": {
       "temperature": 27.4,
-      "humidity": 48.2,
-      "pressure": 1013.16
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-17T20:00:00Z",
+    "timestamp": "2025-01-02T21:00:00Z",
     "readings": {
       "temperature": 27.5,
-      "humidity": 48.25,
-      "pressure": 1013.15
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-18T21:00:00Z",
+    "timestamp": "2025-01-02T22:00:00Z",
     "readings": {
       "temperature": 27.6,
-      "humidity": 48.3,
-      "pressure": 1013.14
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-19T22:00:00Z",
+    "timestamp": "2025-01-02T23:00:00Z",
     "readings": {
       "temperature": 27.7,
-      "humidity": 48.35,
-      "pressure": 1013.13
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-20T23:00:00Z",
+    "timestamp": "2025-01-03T00:00:00Z",
     "readings": {
       "temperature": 27.8,
-      "humidity": 48.4,
-      "pressure": 1013.12
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_006",
-    "timestamp": "2025-01-21T00:00:00Z",
+    "timestamp": "2025-01-03T01:00:00Z",
     "readings": {
       "temperature": 27.9,
-      "humidity": 48.45,
-      "pressure": 1013.11
+      "humidity": 46.3,
+      "pressure": 1013.54
     },
     "tags": [
-      "outdoor",
-      "floor3"
-    ]
-  },
-  {
-    "device_id": "sensor_006",
-    "timestamp": "2025-01-22T01:00:00Z",
-    "readings": {
-      "temperature": 28.0,
-      "humidity": 48.5,
-      "pressure": 1013.1
-    },
-    "tags": [
-      "outdoor",
-      "floor3"
+      "indoor",
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_007",
     "timestamp": "2025-01-01T00:00:00Z",
     "readings": {
-      "temperature": 23.6,
-      "humidity": 47.05,
-      "pressure": 1013.69
+      "temperature": 23.5,
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-02T01:00:00Z",
+    "timestamp": "2025-01-01T01:00:00Z",
+    "readings": {
+      "temperature": 23.6,
+      "humidity": 47.35,
+      "pressure": 1013.63
+    },
+    "tags": [
+      "outdoor",
+      "floor2"
+    ]
+  },
+  {
+    "device_id": "sensor_007",
+    "timestamp": "2025-01-01T02:00:00Z",
     "readings": {
       "temperature": 23.7,
-      "humidity": 47.1,
-      "pressure": 1013.68
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-03T02:00:00Z",
+    "timestamp": "2025-01-01T03:00:00Z",
     "readings": {
       "temperature": 23.8,
-      "humidity": 47.15,
-      "pressure": 1013.67
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-04T03:00:00Z",
+    "timestamp": "2025-01-01T04:00:00Z",
     "readings": {
       "temperature": 23.9,
-      "humidity": 47.2,
-      "pressure": 1013.66
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-05T04:00:00Z",
+    "timestamp": "2025-01-01T05:00:00Z",
     "readings": {
       "temperature": 24.0,
-      "humidity": 47.25,
-      "pressure": 1013.65
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-06T05:00:00Z",
+    "timestamp": "2025-01-01T06:00:00Z",
     "readings": {
       "temperature": 24.1,
-      "humidity": 47.3,
-      "pressure": 1013.64
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-07T06:00:00Z",
+    "timestamp": "2025-01-01T07:00:00Z",
     "readings": {
       "temperature": 24.2,
       "humidity": 47.35,
@@ -3987,1325 +4000,1325 @@
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-08T07:00:00Z",
+    "timestamp": "2025-01-01T08:00:00Z",
     "readings": {
       "temperature": 24.3,
-      "humidity": 47.4,
-      "pressure": 1013.62
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-09T08:00:00Z",
+    "timestamp": "2025-01-01T09:00:00Z",
     "readings": {
       "temperature": 24.4,
-      "humidity": 47.45,
-      "pressure": 1013.61
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-10T09:00:00Z",
+    "timestamp": "2025-01-01T10:00:00Z",
     "readings": {
       "temperature": 24.5,
-      "humidity": 47.5,
-      "pressure": 1013.6
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-11T10:00:00Z",
+    "timestamp": "2025-01-01T11:00:00Z",
     "readings": {
       "temperature": 24.6,
-      "humidity": 47.55,
-      "pressure": 1013.59
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-12T11:00:00Z",
+    "timestamp": "2025-01-01T12:00:00Z",
     "readings": {
       "temperature": 24.7,
-      "humidity": 47.6,
-      "pressure": 1013.58
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-13T12:00:00Z",
+    "timestamp": "2025-01-01T13:00:00Z",
     "readings": {
       "temperature": 24.8,
-      "humidity": 47.65,
-      "pressure": 1013.57
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-14T13:00:00Z",
+    "timestamp": "2025-01-01T14:00:00Z",
     "readings": {
       "temperature": 24.9,
-      "humidity": 47.7,
-      "pressure": 1013.56
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-15T14:00:00Z",
+    "timestamp": "2025-01-01T15:00:00Z",
     "readings": {
       "temperature": 25.0,
-      "humidity": 47.75,
-      "pressure": 1013.55
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-16T15:00:00Z",
+    "timestamp": "2025-01-01T16:00:00Z",
     "readings": {
       "temperature": 25.1,
-      "humidity": 47.8,
-      "pressure": 1013.54
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-17T16:00:00Z",
+    "timestamp": "2025-01-01T17:00:00Z",
     "readings": {
       "temperature": 25.2,
-      "humidity": 47.85,
-      "pressure": 1013.53
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-18T17:00:00Z",
+    "timestamp": "2025-01-01T18:00:00Z",
     "readings": {
       "temperature": 25.3,
-      "humidity": 47.9,
-      "pressure": 1013.52
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-19T18:00:00Z",
+    "timestamp": "2025-01-01T19:00:00Z",
     "readings": {
       "temperature": 25.4,
-      "humidity": 47.95,
-      "pressure": 1013.51
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-20T19:00:00Z",
+    "timestamp": "2025-01-01T20:00:00Z",
     "readings": {
       "temperature": 25.5,
-      "humidity": 48.0,
-      "pressure": 1013.5
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-21T20:00:00Z",
+    "timestamp": "2025-01-01T21:00:00Z",
     "readings": {
       "temperature": 25.6,
-      "humidity": 48.05,
-      "pressure": 1013.49
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-22T21:00:00Z",
+    "timestamp": "2025-01-01T22:00:00Z",
     "readings": {
       "temperature": 25.7,
-      "humidity": 48.1,
-      "pressure": 1013.48
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-23T22:00:00Z",
+    "timestamp": "2025-01-01T23:00:00Z",
     "readings": {
       "temperature": 25.8,
-      "humidity": 48.15,
-      "pressure": 1013.47
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-24T23:00:00Z",
+    "timestamp": "2025-01-02T00:00:00Z",
     "readings": {
       "temperature": 25.9,
-      "humidity": 48.2,
-      "pressure": 1013.46
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-25T00:00:00Z",
+    "timestamp": "2025-01-02T01:00:00Z",
     "readings": {
       "temperature": 26.0,
-      "humidity": 48.25,
-      "pressure": 1013.45
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-26T01:00:00Z",
+    "timestamp": "2025-01-02T02:00:00Z",
     "readings": {
       "temperature": 26.1,
-      "humidity": 48.3,
-      "pressure": 1013.44
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-27T02:00:00Z",
+    "timestamp": "2025-01-02T03:00:00Z",
     "readings": {
       "temperature": 26.2,
-      "humidity": 48.35,
-      "pressure": 1013.43
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-28T03:00:00Z",
+    "timestamp": "2025-01-02T04:00:00Z",
     "readings": {
       "temperature": 26.3,
-      "humidity": 48.4,
-      "pressure": 1013.42
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
-    ]
-  },
-  {
-    "device_id": "sensor_007",
-    "timestamp": "2025-01-01T04:00:00Z",
-    "readings": {
-      "temperature": 26.4,
-      "humidity": 48.45,
-      "pressure": 1013.41
-    },
-    "tags": [
-      "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
     "timestamp": "2025-01-02T05:00:00Z",
     "readings": {
-      "temperature": 26.5,
-      "humidity": 48.5,
-      "pressure": 1013.4
+      "temperature": 26.4,
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-03T06:00:00Z",
+    "timestamp": "2025-01-02T06:00:00Z",
+    "readings": {
+      "temperature": 26.5,
+      "humidity": 47.35,
+      "pressure": 1013.63
+    },
+    "tags": [
+      "outdoor",
+      "floor2"
+    ]
+  },
+  {
+    "device_id": "sensor_007",
+    "timestamp": "2025-01-02T07:00:00Z",
     "readings": {
       "temperature": 26.6,
-      "humidity": 48.55,
-      "pressure": 1013.39
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-04T07:00:00Z",
+    "timestamp": "2025-01-02T08:00:00Z",
     "readings": {
       "temperature": 26.7,
-      "humidity": 48.6,
-      "pressure": 1013.38
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-05T08:00:00Z",
+    "timestamp": "2025-01-02T09:00:00Z",
     "readings": {
       "temperature": 26.8,
-      "humidity": 48.65,
-      "pressure": 1013.37
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-06T09:00:00Z",
+    "timestamp": "2025-01-02T10:00:00Z",
     "readings": {
       "temperature": 26.9,
-      "humidity": 48.7,
-      "pressure": 1013.36
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-07T10:00:00Z",
+    "timestamp": "2025-01-02T11:00:00Z",
     "readings": {
       "temperature": 27.0,
-      "humidity": 48.75,
-      "pressure": 1013.35
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-08T11:00:00Z",
+    "timestamp": "2025-01-02T12:00:00Z",
     "readings": {
       "temperature": 27.1,
-      "humidity": 48.8,
-      "pressure": 1013.34
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-09T12:00:00Z",
+    "timestamp": "2025-01-02T13:00:00Z",
     "readings": {
       "temperature": 27.2,
-      "humidity": 48.85,
-      "pressure": 1013.33
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-10T13:00:00Z",
+    "timestamp": "2025-01-02T14:00:00Z",
     "readings": {
       "temperature": 27.3,
-      "humidity": 48.9,
-      "pressure": 1013.32
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-11T14:00:00Z",
+    "timestamp": "2025-01-02T15:00:00Z",
     "readings": {
       "temperature": 27.4,
-      "humidity": 48.95,
-      "pressure": 1013.31
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-12T15:00:00Z",
+    "timestamp": "2025-01-02T16:00:00Z",
     "readings": {
       "temperature": 27.5,
-      "humidity": 49.0,
-      "pressure": 1013.3
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-13T16:00:00Z",
+    "timestamp": "2025-01-02T17:00:00Z",
     "readings": {
       "temperature": 27.6,
-      "humidity": 49.05,
-      "pressure": 1013.29
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-14T17:00:00Z",
+    "timestamp": "2025-01-02T18:00:00Z",
     "readings": {
       "temperature": 27.7,
-      "humidity": 49.1,
-      "pressure": 1013.28
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-15T18:00:00Z",
+    "timestamp": "2025-01-02T19:00:00Z",
     "readings": {
       "temperature": 27.8,
-      "humidity": 49.15,
-      "pressure": 1013.27
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-16T19:00:00Z",
+    "timestamp": "2025-01-02T20:00:00Z",
     "readings": {
       "temperature": 27.9,
-      "humidity": 49.2,
-      "pressure": 1013.26
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-17T20:00:00Z",
+    "timestamp": "2025-01-02T21:00:00Z",
     "readings": {
       "temperature": 28.0,
-      "humidity": 49.25,
-      "pressure": 1013.25
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-18T21:00:00Z",
+    "timestamp": "2025-01-02T22:00:00Z",
     "readings": {
       "temperature": 28.1,
-      "humidity": 49.3,
-      "pressure": 1013.24
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-19T22:00:00Z",
+    "timestamp": "2025-01-02T23:00:00Z",
     "readings": {
       "temperature": 28.2,
-      "humidity": 49.35,
-      "pressure": 1013.23
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-20T23:00:00Z",
+    "timestamp": "2025-01-03T00:00:00Z",
     "readings": {
       "temperature": 28.3,
-      "humidity": 49.4,
-      "pressure": 1013.22
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_007",
-    "timestamp": "2025-01-21T00:00:00Z",
+    "timestamp": "2025-01-03T01:00:00Z",
     "readings": {
       "temperature": 28.4,
-      "humidity": 49.45,
-      "pressure": 1013.21
+      "humidity": 47.35,
+      "pressure": 1013.63
     },
     "tags": [
       "outdoor",
-      "floor1"
-    ]
-  },
-  {
-    "device_id": "sensor_007",
-    "timestamp": "2025-01-22T01:00:00Z",
-    "readings": {
-      "temperature": 28.5,
-      "humidity": 49.5,
-      "pressure": 1013.2
-    },
-    "tags": [
-      "outdoor",
-      "floor1"
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_008",
     "timestamp": "2025-01-01T00:00:00Z",
     "readings": {
-      "temperature": 24.1,
-      "humidity": 48.05,
-      "pressure": 1013.79
+      "temperature": 24.0,
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-02T01:00:00Z",
+    "timestamp": "2025-01-01T01:00:00Z",
+    "readings": {
+      "temperature": 24.1,
+      "humidity": 48.4,
+      "pressure": 1013.72
+    },
+    "tags": [
+      "indoor",
+      "floor3"
+    ]
+  },
+  {
+    "device_id": "sensor_008",
+    "timestamp": "2025-01-01T02:00:00Z",
     "readings": {
       "temperature": 24.2,
-      "humidity": 48.1,
-      "pressure": 1013.78
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-03T02:00:00Z",
+    "timestamp": "2025-01-01T03:00:00Z",
     "readings": {
       "temperature": 24.3,
-      "humidity": 48.15,
-      "pressure": 1013.77
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-04T03:00:00Z",
+    "timestamp": "2025-01-01T04:00:00Z",
     "readings": {
       "temperature": 24.4,
-      "humidity": 48.2,
-      "pressure": 1013.76
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-05T04:00:00Z",
+    "timestamp": "2025-01-01T05:00:00Z",
     "readings": {
       "temperature": 24.5,
-      "humidity": 48.25,
-      "pressure": 1013.75
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-06T05:00:00Z",
+    "timestamp": "2025-01-01T06:00:00Z",
     "readings": {
       "temperature": 24.6,
-      "humidity": 48.3,
-      "pressure": 1013.74
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-07T06:00:00Z",
+    "timestamp": "2025-01-01T07:00:00Z",
     "readings": {
       "temperature": 24.7,
-      "humidity": 48.35,
-      "pressure": 1013.73
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-08T07:00:00Z",
+    "timestamp": "2025-01-01T08:00:00Z",
     "readings": {
       "temperature": 24.8,
       "humidity": 48.4,
       "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-09T08:00:00Z",
+    "timestamp": "2025-01-01T09:00:00Z",
     "readings": {
       "temperature": 24.9,
-      "humidity": 48.45,
-      "pressure": 1013.71
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-10T09:00:00Z",
+    "timestamp": "2025-01-01T10:00:00Z",
     "readings": {
       "temperature": 25.0,
-      "humidity": 48.5,
-      "pressure": 1013.7
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-11T10:00:00Z",
+    "timestamp": "2025-01-01T11:00:00Z",
     "readings": {
       "temperature": 25.1,
-      "humidity": 48.55,
-      "pressure": 1013.69
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-12T11:00:00Z",
+    "timestamp": "2025-01-01T12:00:00Z",
     "readings": {
       "temperature": 25.2,
-      "humidity": 48.6,
-      "pressure": 1013.68
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-13T12:00:00Z",
+    "timestamp": "2025-01-01T13:00:00Z",
     "readings": {
       "temperature": 25.3,
-      "humidity": 48.65,
-      "pressure": 1013.67
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-14T13:00:00Z",
+    "timestamp": "2025-01-01T14:00:00Z",
     "readings": {
       "temperature": 25.4,
-      "humidity": 48.7,
-      "pressure": 1013.66
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-15T14:00:00Z",
+    "timestamp": "2025-01-01T15:00:00Z",
     "readings": {
       "temperature": 25.5,
-      "humidity": 48.75,
-      "pressure": 1013.65
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-16T15:00:00Z",
+    "timestamp": "2025-01-01T16:00:00Z",
     "readings": {
       "temperature": 25.6,
-      "humidity": 48.8,
-      "pressure": 1013.64
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-17T16:00:00Z",
+    "timestamp": "2025-01-01T17:00:00Z",
     "readings": {
       "temperature": 25.7,
-      "humidity": 48.85,
-      "pressure": 1013.63
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-18T17:00:00Z",
+    "timestamp": "2025-01-01T18:00:00Z",
     "readings": {
       "temperature": 25.8,
-      "humidity": 48.9,
-      "pressure": 1013.62
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-19T18:00:00Z",
+    "timestamp": "2025-01-01T19:00:00Z",
     "readings": {
       "temperature": 25.9,
-      "humidity": 48.95,
-      "pressure": 1013.61
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-20T19:00:00Z",
+    "timestamp": "2025-01-01T20:00:00Z",
     "readings": {
       "temperature": 26.0,
-      "humidity": 49.0,
-      "pressure": 1013.6
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-21T20:00:00Z",
+    "timestamp": "2025-01-01T21:00:00Z",
     "readings": {
       "temperature": 26.1,
-      "humidity": 49.05,
-      "pressure": 1013.59
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-22T21:00:00Z",
+    "timestamp": "2025-01-01T22:00:00Z",
     "readings": {
       "temperature": 26.2,
-      "humidity": 49.1,
-      "pressure": 1013.58
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-23T22:00:00Z",
+    "timestamp": "2025-01-01T23:00:00Z",
     "readings": {
       "temperature": 26.3,
-      "humidity": 49.15,
-      "pressure": 1013.57
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-24T23:00:00Z",
+    "timestamp": "2025-01-02T00:00:00Z",
     "readings": {
       "temperature": 26.4,
-      "humidity": 49.2,
-      "pressure": 1013.56
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-25T00:00:00Z",
+    "timestamp": "2025-01-02T01:00:00Z",
     "readings": {
       "temperature": 26.5,
-      "humidity": 49.25,
-      "pressure": 1013.55
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-26T01:00:00Z",
+    "timestamp": "2025-01-02T02:00:00Z",
     "readings": {
       "temperature": 26.6,
-      "humidity": 49.3,
-      "pressure": 1013.54
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-27T02:00:00Z",
+    "timestamp": "2025-01-02T03:00:00Z",
     "readings": {
       "temperature": 26.7,
-      "humidity": 49.35,
-      "pressure": 1013.53
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-28T03:00:00Z",
+    "timestamp": "2025-01-02T04:00:00Z",
     "readings": {
       "temperature": 26.8,
-      "humidity": 49.4,
-      "pressure": 1013.52
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
-    ]
-  },
-  {
-    "device_id": "sensor_008",
-    "timestamp": "2025-01-01T04:00:00Z",
-    "readings": {
-      "temperature": 26.9,
-      "humidity": 49.45,
-      "pressure": 1013.51
-    },
-    "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
     "timestamp": "2025-01-02T05:00:00Z",
     "readings": {
-      "temperature": 27.0,
-      "humidity": 49.5,
-      "pressure": 1013.5
+      "temperature": 26.9,
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-03T06:00:00Z",
+    "timestamp": "2025-01-02T06:00:00Z",
+    "readings": {
+      "temperature": 27.0,
+      "humidity": 48.4,
+      "pressure": 1013.72
+    },
+    "tags": [
+      "indoor",
+      "floor3"
+    ]
+  },
+  {
+    "device_id": "sensor_008",
+    "timestamp": "2025-01-02T07:00:00Z",
     "readings": {
       "temperature": 27.1,
-      "humidity": 49.55,
-      "pressure": 1013.49
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-04T07:00:00Z",
+    "timestamp": "2025-01-02T08:00:00Z",
     "readings": {
       "temperature": 27.2,
-      "humidity": 49.6,
-      "pressure": 1013.48
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-05T08:00:00Z",
+    "timestamp": "2025-01-02T09:00:00Z",
     "readings": {
       "temperature": 27.3,
-      "humidity": 49.65,
-      "pressure": 1013.47
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-06T09:00:00Z",
+    "timestamp": "2025-01-02T10:00:00Z",
     "readings": {
       "temperature": 27.4,
-      "humidity": 49.7,
-      "pressure": 1013.46
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-07T10:00:00Z",
+    "timestamp": "2025-01-02T11:00:00Z",
     "readings": {
       "temperature": 27.5,
-      "humidity": 49.75,
-      "pressure": 1013.45
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-08T11:00:00Z",
+    "timestamp": "2025-01-02T12:00:00Z",
     "readings": {
       "temperature": 27.6,
-      "humidity": 49.8,
-      "pressure": 1013.44
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-09T12:00:00Z",
+    "timestamp": "2025-01-02T13:00:00Z",
     "readings": {
       "temperature": 27.7,
-      "humidity": 49.85,
-      "pressure": 1013.43
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-10T13:00:00Z",
+    "timestamp": "2025-01-02T14:00:00Z",
     "readings": {
       "temperature": 27.8,
-      "humidity": 49.9,
-      "pressure": 1013.42
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-11T14:00:00Z",
+    "timestamp": "2025-01-02T15:00:00Z",
     "readings": {
       "temperature": 27.9,
-      "humidity": 49.95,
-      "pressure": 1013.41
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-12T15:00:00Z",
+    "timestamp": "2025-01-02T16:00:00Z",
     "readings": {
       "temperature": 28.0,
-      "humidity": 50.0,
-      "pressure": 1013.4
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-13T16:00:00Z",
+    "timestamp": "2025-01-02T17:00:00Z",
     "readings": {
       "temperature": 28.1,
-      "humidity": 50.05,
-      "pressure": 1013.39
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-14T17:00:00Z",
+    "timestamp": "2025-01-02T18:00:00Z",
     "readings": {
       "temperature": 28.2,
-      "humidity": 50.1,
-      "pressure": 1013.38
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-15T18:00:00Z",
+    "timestamp": "2025-01-02T19:00:00Z",
     "readings": {
       "temperature": 28.3,
-      "humidity": 50.15,
-      "pressure": 1013.37
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-16T19:00:00Z",
+    "timestamp": "2025-01-02T20:00:00Z",
     "readings": {
       "temperature": 28.4,
-      "humidity": 50.2,
-      "pressure": 1013.36
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-17T20:00:00Z",
+    "timestamp": "2025-01-02T21:00:00Z",
     "readings": {
       "temperature": 28.5,
-      "humidity": 50.25,
-      "pressure": 1013.35
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-18T21:00:00Z",
+    "timestamp": "2025-01-02T22:00:00Z",
     "readings": {
       "temperature": 28.6,
-      "humidity": 50.3,
-      "pressure": 1013.34
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-19T22:00:00Z",
+    "timestamp": "2025-01-02T23:00:00Z",
     "readings": {
       "temperature": 28.7,
-      "humidity": 50.35,
-      "pressure": 1013.33
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-20T23:00:00Z",
+    "timestamp": "2025-01-03T00:00:00Z",
     "readings": {
       "temperature": 28.8,
-      "humidity": 50.4,
-      "pressure": 1013.32
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_008",
-    "timestamp": "2025-01-21T00:00:00Z",
+    "timestamp": "2025-01-03T01:00:00Z",
     "readings": {
       "temperature": 28.9,
-      "humidity": 50.45,
-      "pressure": 1013.31
+      "humidity": 48.4,
+      "pressure": 1013.72
     },
     "tags": [
-      "outdoor",
-      "floor2"
-    ]
-  },
-  {
-    "device_id": "sensor_008",
-    "timestamp": "2025-01-22T01:00:00Z",
-    "readings": {
-      "temperature": 29.0,
-      "humidity": 50.5,
-      "pressure": 1013.3
-    },
-    "tags": [
-      "outdoor",
-      "floor2"
+      "indoor",
+      "floor3"
     ]
   },
   {
     "device_id": "sensor_009",
     "timestamp": "2025-01-01T00:00:00Z",
     "readings": {
-      "temperature": 24.6,
-      "humidity": 49.05,
-      "pressure": 1013.89
+      "temperature": 24.5,
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-02T01:00:00Z",
+    "timestamp": "2025-01-01T01:00:00Z",
+    "readings": {
+      "temperature": 24.6,
+      "humidity": 49.45,
+      "pressure": 1013.81
+    },
+    "tags": [
+      "outdoor",
+      "floor1"
+    ]
+  },
+  {
+    "device_id": "sensor_009",
+    "timestamp": "2025-01-01T02:00:00Z",
     "readings": {
       "temperature": 24.7,
-      "humidity": 49.1,
-      "pressure": 1013.88
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-03T02:00:00Z",
+    "timestamp": "2025-01-01T03:00:00Z",
     "readings": {
       "temperature": 24.8,
-      "humidity": 49.15,
-      "pressure": 1013.87
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-04T03:00:00Z",
+    "timestamp": "2025-01-01T04:00:00Z",
     "readings": {
       "temperature": 24.9,
-      "humidity": 49.2,
-      "pressure": 1013.86
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-05T04:00:00Z",
+    "timestamp": "2025-01-01T05:00:00Z",
     "readings": {
       "temperature": 25.0,
-      "humidity": 49.25,
-      "pressure": 1013.85
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-06T05:00:00Z",
+    "timestamp": "2025-01-01T06:00:00Z",
     "readings": {
       "temperature": 25.1,
-      "humidity": 49.3,
-      "pressure": 1013.84
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-07T06:00:00Z",
+    "timestamp": "2025-01-01T07:00:00Z",
     "readings": {
       "temperature": 25.2,
-      "humidity": 49.35,
-      "pressure": 1013.83
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-08T07:00:00Z",
+    "timestamp": "2025-01-01T08:00:00Z",
     "readings": {
       "temperature": 25.3,
-      "humidity": 49.4,
-      "pressure": 1013.82
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-09T08:00:00Z",
+    "timestamp": "2025-01-01T09:00:00Z",
     "readings": {
       "temperature": 25.4,
       "humidity": 49.45,
@@ -5313,1190 +5326,1177 @@
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-10T09:00:00Z",
+    "timestamp": "2025-01-01T10:00:00Z",
     "readings": {
       "temperature": 25.5,
-      "humidity": 49.5,
-      "pressure": 1013.8
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-11T10:00:00Z",
+    "timestamp": "2025-01-01T11:00:00Z",
     "readings": {
       "temperature": 25.6,
-      "humidity": 49.55,
-      "pressure": 1013.79
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-12T11:00:00Z",
+    "timestamp": "2025-01-01T12:00:00Z",
     "readings": {
       "temperature": 25.7,
-      "humidity": 49.6,
-      "pressure": 1013.78
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-13T12:00:00Z",
+    "timestamp": "2025-01-01T13:00:00Z",
     "readings": {
       "temperature": 25.8,
-      "humidity": 49.65,
-      "pressure": 1013.77
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-14T13:00:00Z",
+    "timestamp": "2025-01-01T14:00:00Z",
     "readings": {
       "temperature": 25.9,
-      "humidity": 49.7,
-      "pressure": 1013.76
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-15T14:00:00Z",
+    "timestamp": "2025-01-01T15:00:00Z",
     "readings": {
       "temperature": 26.0,
-      "humidity": 49.75,
-      "pressure": 1013.75
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-16T15:00:00Z",
+    "timestamp": "2025-01-01T16:00:00Z",
     "readings": {
       "temperature": 26.1,
-      "humidity": 49.8,
-      "pressure": 1013.74
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-17T16:00:00Z",
+    "timestamp": "2025-01-01T17:00:00Z",
     "readings": {
       "temperature": 26.2,
-      "humidity": 49.85,
-      "pressure": 1013.73
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-18T17:00:00Z",
+    "timestamp": "2025-01-01T18:00:00Z",
     "readings": {
       "temperature": 26.3,
-      "humidity": 49.9,
-      "pressure": 1013.72
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-19T18:00:00Z",
+    "timestamp": "2025-01-01T19:00:00Z",
     "readings": {
       "temperature": 26.4,
-      "humidity": 49.95,
-      "pressure": 1013.71
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-20T19:00:00Z",
+    "timestamp": "2025-01-01T20:00:00Z",
     "readings": {
       "temperature": 26.5,
-      "humidity": 50.0,
-      "pressure": 1013.7
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-21T20:00:00Z",
+    "timestamp": "2025-01-01T21:00:00Z",
     "readings": {
       "temperature": 26.6,
-      "humidity": 50.05,
-      "pressure": 1013.69
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-22T21:00:00Z",
+    "timestamp": "2025-01-01T22:00:00Z",
     "readings": {
       "temperature": 26.7,
-      "humidity": 50.1,
-      "pressure": 1013.68
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-23T22:00:00Z",
+    "timestamp": "2025-01-01T23:00:00Z",
     "readings": {
       "temperature": 26.8,
-      "humidity": 50.15,
-      "pressure": 1013.67
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-24T23:00:00Z",
+    "timestamp": "2025-01-02T00:00:00Z",
     "readings": {
       "temperature": 26.9,
-      "humidity": 50.2,
-      "pressure": 1013.66
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-25T00:00:00Z",
+    "timestamp": "2025-01-02T01:00:00Z",
     "readings": {
       "temperature": 27.0,
-      "humidity": 50.25,
-      "pressure": 1013.65
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-26T01:00:00Z",
+    "timestamp": "2025-01-02T02:00:00Z",
     "readings": {
       "temperature": 27.1,
-      "humidity": 50.3,
-      "pressure": 1013.64
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-27T02:00:00Z",
+    "timestamp": "2025-01-02T03:00:00Z",
     "readings": {
       "temperature": 27.2,
-      "humidity": 50.35,
-      "pressure": 1013.63
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-28T03:00:00Z",
+    "timestamp": "2025-01-02T04:00:00Z",
     "readings": {
       "temperature": 27.3,
-      "humidity": 50.4,
-      "pressure": 1013.62
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
-    ]
-  },
-  {
-    "device_id": "sensor_009",
-    "timestamp": "2025-01-01T04:00:00Z",
-    "readings": {
-      "temperature": 27.4,
-      "humidity": 50.45,
-      "pressure": 1013.61
-    },
-    "tags": [
-      "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
     "timestamp": "2025-01-02T05:00:00Z",
     "readings": {
-      "temperature": 27.5,
-      "humidity": 50.5,
-      "pressure": 1013.6
+      "temperature": 27.4,
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-03T06:00:00Z",
+    "timestamp": "2025-01-02T06:00:00Z",
+    "readings": {
+      "temperature": 27.5,
+      "humidity": 49.45,
+      "pressure": 1013.81
+    },
+    "tags": [
+      "outdoor",
+      "floor1"
+    ]
+  },
+  {
+    "device_id": "sensor_009",
+    "timestamp": "2025-01-02T07:00:00Z",
     "readings": {
       "temperature": 27.6,
-      "humidity": 50.55,
-      "pressure": 1013.59
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-04T07:00:00Z",
+    "timestamp": "2025-01-02T08:00:00Z",
     "readings": {
       "temperature": 27.7,
-      "humidity": 50.6,
-      "pressure": 1013.58
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-05T08:00:00Z",
+    "timestamp": "2025-01-02T09:00:00Z",
     "readings": {
       "temperature": 27.8,
-      "humidity": 50.65,
-      "pressure": 1013.57
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-06T09:00:00Z",
+    "timestamp": "2025-01-02T10:00:00Z",
     "readings": {
       "temperature": 27.9,
-      "humidity": 50.7,
-      "pressure": 1013.56
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-07T10:00:00Z",
+    "timestamp": "2025-01-02T11:00:00Z",
     "readings": {
       "temperature": 28.0,
-      "humidity": 50.75,
-      "pressure": 1013.55
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-08T11:00:00Z",
+    "timestamp": "2025-01-02T12:00:00Z",
     "readings": {
       "temperature": 28.1,
-      "humidity": 50.8,
-      "pressure": 1013.54
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-09T12:00:00Z",
+    "timestamp": "2025-01-02T13:00:00Z",
     "readings": {
       "temperature": 28.2,
-      "humidity": 50.85,
-      "pressure": 1013.53
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-10T13:00:00Z",
+    "timestamp": "2025-01-02T14:00:00Z",
     "readings": {
       "temperature": 28.3,
-      "humidity": 50.9,
-      "pressure": 1013.52
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-11T14:00:00Z",
+    "timestamp": "2025-01-02T15:00:00Z",
     "readings": {
       "temperature": 28.4,
-      "humidity": 50.95,
-      "pressure": 1013.51
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-12T15:00:00Z",
+    "timestamp": "2025-01-02T16:00:00Z",
     "readings": {
       "temperature": 28.5,
-      "humidity": 51.0,
-      "pressure": 1013.5
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-13T16:00:00Z",
+    "timestamp": "2025-01-02T17:00:00Z",
     "readings": {
       "temperature": 28.6,
-      "humidity": 51.05,
-      "pressure": 1013.49
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-14T17:00:00Z",
+    "timestamp": "2025-01-02T18:00:00Z",
     "readings": {
       "temperature": 28.7,
-      "humidity": 51.1,
-      "pressure": 1013.48
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-15T18:00:00Z",
+    "timestamp": "2025-01-02T19:00:00Z",
     "readings": {
       "temperature": 28.8,
-      "humidity": 51.15,
-      "pressure": 1013.47
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-16T19:00:00Z",
+    "timestamp": "2025-01-02T20:00:00Z",
     "readings": {
       "temperature": 28.9,
-      "humidity": 51.2,
-      "pressure": 1013.46
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-17T20:00:00Z",
+    "timestamp": "2025-01-02T21:00:00Z",
     "readings": {
       "temperature": 29.0,
-      "humidity": 51.25,
-      "pressure": 1013.45
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-18T21:00:00Z",
+    "timestamp": "2025-01-02T22:00:00Z",
     "readings": {
       "temperature": 29.1,
-      "humidity": 51.3,
-      "pressure": 1013.44
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-19T22:00:00Z",
+    "timestamp": "2025-01-02T23:00:00Z",
     "readings": {
       "temperature": 29.2,
-      "humidity": 51.35,
-      "pressure": 1013.43
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-20T23:00:00Z",
+    "timestamp": "2025-01-03T00:00:00Z",
     "readings": {
       "temperature": 29.3,
-      "humidity": 51.4,
-      "pressure": 1013.42
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_009",
-    "timestamp": "2025-01-21T00:00:00Z",
+    "timestamp": "2025-01-03T01:00:00Z",
     "readings": {
       "temperature": 29.4,
-      "humidity": 51.45,
-      "pressure": 1013.41
+      "humidity": 49.45,
+      "pressure": 1013.81
     },
     "tags": [
       "outdoor",
-      "floor3"
-    ]
-  },
-  {
-    "device_id": "sensor_009",
-    "timestamp": "2025-01-22T01:00:00Z",
-    "readings": {
-      "temperature": 29.5,
-      "humidity": 51.5,
-      "pressure": 1013.4
-    },
-    "tags": [
-      "outdoor",
-      "floor3"
+      "floor1"
     ]
   },
   {
     "device_id": "sensor_010",
     "timestamp": "2025-01-01T00:00:00Z",
     "readings": {
-      "temperature": 25.1,
-      "humidity": 50.05,
-      "pressure": 1013.99
+      "temperature": 25.0,
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-02T01:00:00Z",
+    "timestamp": "2025-01-01T01:00:00Z",
+    "readings": {
+      "temperature": 25.1,
+      "humidity": 50.5,
+      "pressure": 1013.9
+    },
+    "tags": [
+      "indoor",
+      "floor2"
+    ]
+  },
+  {
+    "device_id": "sensor_010",
+    "timestamp": "2025-01-01T02:00:00Z",
     "readings": {
       "temperature": 25.2,
-      "humidity": 50.1,
-      "pressure": 1013.98
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-03T02:00:00Z",
+    "timestamp": "2025-01-01T03:00:00Z",
     "readings": {
       "temperature": 25.3,
-      "humidity": 50.15,
-      "pressure": 1013.97
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-04T03:00:00Z",
+    "timestamp": "2025-01-01T04:00:00Z",
     "readings": {
       "temperature": 25.4,
-      "humidity": 50.2,
-      "pressure": 1013.96
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-05T04:00:00Z",
+    "timestamp": "2025-01-01T05:00:00Z",
     "readings": {
       "temperature": 25.5,
-      "humidity": 50.25,
-      "pressure": 1013.95
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-06T05:00:00Z",
+    "timestamp": "2025-01-01T06:00:00Z",
     "readings": {
       "temperature": 25.6,
-      "humidity": 50.3,
-      "pressure": 1013.94
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-07T06:00:00Z",
+    "timestamp": "2025-01-01T07:00:00Z",
     "readings": {
       "temperature": 25.7,
-      "humidity": 50.35,
-      "pressure": 1013.93
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-08T07:00:00Z",
+    "timestamp": "2025-01-01T08:00:00Z",
     "readings": {
       "temperature": 25.8,
-      "humidity": 50.4,
-      "pressure": 1013.92
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-09T08:00:00Z",
+    "timestamp": "2025-01-01T09:00:00Z",
     "readings": {
       "temperature": 25.9,
-      "humidity": 50.45,
-      "pressure": 1013.91
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-10T09:00:00Z",
+    "timestamp": "2025-01-01T10:00:00Z",
     "readings": {
       "temperature": 26.0,
       "humidity": 50.5,
       "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-11T10:00:00Z",
+    "timestamp": "2025-01-01T11:00:00Z",
     "readings": {
       "temperature": 26.1,
-      "humidity": 50.55,
-      "pressure": 1013.89
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-12T11:00:00Z",
+    "timestamp": "2025-01-01T12:00:00Z",
     "readings": {
       "temperature": 26.2,
-      "humidity": 50.6,
-      "pressure": 1013.88
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-13T12:00:00Z",
+    "timestamp": "2025-01-01T13:00:00Z",
     "readings": {
       "temperature": 26.3,
-      "humidity": 50.65,
-      "pressure": 1013.87
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-14T13:00:00Z",
+    "timestamp": "2025-01-01T14:00:00Z",
     "readings": {
       "temperature": 26.4,
-      "humidity": 50.7,
-      "pressure": 1013.86
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-15T14:00:00Z",
+    "timestamp": "2025-01-01T15:00:00Z",
     "readings": {
       "temperature": 26.5,
-      "humidity": 50.75,
-      "pressure": 1013.85
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-16T15:00:00Z",
+    "timestamp": "2025-01-01T16:00:00Z",
     "readings": {
       "temperature": 26.6,
-      "humidity": 50.8,
-      "pressure": 1013.84
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-17T16:00:00Z",
+    "timestamp": "2025-01-01T17:00:00Z",
     "readings": {
       "temperature": 26.7,
-      "humidity": 50.85,
-      "pressure": 1013.83
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-18T17:00:00Z",
+    "timestamp": "2025-01-01T18:00:00Z",
     "readings": {
       "temperature": 26.8,
-      "humidity": 50.9,
-      "pressure": 1013.82
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-19T18:00:00Z",
+    "timestamp": "2025-01-01T19:00:00Z",
     "readings": {
       "temperature": 26.9,
-      "humidity": 50.95,
-      "pressure": 1013.81
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-20T19:00:00Z",
+    "timestamp": "2025-01-01T20:00:00Z",
     "readings": {
       "temperature": 27.0,
-      "humidity": 51.0,
-      "pressure": 1013.8
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-21T20:00:00Z",
+    "timestamp": "2025-01-01T21:00:00Z",
     "readings": {
       "temperature": 27.1,
-      "humidity": 51.05,
-      "pressure": 1013.79
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-22T21:00:00Z",
+    "timestamp": "2025-01-01T22:00:00Z",
     "readings": {
       "temperature": 27.2,
-      "humidity": 51.1,
-      "pressure": 1013.78
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-23T22:00:00Z",
+    "timestamp": "2025-01-01T23:00:00Z",
     "readings": {
       "temperature": 27.3,
-      "humidity": 51.15,
-      "pressure": 1013.77
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-24T23:00:00Z",
+    "timestamp": "2025-01-02T00:00:00Z",
     "readings": {
       "temperature": 27.4,
-      "humidity": 51.2,
-      "pressure": 1013.76
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-25T00:00:00Z",
+    "timestamp": "2025-01-02T01:00:00Z",
     "readings": {
       "temperature": 27.5,
-      "humidity": 51.25,
-      "pressure": 1013.75
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-26T01:00:00Z",
+    "timestamp": "2025-01-02T02:00:00Z",
     "readings": {
       "temperature": 27.6,
-      "humidity": 51.3,
-      "pressure": 1013.74
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-27T02:00:00Z",
+    "timestamp": "2025-01-02T03:00:00Z",
     "readings": {
       "temperature": 27.7,
-      "humidity": 51.35,
-      "pressure": 1013.73
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-28T03:00:00Z",
+    "timestamp": "2025-01-02T04:00:00Z",
     "readings": {
       "temperature": 27.8,
-      "humidity": 51.4,
-      "pressure": 1013.72
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
-    ]
-  },
-  {
-    "device_id": "sensor_010",
-    "timestamp": "2025-01-01T04:00:00Z",
-    "readings": {
-      "temperature": 27.9,
-      "humidity": 51.45,
-      "pressure": 1013.71
-    },
-    "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
     "timestamp": "2025-01-02T05:00:00Z",
     "readings": {
-      "temperature": 28.0,
-      "humidity": 51.5,
-      "pressure": 1013.7
+      "temperature": 27.9,
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-03T06:00:00Z",
+    "timestamp": "2025-01-02T06:00:00Z",
+    "readings": {
+      "temperature": 28.0,
+      "humidity": 50.5,
+      "pressure": 1013.9
+    },
+    "tags": [
+      "indoor",
+      "floor2"
+    ]
+  },
+  {
+    "device_id": "sensor_010",
+    "timestamp": "2025-01-02T07:00:00Z",
     "readings": {
       "temperature": 28.1,
-      "humidity": 51.55,
-      "pressure": 1013.69
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-04T07:00:00Z",
+    "timestamp": "2025-01-02T08:00:00Z",
     "readings": {
       "temperature": 28.2,
-      "humidity": 51.6,
-      "pressure": 1013.68
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-05T08:00:00Z",
+    "timestamp": "2025-01-02T09:00:00Z",
     "readings": {
       "temperature": 28.3,
-      "humidity": 51.65,
-      "pressure": 1013.67
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-06T09:00:00Z",
+    "timestamp": "2025-01-02T10:00:00Z",
     "readings": {
       "temperature": 28.4,
-      "humidity": 51.7,
-      "pressure": 1013.66
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-07T10:00:00Z",
+    "timestamp": "2025-01-02T11:00:00Z",
     "readings": {
       "temperature": 28.5,
-      "humidity": 51.75,
-      "pressure": 1013.65
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-08T11:00:00Z",
+    "timestamp": "2025-01-02T12:00:00Z",
     "readings": {
       "temperature": 28.6,
-      "humidity": 51.8,
-      "pressure": 1013.64
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-09T12:00:00Z",
+    "timestamp": "2025-01-02T13:00:00Z",
     "readings": {
       "temperature": 28.7,
-      "humidity": 51.85,
-      "pressure": 1013.63
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-10T13:00:00Z",
+    "timestamp": "2025-01-02T14:00:00Z",
     "readings": {
       "temperature": 28.8,
-      "humidity": 51.9,
-      "pressure": 1013.62
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-11T14:00:00Z",
+    "timestamp": "2025-01-02T15:00:00Z",
     "readings": {
       "temperature": 28.9,
-      "humidity": 51.95,
-      "pressure": 1013.61
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-12T15:00:00Z",
+    "timestamp": "2025-01-02T16:00:00Z",
     "readings": {
       "temperature": 29.0,
-      "humidity": 52.0,
-      "pressure": 1013.6
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-13T16:00:00Z",
+    "timestamp": "2025-01-02T17:00:00Z",
     "readings": {
       "temperature": 29.1,
-      "humidity": 52.05,
-      "pressure": 1013.59
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-14T17:00:00Z",
+    "timestamp": "2025-01-02T18:00:00Z",
     "readings": {
       "temperature": 29.2,
-      "humidity": 52.1,
-      "pressure": 1013.58
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-15T18:00:00Z",
+    "timestamp": "2025-01-02T19:00:00Z",
     "readings": {
       "temperature": 29.3,
-      "humidity": 52.15,
-      "pressure": 1013.57
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-16T19:00:00Z",
+    "timestamp": "2025-01-02T20:00:00Z",
     "readings": {
       "temperature": 29.4,
-      "humidity": 52.2,
-      "pressure": 1013.56
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-17T20:00:00Z",
+    "timestamp": "2025-01-02T21:00:00Z",
     "readings": {
       "temperature": 29.5,
-      "humidity": 52.25,
-      "pressure": 1013.55
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-18T21:00:00Z",
+    "timestamp": "2025-01-02T22:00:00Z",
     "readings": {
       "temperature": 29.6,
-      "humidity": 52.3,
-      "pressure": 1013.54
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-19T22:00:00Z",
+    "timestamp": "2025-01-02T23:00:00Z",
     "readings": {
       "temperature": 29.7,
-      "humidity": 52.35,
-      "pressure": 1013.53
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-20T23:00:00Z",
+    "timestamp": "2025-01-03T00:00:00Z",
     "readings": {
       "temperature": 29.8,
-      "humidity": 52.4,
-      "pressure": 1013.52
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   },
   {
     "device_id": "sensor_010",
-    "timestamp": "2025-01-21T00:00:00Z",
+    "timestamp": "2025-01-03T01:00:00Z",
     "readings": {
       "temperature": 29.9,
-      "humidity": 52.45,
-      "pressure": 1013.51
+      "humidity": 50.5,
+      "pressure": 1013.9
     },
     "tags": [
-      "outdoor",
-      "floor1"
-    ]
-  },
-  {
-    "device_id": "sensor_010",
-    "timestamp": "2025-01-22T01:00:00Z",
-    "readings": {
-      "temperature": 30.0,
-      "humidity": 52.5,
-      "pressure": 1013.5
-    },
-    "tags": [
-      "outdoor",
-      "floor1"
+      "indoor",
+      "floor2"
     ]
   }
 ]

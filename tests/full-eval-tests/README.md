@@ -1,6 +1,6 @@
 # FabricSkills Evaluation Framework
 
-This repository contains evaluation plans, data generation scripts, and metrics for testing all FabricSkills in the Copilot CLI agent environment.
+Machine-facing evaluation guidance for the Copilot CLI agent. This README defines eval content and conventions inside `full-eval-tests/`.
 
 ## Structure
 
@@ -29,62 +29,22 @@ evalsforfabricskills/
 |       +-- eval-medallion-e2e.md
 |       +-- eval-full-pipeline.md
 +-- evalsets/
-|   +-- data-generation/               # Scripts/specs to generate test data
+|   +-- data-generation/               # Pre-generated test data (CSV/JSON)
+|   |   +-- generate.py                # Regenerates all data files deterministically
+|   |   +-- sales_transactions_100.csv
+|   |   +-- customers.csv
+|   |   +-- products.csv
+|   |   +-- sensor_readings.json
 |   +-- expected-results/              # Golden results for consistency checks
-+-- result/                            # Checked-in eval result markdown files (auto-copied by run-full-tests.ps1)
++-- result/                            # Checked-in eval result markdown files
 ```
 
-## Pre-requisites
+## Execution Context
 
-### 1. Install GitHub Copilot CLI
-
-Install the Copilot CLI agent (requires Node.js 18+):
-
-```bash
-npm install -g @githubnext/github-copilot-cli
-```
-
-Authenticate with your GitHub account:
-
-```bash
-github-copilot-cli auth
-```
-
-### 2. Install FabricSkills
-
-Install the FabricSkills plugin from the marketplace:
-
-```bash
-ghcs extension install fabric-skills
-```
-
-Verify installation and check the version:
-
-```bash
-ghcs fabric-skills check-updates
-```
-
-You should see all 8 skills available: `check-updates`, `spark-authoring-cli`, `spark-consumption-cli`, `sqldw-authoring-cli`, `sqldw-consumption-cli`, `eventhouse-authoring-cli`, `eventhouse-consumption-cli`, `e2e-medallion-architecture`.
-
-### 3. Microsoft Fabric Environment
-
-| Resource | Required For |
-|----------|-------------|
-| Fabric workspace (default: `FabricCLITest`) | All evals — target workspace for test resources |
-| Fabric workspace with Spark capacity | Spark and Medallion evals |
-| At least one Lakehouse | Spark authoring/consumption evals |
-| At least one Data Warehouse | SQL DW authoring/consumption evals |
-| At least one Eventhouse with KQL Database | KQL authoring/consumption evals |
-| Azure CLI or Fabric API token | Authentication for all skills |
-
-> **Workspace Selection:** When tests are run, if no workspace is specified, the evaluating agent will ask for a workspace name. The default is `FabricCLITest`. All eval resources (lakehouses, warehouses, eventhouses, notebooks, pipelines) are created inside this workspace.
-
-Authenticate to Fabric:
-
-```bash
-az login
-az account set --subscription <your-subscription-id>
-```
+- This folder is copied to a temporary execution directory by the test runner.
+- Instructions here are for eval interpretation and execution behavior inside the copied folder.
+- Script/operator usage instructions belong outside this folder (for example, in `tests/README.md` and `.github/skills/skill-test/SKILL.md`).
+- Workspace cleanup and execution rules are canonical in `plan/00-overview.md` and must be followed exactly.
 
 ## Metrics
 
@@ -94,7 +54,11 @@ az account set --subscription <your-subscription-id>
 | **Token Usage** | Input + output tokens consumed per eval run |
 | **Read/Write Consistency** | Data written via one skill must be exactly retrievable via read skills |
 
-## How to Execute Evals
+## Eval Flow
+
+### Manual/Runner Phases
+
+Follow the phases in [plan/00-overview.md](plan/00-overview.md):
 
 ### Step 0: Select Workspace & Clean
 
@@ -122,73 +86,13 @@ Before running any tests, select the target workspace and clean all existing ite
 
 > **⚠️ WARNING:** This permanently deletes all items in the workspace. Ensure the correct workspace is selected.
 
-### Step 1: Generate Eval Data
+1. **Phase 0** — Select workspace and clean all items
+2. **Phase 1** — Use checked-in deterministic data in `evalsets/data-generation/` (regenerate only when intentionally refreshing fixtures)
+3. **Phase 2** — Run individual skill evals (plans in `plan/03-individual-skills/`)
+4. **Phase 3** — Run combined skill evals (plans in `plan/04-combined-skills/`)
+5. **Phase 4** — Collect metrics per `plan/02-metrics.md`
 
-Generate the synthetic datasets used by all eval plans:
-
-```bash
-python evalsets/data-generation/generate.py
-```
-
-Or follow the manual generation steps in `plan/01-data-generation.md`. This produces the CSV/JSON files in `evalsets/data-generation/` and golden results in `evalsets/expected-results/`.
-
-### Step 2: Run Individual Skill Evals
-
-Each eval plan in `plan/03-individual-skills/` contains numbered test cases with specific prompts. Run them by sending each prompt to the Copilot CLI agent and verifying the output against the expected result.
-
-**Example  --  running a single KQL eval case:**
-
-```
-You: "Create a KQL table called eval_sensor_readings in my Eventhouse with columns:
-      device_id (string), timestamp (datetime), temperature (real), humidity (real),
-      pressure (real), tags (dynamic)"
-
-Agent: -> invokes eventhouse-authoring-cli -> creates table
-
-Verify: .show table eval_sensor_readings returns correct schema
-Result: PASS / FAIL
-```
-
-**Recommended execution order (individual skills):**
-
-| Order | Eval Plan | Reason |
-|-------|-----------|--------|
-| 1 | `eval-check-updates.md` | Verify skills are installed |
-| 2 | `eval-spark-authoring.md` | Create lakehouses and load data |
-| 3 | `eval-sqldw-authoring.md` | Create warehouse tables and load data |
-| 4 | `eval-eventhouse-authoring.md` | Create Eventhouse tables and ingest data |
-| 5 | `eval-spark-consumption.md` | Read back lakehouse data |
-| 6 | `eval-sqldw-consumption.md` | Read back warehouse data |
-| 7 | `eval-eventhouse-consumption.md` | Read back Eventhouse data |
-| 8 | `eval-medallion.md` | End-to-end medallion pipeline |
-
-### Step 3: Run Combined Skill Evals
-
-Combined evals chain write skills -> read skills. Run the authoring evals first (Step 2), then execute the combined plans in `plan/04-combined-skills/`:
-
-| Combined Eval | Skills Tested |
-|---------------|--------------|
-| `eval-spark-authoring-plus-consumption.md` | Spark write -> Spark read |
-| `eval-sqldw-authoring-plus-consumption.md` | SQL DW write -> SQL DW read |
-| `eval-eventhouse-authoring-plus-consumption.md` | KQL write -> KQL read |
-| `eval-sqldw-write-spark-read.md` | SQL DW write -> Spark read |
-| `eval-spark-write-sqldw-read.md` | Spark write -> SQL DW read |
-| `eval-medallion-e2e.md` | Full medallion pipeline |
-| `eval-full-pipeline.md` | All 8 skills end-to-end |
-
-### Step 4: Collect Metrics
-
-After each eval run, record:
-
-| Metric | How to Capture |
-|--------|---------------|
-| **Success Rate** | Count PASS / total test cases per skill |
-| **Token Usage** | Note input + output tokens from agent response metadata |
-| **Read/Write Consistency** | Compare read output to golden results in `evalsets/expected-results/` |
-
-See `plan/02-metrics.md` for detailed metric definitions and aggregation rules.
-
-> **Result files:** When running via `run-full-tests.ps1`, all generated result markdown files (e.g., `eval-results.md`, `executive-summary.md`) are automatically copied to the `result/` folder for check-in.
+> **Execution rules, result file format, and regression analysis** are all specified in [plan/00-overview.md](plan/00-overview.md). Follow them regardless of whether you run manually or via the script.
 
 ## Adding Evals for New Skills
 

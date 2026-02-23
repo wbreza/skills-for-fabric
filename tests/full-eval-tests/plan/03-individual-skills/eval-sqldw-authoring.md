@@ -11,6 +11,8 @@
 - Eval CSV datasets uploaded to Files/ or ADLS
 - Fabric API authentication configured
 
+> **Execution Rules:** See [00-overview.md](../00-overview.md#execution-rules-mandatory) — all rules apply to every test below.
+
 ## Test Cases
 
 ### DWA-01: Create Schema

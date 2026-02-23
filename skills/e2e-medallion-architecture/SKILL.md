@@ -30,6 +30,7 @@ Read these companion documents — they contain the foundational context this sk
 - [COMMON-CORE.md](../../common/COMMON-CORE.md) — Fabric REST API patterns, authentication, token audiences, item discovery
 - [COMMON-CLI.md](../../common/COMMON-CLI.md) — `az rest`, `az login`, token acquisition, Fabric REST via CLI
 - [SPARK-AUTHORING-CORE.md](../../common/SPARK-AUTHORING-CORE.md) — Notebook deployment, lakehouse creation, job execution
+- [notebook-api-operations.md](../spark-authoring-cli/resources/notebook-api-operations.md) — **Required for notebook creation** — `.ipynb` structure requirements, cell format, `getDefinition`/`updateDefinition` workflow
 
 For Spark-specific optimization details, see [data-engineering-patterns.md](../spark-authoring-cli/resources/data-engineering-patterns.md).
 
@@ -43,7 +44,7 @@ For Spark-specific optimization details, see [data-engineering-patterns.md](../s
 |-------|---------|---------------------|----------|
 | **Bronze** (Raw) | Land raw data exactly as received | Write-optimized, append-only, partitioned by ingestion date | Audit trail, reprocessing, lineage |
 | **Silver** (Cleaned) | Deduplicated, validated, conformed data | Balanced read/write, partitioned by business date | Feature engineering, operational reporting |
-| **Gold** (Aggregated) | Pre-calculated metrics for analytics | Read-optimized (ZORDER, compaction), partitioned by month/year | Power BI reports, dashboards, ad-hoc analytics |
+| **Gold** (Aggregated) | Pre-calculated metrics for analytics | Read-optimized (ZORDER, compaction), partitioned by month/year | Power BI reports, dashboards, ad-hoc analytics via SQL endpoint |
 
 - **Bronze**: Schema-on-read — flexible schema, Delta time travel supports audit and rollback
 - **Silver**: Schema enforcement — reject non-conforming writes; handle schema evolution with `mergeSchema` when sources change
@@ -60,6 +61,8 @@ For Spark-specific optimization details, see [data-engineering-patterns.md](../s
 - Use **Delta Lake format** for all medallion layer tables
 - Use **partition-aware overwrite** in Silver/Gold writes to avoid reprocessing unchanged data
 - Include **validation steps** after each layer (row counts, schema checks, anomaly detection)
+- Follow the **`.ipynb` structure requirements** in [notebook-api-operations.md](../spark-authoring-cli/resources/notebook-api-operations.md#ipynb-structure-requirements) when creating notebooks via REST API — every code cell must include `"outputs": []` and `"execution_count": null`
+- **Complete the full end-to-end flow** — do not stop after creating notebooks; always bind lakehouses, execute notebooks sequentially (Bronze → Silver → Gold), verify results, and connect Power BI to the Gold layer unless the user explicitly requests a partial setup
 
 ### PREFER
 - Incremental processing (watermark pattern) over full refresh
@@ -79,6 +82,8 @@ For Spark-specific optimization details, see [data-engineering-patterns.md](../s
 - Running VACUUM without checking downstream dependencies
 - Chaining OneLake shortcuts between medallion layers (Bronze→Silver→Gold) — each layer must be physically materialized for lineage and governance
 - Copying complete implementation code into skills — guide the LLM to generate instead
+- Reading from **external HTTP/HTTPS URLs** directly in Spark — Fabric Spark cannot access arbitrary external URLs; land data in lakehouse `Files/` first (via `curl`, OneLake API, or Fabric pipeline Copy activity), then read from the lakehouse path
+- Creating notebooks via REST API **without validating `.ipynb` structure** — missing `execution_count: null` or `outputs: []` on code cells causes silent failures or "Job instance failed without detail error"
 
 ---
 
@@ -92,8 +97,15 @@ When setting up a medallion workspace, guide LLM to generate commands for:
    - `{project}_silver` — cleaned data
    - `{project}_gold` — aggregated analytics
 3. **Assign RBAC**: Members for dev team, Contributors for analysts
-4. **Create notebooks** for each layer (one per transformation stage)
-5. **Create pipeline** to orchestrate the Bronze → Silver → Gold flow
+4. **Create notebooks** for each layer (one per transformation stage) — follow `.ipynb` structure requirements
+5. **Bind each notebook to its lakehouse** — set `metadata.dependencies.lakehouse` with the correct lakehouse ID (see [notebook-api-operations.md § Default Lakehouse Binding](../spark-authoring-cli/resources/notebook-api-operations.md#default-lakehouse-binding)):
+   - Bronze notebook → `{project}_bronze` lakehouse
+   - Silver notebook → `{project}_silver` lakehouse (reads from Bronze via three-part names, writes to Silver default)
+   - Gold notebook → `{project}_gold` lakehouse (reads from Silver via three-part names, writes to Gold default)
+6. **Verify notebook deployment** — call `getDefinition` on each notebook to confirm content and lakehouse binding persisted
+7. **Execute notebooks** sequentially — Bronze first, then Silver, then Gold — using `POST .../jobs/instances?jobType=RunNotebook` with the correct `defaultLakehouse` in execution config (both `id` and `name` required)
+8. **Connect Power BI to Gold layer** — discover the Gold lakehouse SQL endpoint, create a Direct Lake semantic model, create a report with visuals on the Gold summary table (see [Gold Layer → Power BI Consumption](#gold-layer--power-bi-consumption))
+9. **Create pipeline** to orchestrate the Bronze → Silver → Gold flow for recurring execution
 
 Parameterize by environment: workspace name suffix (`-dev`, `-prod`), data volume (sample vs full), capacity SKU, and Bronze retention period.
 
@@ -103,9 +115,15 @@ Parameterize by environment: workspace name suffix (`-dev`, `-prod`), data volum
 
 When a user requests data ingestion into the Bronze layer, guide LLM to:
 
-1. **Receive from source**: HTTP download, Spark read from URL, or file upload — handle errors (404, rate limiting, timeouts)
-2. **Add metadata and write**: Tracking columns (ingestion timestamp, source file, batch ID), Delta table with descriptive name, partition by ingestion date, append mode
-3. **Validate**: Log row counts, validate schema structure, flag anomalies vs historical patterns
+1. **Land data in lakehouse first**: External data must be staged into the lakehouse `Files/` folder before Spark can read it — use one of:
+   - **Fabric Pipeline Copy activity** (preferred for recurring loads) — connects to external sources (HTTP, FTP, databases, cloud storage) and writes to OneLake
+   - **OneLake API / `curl`** — upload files via REST API using `storage.azure.com` token (see COMMON-CLI.md § OneLake Data Access)
+   - **OneLake Shortcut** — for data already in Azure ADLS Gen2, S3, or another OneLake location
+   - **`notebookutils.fs`** — copy from mounted storage paths within a notebook
+   - ⚠️ **Fabric Spark cannot read from arbitrary HTTP/HTTPS URLs** — `spark.read.format("csv").load("https://...")` will fail
+2. **Read from lakehouse path**: Once data is in `Files/`, read using lakehouse-relative paths (e.g., `spark.read.format("csv").load("Files/landing/daily/")`)
+3. **Add metadata and write**: Tracking columns (ingestion timestamp, source file, batch ID), Delta table with descriptive name, partition by ingestion date, append mode
+4. **Validate**: Log row counts, validate schema structure, flag anomalies vs historical patterns
 
 ---
 
@@ -125,7 +143,81 @@ When a user requests Bronze-to-Silver transformation, guide LLM to:
 When a user requests Gold analytics tables, guide LLM to generate:
 
 - **Common aggregates**: Daily/weekly/monthly summaries, dimensional analysis (by location, category, type), trend breakdowns over time, demand patterns (hour-of-day, day-of-week)
-- **Optimization**: ZORDER on filter columns, large file sizes for scan efficiency, time-based partitions, pre-aggregate metrics to avoid runtime computation
+- **Spark session config** — set these properties in the Gold notebook **before** any write operations:
+  ```python
+  spark.conf.set("spark.sql.parquet.vorder.default", "true")
+  spark.conf.set("spark.databricks.delta.optimizeWrite.enabled", "true")
+  spark.conf.set("spark.databricks.delta.optimizeWrite.binSize", "1g")
+  ```
+  - **V-Order** (`vorder.default`) — applies Fabric's columnar sort optimization to all Parquet files, dramatically improving Direct Lake and SQL endpoint read performance
+  - **Optimize Write** (`optimizeWrite.enabled`) — coalesces small partitions into optimally-sized files (target ~1 GB per `binSize`), reducing file count and improving scan efficiency
+- **Optimization**: ZORDER on filter columns, run OPTIMIZE after writes, pre-aggregate metrics to avoid runtime computation
+
+---
+
+## End-to-End Execution Flow
+
+When setting up medallion architecture end-to-end, the LLM **must not stop** after creating notebooks and deploying code. The complete lifecycle is:
+
+```
+Create Resources → Deploy Content → Bind Lakehouses → Execute → Verify Results
+```
+
+### Step-by-Step
+
+1. **Create lakehouses** — three separate lakehouses (Bronze, Silver, Gold), capture each lakehouse ID
+2. **Create notebooks** — one per layer, with valid `.ipynb` structure (see [notebook-api-operations.md](../spark-authoring-cli/resources/notebook-api-operations.md))
+3. **Bind lakehouse to each notebook** — include `metadata.dependencies.lakehouse` in the `.ipynb` payload with:
+   - `default_lakehouse`: the target lakehouse GUID
+   - `default_lakehouse_name`: the lakehouse display name
+   - `default_lakehouse_workspace_id`: the workspace GUID
+4. **Deploy notebook content** — `updateDefinition` with the Base64-encoded `.ipynb` payload (content + lakehouse binding together)
+5. **Verify deployment** — call `getDefinition` on each notebook to confirm code and lakehouse binding persisted
+6. **Execute notebooks sequentially** — use `POST .../jobs/instances?jobType=RunNotebook`:
+   - Pass `defaultLakehouse` with both `id` and `name` in `executionData.configuration`
+   - Run Bronze first → poll until `Completed` → run Silver → poll → run Gold → poll
+   - Check for recent jobs before submitting (prevent duplicates — see SPARK-AUTHORING-CORE.md)
+7. **Verify results** — after each notebook completes, confirm expected tables exist and row counts are reasonable
+8. **Connect Power BI to Gold** — create semantic model + report on Gold summary tables (see [Gold Layer → Power BI Consumption](#gold-layer--power-bi-consumption))
+
+### Common Failure: Stopping After Notebook Creation
+
+If the flow stops after deploying notebook code without binding or executing:
+- Notebooks will have no lakehouse context → `spark.sql()` and relative paths (`Tables/`, `Files/`) fail at runtime
+- The user sees no output or results — the architecture is set up but never tested
+- **Always complete through step 7** unless the user explicitly asks to stop at a specific step
+
+---
+
+## Gold Layer → Power BI Consumption
+
+After Gold tables are populated, connect Power BI to surface the analytics. Every Fabric lakehouse auto-provisions a **SQL analytics endpoint** — use it as the data source for a Direct Lake semantic model.
+
+### Step-by-Step
+
+1. **Discover the Gold lakehouse SQL endpoint** — call `GET /v1/workspaces/{workspaceId}/lakehouses/{goldLakehouseId}` and extract `properties.sqlEndpointProperties.connectionString` and `provisioningStatus`; wait until status is `Success`
+2. **Verify Gold tables via SQL** — connect to the SQL endpoint using `sqlcmd` (see [COMMON-CLI.md § SQL / TDS Data-Plane Access](../../common/COMMON-CLI.md#sql--tds-data-plane-access)) and confirm the target table exists:
+   ```sql
+   SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = 'nyc_taxi_daily_summary'
+   ```
+3. **Create a semantic model** — `POST /v1/workspaces/{workspaceId}/items` with `type: "SemanticModel"` then deploy definition via `updateDefinition` using TMDL format (see [ITEM-DEFINITIONS-CORE.md § SemanticModel](../../common/ITEM-DEFINITIONS-CORE.md#semanticmodel)):
+   - The model must reference the Gold lakehouse SQL endpoint as its data source
+   - Define a table mapping to the Gold summary table (e.g., `nyc_taxi_daily_summary`)
+   - Use **Direct Lake** mode — this connects directly to Delta tables in OneLake without data import
+   - Include measures for key aggregations (e.g., `Total Trips`, `Avg Fare`, `Total Revenue`)
+4. **Create a Power BI report** — `POST /v1/workspaces/{workspaceId}/items` with `type: "Report"` then deploy definition via `updateDefinition` using PBIR format (see [ITEM-DEFINITIONS-CORE.md § Report](../../common/ITEM-DEFINITIONS-CORE.md#report)):
+   - Reference the semantic model created in step 3 via `definition.pbir`
+   - Define at least one page with visuals on the Gold summary table
+   - Suggested visuals: line chart (daily trend), card (KPI totals), bar chart (by category), table (detail view)
+5. **Verify end-to-end** — use the `powerbi-consumption-cli` skill to run DAX queries against the semantic model and confirm data flows from Gold tables through to the report
+
+### Principles
+
+- **Discover SQL endpoint dynamically** — the connection string is in `properties.sqlEndpointProperties.connectionString` on the lakehouse response; never hardcode it
+- **Wait for SQL endpoint provisioning** — status must be `Success` before connecting; newly created lakehouses may take minutes to provision
+- **Prefer Direct Lake mode** — avoids data duplication; semantic model reads directly from OneLake Delta tables
+- **Match table/column names exactly** — the semantic model table definition must use the exact Delta table and column names from the Gold lakehouse
+- **For DAX query validation**, cross-reference the [powerbi-consumption-cli](../powerbi-consumption-cli/SKILL.md) skill
 
 ---
 
@@ -148,7 +240,7 @@ When a user requests a pipeline for the medallion flow, guide LLM to design with
 |-------|---------|-------------|
 | Bronze | Write-heavy | Disable V-Order, enable autoCompact, large file targets, partition by ingestion_date |
 | Silver | Balanced | Enable V-Order, adaptive query execution, partition by business date, ZORDER on filtered columns |
-| Gold | Read-heavy | V-Order, vectorized readers, adaptive execution, ZORDER on all filter columns, pre-aggregate metrics |
+| Gold | Read-heavy | V-Order (`spark.sql.parquet.vorder.default=true`), Optimize Write (`optimizeWrite.enabled=true`, `binSize=1g`), vectorized readers, adaptive execution, ZORDER on all filter columns, pre-aggregate metrics |
 
 ---
 

@@ -10,6 +10,8 @@
 - Eval datasets generated (CSV files for Bronze ingestion)
 - Sufficient capacity for 3 lakehouses (Bronze, Silver, Gold)
 
+> **Execution Rules:** See [00-overview.md](../00-overview.md#execution-rules-mandatory) — all rules apply to every test below.
+
 ## Test Cases
 
 ### MED-01: Design Medallion Architecture

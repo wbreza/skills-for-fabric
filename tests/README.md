@@ -76,6 +76,17 @@ npm run test:integration
 python -m pytest -m integration
 ```
 
+### Full Eval Runner
+```powershell
+cd tests
+.\run-full-tests.ps1
+```
+
+Optional custom working folder:
+```powershell
+.\run-full-tests.ps1 -TestFolder C:\temp\eval-run-01
+```
+
 ### Specific Test File
 ```bash
 python -m pytest tests/test_sqldw_consumption.py -v

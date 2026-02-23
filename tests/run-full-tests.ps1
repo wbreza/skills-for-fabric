@@ -1,36 +1,34 @@
 param(
     [Parameter(Mandatory = $false)]
-    [string]$TestFolder,
-    [Parameter(Mandatory = $false)]
-    [string]$Prompt = "Run all the evals inside the FabricCLITest workspace and output the result in a .md file"
+    [string]$TestFolder
 )
 
 $ErrorActionPreference = "Stop"
 
-# Resolve the repository root (script lives under tests/)
-$evalSource = Join-Path $PSScriptRoot "full-eval-tests"
+# Suppress Node.js deprecation warnings that leak from copilot internals
+$env:NODE_NO_WARNINGS = "1"
 
-# Resolve the repository root (script lives under tests/)
-$repoRoot = Split-Path -Parent $PSScriptRoot
+# Resolve paths
+$evalSource = Join-Path $PSScriptRoot "full-eval-tests"
+$repoRoot   = Split-Path -Parent $PSScriptRoot
 
 # Create or resolve TestFolder
 if (-not $TestFolder) {
     $guid = [System.Guid]::NewGuid().ToString()
     $TestFolder = Join-Path ([System.IO.Path]::GetTempPath()) $guid
 }
-
 if (-not (Test-Path $TestFolder)) {
     New-Item -ItemType Directory -Path $TestFolder -Force | Out-Null
 }
 
-Write-Host "Test folder: $TestFolder"
-Write-Host "Prompt: $Prompt"
+Write-Host "========================================="
+Write-Host "  Full Eval Runner"
+Write-Host "========================================="
+Write-Host "  Test folder: $TestFolder"
+Write-Host "========================================="
 
-
-# Clean the test folder before copying eval data
+# Clean and copy eval framework
 Get-ChildItem -Path $TestFolder -Recurse -Force | Remove-Item -Recurse -Force
-
-# Copy eval framework content into the test folder
 Copy-Item -Path (Join-Path $evalSource "*") -Destination $TestFolder -Recurse -Force
 Write-Host "Copied eval framework to: $TestFolder"
 
@@ -39,89 +37,170 @@ copilot plugin marketplace remove fabric-skills-marketplace --force
 copilot plugin marketplace add $repoRoot
 copilot plugin install fabric-skills@fabric-skills-marketplace
 
+# ---------------------------------------------------------------------------
+# Discover eval plan files
+# ---------------------------------------------------------------------------
+$plansDir = Join-Path $TestFolder "plan"
+$evalPlans = @()
+if (Test-Path $plansDir) {
+    $evalPlans += Get-ChildItem -Path $plansDir -Filter "eval-*.md" -File -Recurse
+}
 
+if ($evalPlans.Count -eq 0) {
+    Write-Error "No eval plan files found."
+    return
+}
 
-# Run copilot from inside the test folder
+Write-Host "`nFound $($evalPlans.Count) eval plan(s) to execute:`n"
+$evalPlans | ForEach-Object { Write-Host "  - $($_.Name)" }
+
+# ---------------------------------------------------------------------------
+# Run workspace cleanup (Phase 0)
+# ---------------------------------------------------------------------------
+Write-Host "`n--- Phase 0: Workspace Cleanup ---"
+$cleanupPrompt = @"
+Follow plan/00-overview.md and execute Phase 0.
+"@
 Push-Location $TestFolder
-try {
-    # $outputFile = Join-Path $TestFolder "eval_output.txt"
+try { & copilot --yolo -p $cleanupPrompt }
+catch { Write-Warning "Cleanup error: $_" }
+finally { Pop-Location }
+
+# ---------------------------------------------------------------------------
+# Result folder
+# ---------------------------------------------------------------------------
+$resultDest = Join-Path $evalSource "result"
+if (-not (Test-Path $resultDest)) {
+    New-Item -ItemType Directory -Path $resultDest -Force | Out-Null
+}
+
+# ---------------------------------------------------------------------------
+# Run each eval plan as a SEPARATE copilot session
+# ---------------------------------------------------------------------------
+$summary = @()
+
+foreach ($plan in $evalPlans) {
+    $planName = $plan.BaseName            # e.g. "eval-medallion"
+    $planRelPath = $plan.FullName.Replace($TestFolder, "").TrimStart("\", "/")
+
+    Write-Host "`n=========================================`n"
+    Write-Host "  Running: $planName"
+    Write-Host "  Plan:    $planRelPath"
+    Write-Host "`n=========================================`n"
+
+    # Execute plan according to canonical rules in 00-overview.md
+    $skillPrompt = @"
+Follow plan/00-overview.md and execute eval plan '$planRelPath'.
+"@
 
     $testStart = Get-Date
-    # $lines = @()
-    $errorMsg = $null
+    $errorMsg  = $null
 
-    # Run copilot as a separate process, capturing all output
+    Push-Location $TestFolder
     try {
-        & copilot --yolo -p "$Prompt"
+        & copilot --yolo -p $skillPrompt
     }
     catch {
         $errorMsg = $_.ToString()
     }
+    finally {
+        Pop-Location
+    }
 
-    $testEnd = Get-Date
-    $testDuration = ($testEnd - $testStart).TotalSeconds
-
-    $startText = "  Test finished. Duration: $([math]::Round($testDuration, 1)) s"
-    $lines += @{ Text = $startText; Color = "White" }
+    $testDuration = ((Get-Date) - $testStart).TotalSeconds
+    Write-Host "  Finished: $planName — Duration: $([math]::Round($testDuration, 1)) s"
     if ($errorMsg) {
-        $lines += @{ Text = "  WARNING: copilot process returned an error: $errorMsg"; Color = "Yellow" }
+        Write-Warning "  $planName error: $errorMsg"
     }
-    Write-Host $lines
 
-    # Copy result markdown files back to the checked-in result folder
-    $resultDest = Join-Path $evalSource "result"
-    if (-not (Test-Path $resultDest)) {
-        New-Item -ItemType Directory -Path $resultDest -Force | Out-Null
+    $summary += [PSCustomObject]@{
+        Plan     = $planName
+        Duration = [math]::Round($testDuration, 1)
+        Error    = $errorMsg
     }
-    $mdFiles = Get-ChildItem -Path $TestFolder -Filter "*.md" -File | Where-Object { $_.Name -ne "README.md" }
+
+    # Copy any result .md files produced
+    $mdFiles = Get-ChildItem -Path $TestFolder -Filter "*-results.md" -File 2>$null
     if ($mdFiles) {
         foreach ($f in $mdFiles) {
             Copy-Item -Path $f.FullName -Destination $resultDest -Force
         }
-        Write-Host "Copied $($mdFiles.Count) result file(s) to: $resultDest"
     }
-    else {
-        Write-Host "No result markdown files found to copy."
-    }
-    
-}
-finally {
-    Pop-Location
 }
 
+# ---------------------------------------------------------------------------
+# Print execution summary
+# ---------------------------------------------------------------------------
+Write-Host "`n========================================="
+Write-Host "  Eval Execution Summary"
+Write-Host "========================================="
+$summary | Format-Table -AutoSize
+Write-Host "Total plans executed: $($summary.Count)"
+Write-Host "Results copied to: $resultDest"
 
-## Check for regressions
+# ---------------------------------------------------------------------------
+# Generate merged eval-results.md summary
+# ---------------------------------------------------------------------------
+Write-Host "`n--- Generating merged summary ---"
 
-$regressionsPrompt = "Check if a previous set of results is available at this URL: https://github.com/gim-home/FabricSkills/blob/main/tests/full-eval-tests/result/eval-results.md
-If not, you are done (this is the first run).
-Compare the local eval-results.md (inside full-eval-tests/result) with the remote one.
-Summarize the comparison results: is this run better than the checked in run? Are there any regressions? If so, highlight them. Did the pass rate increase, decrease or stayed the same?
-Write the regression analysis into full-eval-tests/result/regression_analysis.md"
-try {
-    # $outputFile = Join-Path $TestFolder "eval_output.txt"
+# Build the list of individual result files that were produced
+$resultFiles = Get-ChildItem -Path $resultDest -Filter "eval-*-results.md" -File `
+    | Where-Object { $_.Name -ne "eval-results.md" }
 
-    $testStart = Get-Date
-    # $lines = @()
-    $errorMsg = $null
+if ($resultFiles.Count -gt 0) {
+    $summaryPrompt = @"
+Follow plan/00-overview.md and generate the merged summary in full-eval-tests/result/eval-results.md.
+"@
 
-    # Run copilot as a separate process, capturing all output
+    Push-Location $TestFolder
     try {
-        & copilot --yolo -p "$regressionsPrompt"
+        & copilot --yolo -p $summaryPrompt
     }
     catch {
-        $errorMsg = $_.ToString()
+        Write-Warning "Summary generation error: $_"
+    }
+    finally {
+        Pop-Location
     }
 
-    $testEnd = Get-Date
-    $testDuration = ($testEnd - $testStart).TotalSeconds
-
-    $startText = "  Regression analysis finished. Duration: $([math]::Round($testDuration, 1)) s"
-    $lines += @{ Text = $startText; Color = "White" }
-    if ($errorMsg) {
-        $lines += @{ Text = "  WARNING: copilot process returned an error: $errorMsg"; Color = "Yellow" }
+    # Copy the generated summary back (copilot writes into $TestFolder's copy)
+    $summaryFile = Join-Path $TestFolder "full-eval-tests" "result" "eval-results.md"
+    if (Test-Path $summaryFile) {
+        Copy-Item -Path $summaryFile -Destination $resultDest -Force
+        Write-Host "Merged summary: $resultDest\eval-results.md"
     }
-    
+    # Also check if copilot wrote it directly in the TestFolder root
+    $summaryFileAlt = Get-ChildItem -Path $TestFolder -Filter "eval-results.md" -File 2>$null | Select-Object -First 1
+    if ($summaryFileAlt -and $summaryFileAlt.FullName -ne $summaryFile) {
+        Copy-Item -Path $summaryFileAlt.FullName -Destination $resultDest -Force
+        Write-Host "Merged summary (alt): $resultDest\eval-results.md"
+    }
+}
+else {
+    Write-Warning "No individual result files found to summarize."
+}
+
+# ---------------------------------------------------------------------------
+# Regression analysis
+# ---------------------------------------------------------------------------
+Write-Host "`n--- Regression Analysis ---"
+$regressionsPrompt = @"
+Follow plan/00-overview.md and generate full-eval-tests/result/regression_analysis.md.
+"@
+Push-Location $TestFolder
+try {
+    & copilot --yolo -p $regressionsPrompt
+}
+catch {
+    Write-Warning "Regression analysis error: $_"
 }
 finally {
     Pop-Location
+}
+
+# Copy regression analysis back
+$regressionFile = Get-ChildItem -Path $TestFolder -Filter "regression_analysis.md" -Recurse -File 2>$null | Select-Object -First 1
+if ($regressionFile) {
+    Copy-Item -Path $regressionFile.FullName -Destination $resultDest -Force
+    Write-Host "Regression analysis: $resultDest\regression_analysis.md"
 }

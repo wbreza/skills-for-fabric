@@ -27,6 +27,8 @@ eventhouse-consumption-cli → validate Eventhouse data via KQL queries
 - All eval datasets generated
 - Authentication configured
 
+> **Execution Rules:** See [00-overview.md](../00-overview.md#execution-rules-mandatory) — all rules apply to every step below.
+
 ## Test Scenario: Sales Analytics Platform
 
 ### Step 0: Workspace Selection & Cleanup

@@ -12,6 +12,8 @@ eventhouse-authoring-cli (WRITE) → Eventhouse KQL Table → eventhouse-consump
 - Fabric Eventhouse provisioned with at least one KQL Database
 - Eval datasets available (sensor_readings.json)
 
+> **Execution Rules:** See [00-overview.md](../00-overview.md#execution-rules-mandatory) — all rules apply to every test below.
+
 ## Test Cases
 
 ### KAC-01: Create Table + Inline Ingest, Read Back Exactly

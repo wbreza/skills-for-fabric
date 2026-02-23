@@ -9,6 +9,8 @@
 - FabricSkills installed locally
 - Network access to GitHub releases (or mocked)
 
+> **Execution Rules:** See [00-overview.md](../00-overview.md#execution-rules-mandatory) — all rules apply to every test below.
+
 ## Test Cases
 
 ### CU-01: Basic version check
