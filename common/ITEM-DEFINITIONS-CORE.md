@@ -68,7 +68,7 @@ Not all item types support definition APIs. The subsections below document each 
 | MountedDataFactory | *(default)* | [Other Item Types](#other-item-types) |
 | Reflex | *(default)* | [Other Item Types](#other-item-types) |
 | SnowflakeDatabase | *(default)* | [Other Item Types](#other-item-types) |
-| VariableLibrary | *(default)* | [Other Item Types](#other-item-types) |
+| VariableLibrary | *(default)* | [VariableLibrary](#variablelibrary) |
 
 > Full schema index: https://github.com/microsoft/json-schemas/tree/main/fabric/item
 
@@ -335,6 +335,173 @@ runtime_version: "1.3"
 
 ---
 
+### VariableLibrary
+
+> Spec: https://learn.microsoft.com/en-us/rest/api/fabric/articles/item-management/definitions/variable-library-definition
+> REST API: https://learn.microsoft.com/en-us/rest/api/fabric/variablelibrary/items
+
+**Formats**: *(default — no format parameter needed)*
+
+> **Critical**: Variable Library does **NOT** support the `format` field in definition requests. Omit it entirely — including `"format": null"` may cause errors.
+
+| Part Path | Content | Required |
+|---|---|---|
+| `variables.json` | Variable names, types, and default values | Yes |
+| `settings.json` | Value Set ordering and library settings | Yes |
+| `valueSets/<name>.json` | Per-environment overrides | Only when using Value Sets |
+| `.platform` | Item metadata JSON | No |
+
+#### Supported Variable Types
+
+| Type | Description |
+|---|---|
+| `String` | Text values |
+| `Boolean` | true / false |
+| `Number` | Floating-point |
+| `Integer` | Whole numbers |
+| `DateTime` | ISO 8601 date-time |
+| `ItemReference` | Fabric item GUID binding (lakehouse, warehouse) |
+
+#### Decoded Content
+
+**variables.json:**
+
+```json
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/variableLibrary/definition/variables/1.0.0/schema.json",
+  "variables": [
+    {
+      "name": "lakehouse_name",
+      "note": "",
+      "type": "String",
+      "value": "bronze_lakehouse"
+    },
+    {
+      "name": "enable_logging",
+      "note": "",
+      "type": "Boolean",
+      "value": "true"
+    },
+    {
+      "name": "target_warehouse",
+      "note": "",
+      "type": "ItemReference",
+      "value": {
+        "itemId": "bbbbbbbb-1111-2222-3333-cccccccccccc",
+        "workspaceId": "aaaaaaaa-0000-1111-2222-bbbbbbbbbbbb"
+      }
+    }
+  ]
+}
+```
+
+**settings.json** (always present; `valueSetsOrder` is empty when no Value Sets are used):
+
+```json
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/variableLibrary/definition/settings/1.0.0/schema.json",
+  "valueSetsOrder": []
+}
+```
+
+When Value Sets are configured, list them in order:
+
+```json
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/variableLibrary/definition/settings/1.0.0/schema.json",
+  "valueSetsOrder": ["test", "prod"]
+}
+```
+
+Each entry in `valueSetsOrder` must have a corresponding file under `valueSets/`.
+
+**valueSets/dev.json:**
+
+```json
+{
+  "variables": [
+    { "name": "lakehouse_name", "value": "bronze_dev" },
+    { "name": "enable_logging", "value": "true" }
+  ]
+}
+```
+
+#### Notebook Integration
+
+Use `notebookutils.variableLibrary.getLibrary()` + dot notation:
+
+```python
+lib = notebookutils.variableLibrary.getLibrary("MyConfig")
+name = lib.lakehouse_name          # String
+flag = lib.enable_logging          # Returns string "true"/"false"
+
+# Boolean: compare as string — bool("false") is True in Python!
+if flag.lower() == "true": ...
+
+# ❌ WRONG — .get("lib", "var") does not exist, causes runtime failure
+```
+
+> Ref: https://learn.microsoft.com/en-us/fabric/data-engineering/notebook-utilities#variable-library-utilities
+
+#### Pipeline Integration
+
+Pipelines consume Variable Library values via `libraryVariables` in the pipeline JSON definition (sibling to `activities`):
+
+```json
+{
+  "properties": {
+    "activities": [{
+      "name": "Run ETL",
+      "type": "TridentNotebook",
+      "typeProperties": {
+        "notebookId": {
+          "value": "@pipeline().libraryVariables.notebook_id",
+          "type": "Expression"
+        }
+      }
+    }],
+    "libraryVariables": {
+      "notebook_id": {
+        "libraryName": "MyConfig",
+        "libraryId": "<guid>",
+        "variableName": "notebook_id",
+        "type": "String"
+      }
+    }
+  }
+}
+```
+
+Each `libraryVariables` entry requires: `libraryName`, `libraryId`, `variableName`, and `type`.
+
+**Pipeline type mappings** (do NOT use Variable Library type names):
+
+| Variable Library Type | Pipeline Type |
+|---|---|
+| Boolean | **Bool** |
+| Integer | **Int** |
+| Number | **Double** |
+| DateTime | **String** |
+| String | **String** |
+| ItemReference | **String** |
+
+Dynamic references must use expression objects: `{"value": "@pipeline().libraryVariables.x", "type": "Expression"}`. A bare string is treated as a literal.
+
+#### Gotchas
+
+| # | Issue | Resolution |
+|---|---|---|
+| 1 | `.get("lib", "var")` fails at runtime | Use `getLibrary("lib").var` — always dot notation |
+| 2 | `bool("false")` → `True` | Compare as string: `.lower() == "true"` |
+| 3 | Definition rejected — format field | Variable Library does not support `format`; omit entirely |
+| 4 | Pipeline variable wrong type | Map correctly: Boolean→Bool, Integer→Int, Number→Double |
+| 5 | Pipeline expression literal | Wrap in `{"value": "...", "type": "Expression"}` |
+| 6 | Pipeline variable not resolving | Include both `libraryName` and `libraryId` |
+| 7 | Value Sets ignored | Add `valueSetsOrder` to `settings.json` |
+| 8 | Value Set validation error | Create a matching file under `valueSets/` for every entry in `valueSetsOrder` |
+
+---
+
 ### Eventhouse
 
 > Spec: https://learn.microsoft.com/en-us/rest/api/fabric/articles/item-management/definitions/eventhouse-definition
@@ -400,7 +567,6 @@ The following item types also support definition APIs. See each spec link for fu
 | MountedDataFactory | `mountedDataFactory-content.json` | [Spec](https://learn.microsoft.com/en-us/rest/api/fabric/articles/item-management/definitions/mounted-data-factory-definition) |
 | Reflex | `ReflexEntities.json` | [Spec](https://learn.microsoft.com/en-us/rest/api/fabric/articles/item-management/definitions/reflex-definition) |
 | SnowflakeDatabase | `SnowflakeDatabaseProperties.json` | [Spec](https://learn.microsoft.com/en-us/rest/api/fabric/articles/item-management/definitions/snowflake-database-definition) |
-| VariableLibrary | `variables.json`, `settings.json` | [Spec](https://learn.microsoft.com/en-us/rest/api/fabric/articles/item-management/definitions/variable-library-definition) |
 
 > Full schema index: https://github.com/microsoft/json-schemas/tree/main/fabric/item
 > Item definition overview: https://learn.microsoft.com/en-us/rest/api/fabric/articles/item-management/definitions/item-definition-overview
