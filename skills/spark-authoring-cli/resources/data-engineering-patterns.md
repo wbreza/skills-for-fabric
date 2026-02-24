@@ -12,6 +12,7 @@ Essential patterns and principles for PySpark data engineering in Microsoft Fabr
 5. **Handle errors gracefully** — wrap ingestion/transformation logic in try-except with proper logging and recovery
 6. **Use MERGE for upserts** — leverage Delta Lake's `MERGE INTO` for incremental updates based on merge keys
 7. **Partition large tables** — use date or category columns for partition pruning to improve query performance
+8. **If a real public source URL is provided, ingest from that source** — download/copy into lakehouse `Files/` first, then load with Spark from lakehouse paths (do not replace with synthetic inline rows)
 
 ### Prefer
 
@@ -46,6 +47,7 @@ Guide LLM to define explicit schemas with nullable constraints, data type valida
 - **JSON**: multiLine option for nested objects
 - **ADLS Gen2**: `abfss://container@storage.dfs.core.windows.net/path`
 - **OneLake**: `abfss://workspace@onelake.dfs.fabric.microsoft.com/lakehouse.Lakehouse/Files/path`
+- **Public HTTP/HTTPS datasets**: Download/copy to lakehouse `Files/...` first, then `spark.read` from lakehouse paths for stable runtime behavior
 
 ### Validation Patterns
 - **Completeness**: Filter nulls in required fields

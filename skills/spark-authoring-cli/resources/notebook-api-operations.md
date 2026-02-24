@@ -68,7 +68,7 @@ POST /v1/workspaces/{workspaceId}/notebooks/{notebookId}/getDefinition?format=ip
 - The LRO result contains a `definition.parts[]` array; find the part whose `path` ends with `.ipynb`
 - The `payload` field is Base64-encoded (standard encoding, not URL-safe) — decode it to get raw `.ipynb` JSON
 - After decoding, **examine the actual JSON structure** to understand cell layout, metadata, and lakehouse dependencies before making changes — the decoded content is standard Jupyter `.ipynb` format (`nbformat`, `metadata`, `cells` array)
-- When constructing or modifying cells, follow the [`.ipynb` Structure Requirements](#ipynb-structure-requirements) — especially the required fields for code cells (`outputs`, `execution_count`)
+- When constructing or modifying cells, follow [`.ipynb` Validation + Fabric Nuances](#ipynb-validation--fabric-nuances) — especially the required fields for code cells (`outputs`, `execution_count`)
 
 ### Step 3 — Modify Notebook Cells
 
@@ -138,6 +138,25 @@ When `getDefinition` is called **without** `?format=ipynb`, the API returns Fabr
 - **Verify the binding after upload** — call `getDefinition` and confirm the `default_lakehouse` field matches the intended lakehouse ID
 - **Prefer `.ipynb` format** for programmatic modifications — the JSON structure is easier to parse and less error-prone than editing comment-embedded metadata in `.py` format
 - If switching a notebook's default lakehouse, ensure the new lakehouse contains the tables/files the notebook references — otherwise the notebook will fail at runtime
+
+---
+
+## Public URL Data Ingestion (Spark)
+
+When a user provides a real public dataset URL (HTTP/HTTPS), prefer ingesting the real data over generating synthetic rows.
+
+### Principles
+
+- **Do not generate synthetic inline data when a real public source is provided** for ingestion tasks
+- **Stage external files into lakehouse `Files/` first**, then read from lakehouse paths in Spark
+- **Do not rely on direct arbitrary URL reads in Spark as the default path**; network/runtime restrictions can be environment-dependent
+
+### Recommended Flow
+
+1. Download/copy the source file from public URL using Python (`urllib`/`requests`), OneLake API, or pipeline Copy activity
+2. Write it to lakehouse `Files/` (for example `Files/nyc/`)
+3. Read with Spark from lakehouse path (for example `spark.read.parquet("Files/nyc/yellow_tripdata_2024-01.parquet")`)
+4. Persist to Delta table in Bronze and continue the medallion flow
 
 ---
 
