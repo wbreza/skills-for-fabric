@@ -419,7 +419,9 @@ Each entry in `valueSetsOrder` must have a corresponding file under `valueSets/`
 
 ```json
 {
-  "variables": [
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/variableLibrary/definition/valueSet/1.0.0/schema.json",
+  "name": "dev",
+  "variableOverrides": [
     { "name": "lakehouse_name", "value": "bronze_dev" },
     { "name": "enable_logging", "value": "true" }
   ]
