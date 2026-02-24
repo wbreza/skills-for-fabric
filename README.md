@@ -89,6 +89,7 @@ For developers writing code - uses REST APIs for management, protocol-specific c
 | `sqldw-authoring-cli` | Author Warehouses, Lakehouse SQL Endpoints, and Mirrored Databases from CLI environments |
 | `spark-authoring-cli` | Develop Microsoft Fabric Spark/data engineering workflows with intelligent routing to specialized resources |
 | `eventhouse-authoring-cli` | Execute KQL management commands (table management, ingestion, policies, materialized views, functions) against Fabric Eventhouse and KQL Databases via `az rest` |
+| `powerbi-authoring-cli` | Create, manage, and deploy Power BI semantic models via `az rest` CLI against Fabric and Power BI REST APIs |
 
 ### Consumer Skills (`-consumption-`)
 

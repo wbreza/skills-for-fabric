@@ -11,6 +11,8 @@ delegates_to:
   - sqldw-consumption-cli
   - eventhouse-authoring-cli
   - eventhouse-consumption-cli
+  - powerbi-authoring-cli
+  - powerbi-consumption-cli
   - e2e-medallion-architecture
 ---
 
@@ -42,6 +44,8 @@ Route to specialized skills for endpoint-specific implementation:
 - [sqldw-consumption-cli](../../skills/sqldw-consumption-cli/SKILL.md) for read-only T-SQL analytics and exploration
 - [eventhouse-authoring-cli](../../skills/eventhouse-authoring-cli/SKILL.md) for KQL management commands — table management, ingestion, policies, materialized views, functions
 - [eventhouse-consumption-cli](../../skills/eventhouse-consumption-cli/SKILL.md) for read-only KQL queries against Eventhouse / KQL Databases
+- [powerbi-authoring-cli](../../skills/powerbi-authoring-cli/SKILL.md) for semantic model creation, TMDL deployment, refresh, and permissions via REST APIs
+- [powerbi-consumption-cli](../../skills/powerbi-consumption-cli/SKILL.md) for read-only DAX queries and semantic model metadata discovery
 - e2e-medallion-architecture for end-to-end Medallion Architecture (Bronze/Silver/Gold) lakehouse patterns
 
 ## Resources

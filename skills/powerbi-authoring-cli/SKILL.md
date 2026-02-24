@@ -1,0 +1,692 @@
+---
+name: powerbi-authoring-cli
+description: >
+  Create, manage, and deploy Microsoft Fabric Power BI semantic models via `az rest` CLI against
+  Fabric and Power BI REST APIs. Use when the user wants to: (1) create a semantic model from TMDL
+  definition files, (2) retrieve or download semantic model definitions, (3) update a semantic model
+  definition with modified TMDL, (4) trigger or manage dataset refresh operations, (5) configure
+  data sources, parameters, or permissions, (6) deploy semantic models between pipeline stages.
+  Covers Fabric Items API (CRUD) and Power BI Datasets API (refresh, data sources, permissions).
+  For read-only DAX queries, use `powerbi-consumption-cli`.
+  For fine-grained modeling changes, route to `powerbi-modeling-mcp`.
+  Triggers: "create semantic model", "upload TMDL", "download semantic model TMDL",
+  "refresh dataset", "semantic model deployment pipeline", "dataset permissions",
+  "list dataset users", "semantic model authoring".
+---
+
+> **Update Check — ONCE PER SESSION (mandatory)**
+> The first time this skill is used in a session, run the **check-updates** skill before proceeding.
+> - **GitHub Copilot CLI / VS Code**: invoke the `check-updates` skill.
+> - **Claude Code / Cowork / Cursor / Windsurf / Codex**: compare local vs remote package.json version.
+> - Skip if the check was already performed earlier in this session.
+
+> **CRITICAL NOTES**
+> 1. To find the workspace details (including its ID) from workspace name: list all workspaces and, then, use JMESPath filtering
+> 2. To find the item details (including its ID) from workspace ID, item type, and item name: list all items of that type in that workspace and, then, use JMESPath filtering
+
+# Power BI Semantic Model Authoring — CLI Skill
+
+## Table of Contents
+
+| Task | Reference | Notes |
+|---|---|---|
+| Finding Workspaces and Items in Fabric | [COMMON-CLI.md § Finding Workspaces and Items in Fabric](../../common/COMMON-CLI.md#finding-workspaces-and-items-in-fabric) | **Mandatory** — *READ link first* [needed for finding workspace id by its name or item id by its name, item type, and workspace id] |
+| Fabric Topology & Key Concepts | [COMMON-CORE.md § Fabric Topology & Key Concepts](../../common/COMMON-CORE.md#fabric-topology--key-concepts) | Hierarchy; Finding Things in Fabric |
+| Environment URLs | [COMMON-CORE.md § Environment URLs](../../common/COMMON-CORE.md#environment-urls) | Production (Public Cloud) |
+| Authentication & Token Acquisition | [COMMON-CORE.md § Authentication & Token Acquisition](../../common/COMMON-CORE.md#authentication--token-acquisition) | Wrong audience = 401; covers token audiences, delegated vs app permissions, OAuth flows, identity types, and Entra app registration |
+| Core Control-Plane REST APIs | [COMMON-CORE.md § Core Control-Plane REST APIs](../../common/COMMON-CORE.md#core-control-plane-rest-apis) | Includes workspace/item CRUD, resolve-by-name, pagination, LRO polling, and rate-limiting patterns |
+| OneLake Data Access | [COMMON-CORE.md § OneLake Data Access](../../common/COMMON-CORE.md#onelake-data-access) | Requires `storage.azure.com` token, not Fabric token |
+| Job Execution | [COMMON-CORE.md § Job Execution](../../common/COMMON-CORE.md#job-execution) | Run On-Demand Job; Get / Cancel Job |
+| Capacity Management | [COMMON-CORE.md § Capacity Management](../../common/COMMON-CORE.md#capacity-management) | List Capacities; Assign Workspace to Capacity |
+| Gotchas, Best Practices & Troubleshooting | [COMMON-CORE.md § Gotchas, Best Practices & Troubleshooting](../../common/COMMON-CORE.md#gotchas-best-practices--troubleshooting) | Common Errors; Best Practices |
+| Definition Envelope | [ITEM-DEFINITIONS-CORE.md § Definition Envelope](../../common/ITEM-DEFINITIONS-CORE.md#definition-envelope) | Definition payload structure |
+| Per-Item-Type Definitions | [ITEM-DEFINITIONS-CORE.md § Per-Item-Type Definitions](../../common/ITEM-DEFINITIONS-CORE.md#per-item-type-definitions) | Support matrix, decoded content, part paths — [REST specs](../../common/COMMON-CORE.md#item-creation), [CLI recipes](../../common/COMMON-CLI.md#item-crud-operations) |
+| SemanticModel Definition | [ITEM-DEFINITIONS-CORE.md § SemanticModel](../../common/ITEM-DEFINITIONS-CORE.md#semanticmodel) | TMDL format preferred; required parts: `definition.pbism`, `database.tmdl`, `model.tmdl`, table files |
+| Tool Selection Rationale | [COMMON-CLI.md § Tool Selection Rationale](../../common/COMMON-CLI.md#tool-selection-rationale) ||
+| Authentication Recipes | [COMMON-CLI.md § Authentication Recipes](../../common/COMMON-CLI.md#authentication-recipes) | `az login` flows, environment detection, token acquisition, and debugging |
+| Fabric Control-Plane API via `az rest` | [COMMON-CLI.md § Fabric Control-Plane API via `az rest`](../../common/COMMON-CLI.md#fabric-control-plane-api-via-az-rest) | **Always pass `--resource`**; includes workspace/item operations, pagination, and LRO patterns |
+| OneLake Data Access via `curl` | [COMMON-CLI.md § OneLake Data Access via `curl`](../../common/COMMON-CLI.md#onelake-data-access-via-curl) | Use `curl` not `az rest` (different token audience) |
+| Job Execution (CLI) | [COMMON-CLI.md § Job Execution](../../common/COMMON-CLI.md#job-execution) | Run notebooks/pipelines, refresh semantic models, check/cancel jobs |
+| OneLake Shortcuts | [COMMON-CLI.md § OneLake Shortcuts](../../common/COMMON-CLI.md#onelake-shortcuts) | Create a Shortcut; List Shortcuts; Delete a Shortcut |
+| Capacity Management (CLI) | [COMMON-CLI.md § Capacity Management](../../common/COMMON-CLI.md#capacity-management) | List Capacities; Assign Workspace to Capacity |
+| Composite Recipes | [COMMON-CLI.md § Composite Recipes](../../common/COMMON-CLI.md#composite-recipes) | End-to-end workspace→lakehouse→file, SQL endpoint→query, and notebook execution recipes |
+| Gotchas & Troubleshooting (CLI-Specific) | [COMMON-CLI.md § Gotchas & Troubleshooting (CLI-Specific)](../../common/COMMON-CLI.md#gotchas--troubleshooting-cli-specific) | `az rest` audience, shell escaping, token expiry |
+| Quick Reference | [COMMON-CLI.md § Quick Reference](../../common/COMMON-CLI.md#quick-reference) | `az rest` Template; Token Audience ↔ CLI Tool Matrix |
+| DAX Queries & Metadata Discovery | [powerbi-consumption-cli](../powerbi-consumption-cli/SKILL.md) | Read-only DAX queries; use for post-creation validation |
+| TMDL Syntax & Modeling Best Practices | [tmdl-authoring-guide.md](./references/tmdl-authoring-guide.md) | TMDL syntax rules, naming conventions, column/measure rules, relationships, Direct Lake |
+| Retrieving Semantic Model Properties | [semantic-model-properties-guide.md](./references/semantic-model-properties-guide.md) | Maps each property to correct API surface (Fabric Items vs Power BI Datasets vs TMDL) |
+| Tool Stack | [SKILL.md § Tool Stack](#tool-stack) | `az rest` (primary), `jq` (JSON parsing), `base64` encoding |
+| Authentication & API Audiences | [SKILL.md § Authentication & API Audiences](#authentication--api-audiences) | Two audiences: Fabric API vs Power BI Datasets API |
+| Must/Prefer/Avoid | [SKILL.md § Must/Prefer/Avoid](#mustpreferavoid) | Guardrails for semantic model authoring |
+| TMDL File Structure | [SKILL.md § TMDL File Structure](#tmdl-file-structure) | Required parts, cross-ref to ITEM-DEFINITIONS-CORE.md |
+| Minimal TMDL Content Examples | [SKILL.md § Minimal TMDL Content Examples](#minimal-tmdl-content-examples) | `definition.pbism`, `database.tmdl`, `model.tmdl`, tables, measures |
+| Create Semantic Model | [SKILL.md § Create Semantic Model](#create-semantic-model) | Full lifecycle: TMDL → base64 → payload → POST → LRO |
+| Get/Download Definition | [SKILL.md § Get/Download Definition](#getdownload-definition) | POST getDefinition → poll LRO → decode TMDL |
+| Update Definition | [SKILL.md § Update Definition](#update-definition) | Must include ALL parts; never include `.platform` |
+| Authoring Scope Matrix | [SKILL.md § Authoring Scope Matrix](#authoring-scope-matrix) | What Fabric API supports vs what to avoid |
+| Refresh Operations | [SKILL.md § Refresh Operations](#refresh-operations) | Trigger, cancel, history, schedule (Power BI API) |
+| Data Sources & Parameters | [SKILL.md § Data Sources & Parameters](#data-sources--parameters) | Get/update data sources and parameters |
+| Permissions | [SKILL.md § Permissions](#permissions) | Grant/update dataset user permissions |
+| Deployment Pipelines | [SKILL.md § Deployment Pipelines](#deployment-pipelines) | List, get stages, deploy between stages |
+| Agentic Workflow | [SKILL.md § Agentic Workflow](#agentic-workflow) | Step-by-step: discover → create → verify → refresh → validate |
+| Troubleshooting | [SKILL.md § Troubleshooting](#troubleshooting) | Common errors table: LRO, auth, TMDL encoding, refresh |
+| Examples | [SKILL.md § Examples](#examples) | Create model, download definition, refresh, deploy |
+
+---
+
+## Tool Stack
+
+| Tool | Role | Install |
+|---|---|---|
+| `az` CLI | **Primary**: `az rest` for Fabric and Power BI REST API calls, `az login` for auth. | Pre-installed in most dev environments |
+| `jq` | Parse JSON from `az rest` responses | Pre-installed or trivial |
+| `base64` (Linux/macOS) / `[Convert]::ToBase64String` (PowerShell) | Encode TMDL file content for definition payloads | Built-in |
+
+> **Agent check** — verify before first operation:
+> ```bash
+> az version 2>/dev/null || echo "INSTALL: https://learn.microsoft.com/cli/azure/install-azure-cli"
+> ```
+
+---
+
+## Authentication & API Audiences
+
+This skill uses **two distinct API audiences**. Using the wrong audience returns a 401.
+
+| API | Audience (`--resource`) | Use For |
+|---|---|---|
+| Fabric Items API | `https://api.fabric.microsoft.com` | Create/get/update/delete semantic model definitions, list items, LRO polling |
+| Power BI Datasets API | `https://analysis.windows.net/powerbi/api` | Refresh, data sources, parameters, permissions, deployment pipelines |
+
+```bash
+# Fabric Items API — semantic model definition operations
+az rest --method post \
+  --resource "https://api.fabric.microsoft.com" \
+  --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/semanticModels" \
+  ...
+
+# Power BI Datasets API — refresh, data sources, permissions
+az rest --method post \
+  --resource "https://analysis.windows.net/powerbi/api" \
+  --url "https://api.powerbi.com/v1.0/myorg/groups/$WS_ID/datasets/$DATASET_ID/refreshes" \
+  ...
+```
+
+---
+
+## Must/Prefer/Avoid
+
+### MUST DO
+
+- **Always pass `--resource`** to `az rest` — omitting it causes silent auth failures. Use the correct audience per the table above.
+- **Always pass `--headers "Content-Type=application/json"`** on POST/PATCH/PUT calls with a `--body` to the Power BI Datasets API — omitting it causes `Unsupported Media Type` errors.
+- **Include ALL definition parts** in `updateDefinition` — modified + unmodified. The API replaces the entire definition; omitting parts deletes them.
+- **Never include `.platform`** in `updateDefinition` payloads — it is Git integration metadata and causes errors.
+- **Poll LRO to completion** — `createItemWithDefinition`, `getDefinition`, and `updateDefinition` return `202 Accepted` with an `Operation-Id` header. Poll until terminal state.
+- **Base64-encode TMDL content** — all `payload` values in definition parts must be base64-encoded.
+- **Use `///` for descriptions** in TMDL — place above the object declaration (`/// Customer dimension table`).
+- **Single-quote names with special chars** — names containing spaces, `.`, `=`, `:`, or `'` must be wrapped in single quotes in TMDL.
+- **Include `formatString`** for every measure in TMDL.
+- **Verify workspace has capacity** before creating a semantic model — call `GET /v1/workspaces/{id}` and check `capacityId`.
+
+### PREFER
+
+- **`createItemWithDefinition`** (single POST) over create-then-update for new semantic models.
+- **TMDL format** over TMSL — TMDL is text-based, diff-friendly, and the preferred format for Fabric.
+- **Measures before columns** in TMDL table files — follows TMDL convention.
+- **Multi-line DAX in triple backticks** — improves readability for complex expressions.
+- **Route fine-grained changes to `powerbi-modeling-mcp`** — for adding/modifying individual measures, columns, or relationships, the MCP server is more efficient than full definition round-trips.
+- **Get definition before updating** — always retrieve the current definition, modify, then POST back to avoid overwriting concurrent changes.
+- **Cross-reference `powerbi-consumption-cli`** for post-creation validation — run DAX queries to verify measures, relationships, and data.
+
+### AVOID
+
+- **`updateDefinition` for small changes** — a full definition round-trip is heavy; route to `powerbi-modeling-mcp` for individual object edits.
+- **Report creation** — not supported by this skill. Reports require a separate definition format (PBIR/PBIR-Legacy).
+- **`lineageTag` on new objects** — TMDL auto-generates lineage tags; adding them manually causes conflicts.
+- **`//` comments in TMDL** — not supported. Use `///` descriptions instead.
+- **`description` property in TMDL** — use `///` syntax above the object instead.
+- **Hardcoded workspace/item IDs** — resolve dynamically via REST API (see [COMMON-CLI.md § Finding Workspaces and Items in Fabric](../../common/COMMON-CLI.md#finding-workspaces-and-items-in-fabric)).
+- **Sending only modified parts in `updateDefinition`** — the API replaces the full definition; missing parts are deleted.
+
+---
+
+## TMDL File Structure
+
+For the full definition envelope and part paths, see [ITEM-DEFINITIONS-CORE.md § SemanticModel](../../common/ITEM-DEFINITIONS-CORE.md#semanticmodel).
+
+Required TMDL parts for `createItemWithDefinition` and `updateDefinition`:
+
+| Part Path | Content | Required |
+|---|---|---|
+| `definition.pbism` | Semantic model connection settings | Yes |
+| `definition/database.tmdl` | Database properties (compatibility level) | Yes |
+| `definition/model.tmdl` | Model properties (culture, default summarization) | Yes |
+| `definition/tables/<TableName>.tmdl` | Per-table: columns, measures, partitions | Yes (≥1) |
+
+> **Critical**: `updateDefinition` must include ALL parts — modified and unmodified. The API replaces the entire definition. Never include `.platform` in update payloads.
+
+For TMDL syntax rules, naming conventions, and modeling best practices, see [tmdl-authoring-guide.md](./references/tmdl-authoring-guide.md).
+
+---
+
+## Minimal TMDL Content Examples
+
+### definition.pbism
+
+```json
+{
+    "version": "4.2",
+    "settings": {
+        "qnaEnabled": true
+    }
+}
+```
+
+### database.tmdl
+
+```tmdl
+compatibilityLevel: 1604
+```
+
+### model.tmdl
+
+```tmdl
+model Model
+	culture: en-US
+	discourageImplicitMeasures
+```
+
+### Import-Mode Table
+
+```tmdl
+table Customer
+
+	/// Total number of customers
+	measure '# Customers' = COUNTROWS(Customer)
+		formatString: #,##0
+
+	column CustomerId
+		dataType: int64
+		isHidden
+		isKey
+		summarizeBy: none
+		sourceColumn: CustomerId
+
+	column 'Customer Name'
+		dataType: string
+		sourceColumn: CustomerName
+
+	partition Customer = m
+		mode: import
+		source =
+			let
+				Source = Sql.Database(#"Server", #"Database"),
+				Customer = Source{[Schema="dbo", Item="Customer"]}[Data]
+			in
+				Customer
+```
+
+### Direct Lake Table
+
+````tmdl
+expression DL_Lakehouse =
+	let
+		Source = AzureStorage.DataLake("https://onelake.dfs.fabric.microsoft.com/<WorkspaceId>/<LakehouseId>", [HierarchicalNavigation=true])
+	in
+		Source
+
+table Sales
+
+	/// Total revenue
+	measure 'Total Sales' = ```
+			SUMX(
+				Sales,
+				Sales[Quantity] * Sales[UnitPrice]
+			)
+			```
+		formatString: \$#,##0.00
+
+	column SalesKey
+		dataType: int64
+		isHidden
+		isKey
+		summarizeBy: none
+		sourceColumn: sales_key
+
+	column Quantity
+		dataType: int64
+		sourceColumn: quantity
+
+	column UnitPrice
+		dataType: decimal
+		summarizeBy: none
+		sourceColumn: unit_price
+
+	partition Sales = entity
+		mode: directLake
+		source
+			entityName: Sales
+			expressionSource: DL_Lakehouse
+````
+
+---
+
+## Create Semantic Model
+
+Full lifecycle: author TMDL → base64-encode → construct payload → POST → poll LRO.
+
+Per [COMMON-CLI.md § Item CRUD Operations](../../common/COMMON-CLI.md#item-crud-operations) and [ITEM-DEFINITIONS-CORE.md § Definition Envelope](../../common/ITEM-DEFINITIONS-CORE.md#definition-envelope):
+
+```bash
+WS_ID="<workspaceId>"
+
+# 1. Base64-encode each TMDL file
+PBISM=$(base64 -w 0 < definition.pbism)
+DB=$(base64 -w 0 < definition/database.tmdl)
+MODEL=$(base64 -w 0 < definition/model.tmdl)
+TABLE=$(base64 -w 0 < definition/tables/Customer.tmdl)
+
+# 2. Construct payload and create — use --verbose to capture HTTP status and LRO headers
+az rest --method post --verbose \
+  --resource "https://api.fabric.microsoft.com" \
+  --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/semanticModels" \
+  --headers "Content-Type=application/json" \
+  --body "{
+    \"displayName\": \"MySalesModel\",
+    \"definition\": {
+      \"parts\": [
+        {\"path\": \"definition.pbism\", \"payload\": \"$PBISM\", \"payloadType\": \"InlineBase64\"},
+        {\"path\": \"definition/database.tmdl\", \"payload\": \"$DB\", \"payloadType\": \"InlineBase64\"},
+        {\"path\": \"definition/model.tmdl\", \"payload\": \"$MODEL\", \"payloadType\": \"InlineBase64\"},
+        {\"path\": \"definition/tables/Customer.tmdl\", \"payload\": \"$TABLE\", \"payloadType\": \"InlineBase64\"}
+      ]
+    }
+  }"
+```
+
+> **PowerShell** — use `[Convert]::ToBase64String([System.IO.File]::ReadAllBytes("file"))` instead of `base64 -w 0`.
+
+If the response is `202 Accepted`, poll using the LRO pattern from [COMMON-CLI.md § Long-Running Operations](../../common/COMMON-CLI.md#long-running-operations-lro-pattern).
+
+---
+
+## Get/Download Definition
+
+Retrieve TMDL definition for backup, migration, or inspection. `getDefinition` is a **POST** (not GET).
+
+```bash
+WS_ID="<workspaceId>"
+MODEL_ID="<semanticModelId>"
+
+# 1. Request definition — may return 200 (inline) or 202 (LRO)
+RESPONSE=$(az rest --method post --verbose \
+  --resource "https://api.fabric.microsoft.com" \
+  --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/semanticModels/$MODEL_ID/getDefinition?format=TMDL" \
+  --body '{}' \
+  --output json 2>/dev/null)
+
+# 2. If 202, poll the Location header URL until Succeeded, then GET /result
+
+# 3. Decode each part
+echo "$RESPONSE" | jq -r '.definition.parts[] | .path + " " + .payload' | \
+while read -r path payload; do
+  mkdir -p "$(dirname "$path")"
+  echo "$payload" | base64 -d > "$path"
+done
+```
+
+---
+
+## Update Definition
+
+> **Critical rules**: Must include ALL parts (modified + unmodified). Never include `.platform`. The API replaces the entire definition — omitted parts are deleted.
+
+```bash
+WS_ID="<workspaceId>"
+MODEL_ID="<semanticModelId>"
+
+# 1. Get current definition (see Get/Download Definition above)
+# 2. Modify the relevant TMDL files
+# 3. Re-encode ALL parts and POST
+
+az rest --method post \
+  --resource "https://api.fabric.microsoft.com" \
+  --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/semanticModels/$MODEL_ID/updateDefinition" \
+  --body "{
+    \"definition\": {
+      \"format\": \"TMDL\",
+      \"parts\": [
+        {\"path\": \"definition.pbism\", \"payload\": \"$PBISM\", \"payloadType\": \"InlineBase64\"},
+        {\"path\": \"definition/database.tmdl\", \"payload\": \"$DB\", \"payloadType\": \"InlineBase64\"},
+        {\"path\": \"definition/model.tmdl\", \"payload\": \"$MODEL\", \"payloadType\": \"InlineBase64\"},
+        {\"path\": \"definition/tables/Customer.tmdl\", \"payload\": \"$TABLE\", \"payloadType\": \"InlineBase64\"}
+      ]
+    }
+  }"
+```
+
+Use `?updateMetadata=true` query parameter only when the `.platform` file must be included to update display name or description via definition.
+
+---
+
+## Authoring Scope Matrix
+
+| Operation | Supported | Method |
+|---|---|---|
+| Create semantic model with TMDL | ✅ | `POST /v1/workspaces/{id}/semanticModels` with definition |
+| Get/download TMDL definition | ✅ | `POST .../semanticModels/{id}/getDefinition?format=TMDL` |
+| Update full TMDL definition | ✅ | `POST .../semanticModels/{id}/updateDefinition` |
+| Delete semantic model | ✅ | `DELETE /v1/workspaces/{id}/semanticModels/{id}` |
+| Refresh dataset | ✅ | Power BI Datasets API (Phase 4) |
+| Add/modify single measure or column | ⚠️ Route to `powerbi-modeling-mcp` | Full definition round-trip is inefficient |
+| Create reports | ❌ | Not in scope — separate definition format (PBIR) |
+
+---
+
+## Refresh Operations
+
+All refresh operations use the **Power BI Datasets API** audience (`https://analysis.windows.net/powerbi/api`).
+
+```bash
+WS_ID="<workspaceId>"
+DATASET_ID="<semanticModelId>"
+PBI="https://api.powerbi.com/v1.0/myorg"
+
+# Trigger full refresh
+az rest --method post --verbose \
+  --resource "https://analysis.windows.net/powerbi/api" \
+  --url "$PBI/groups/$WS_ID/datasets/$DATASET_ID/refreshes" \
+  --headers "Content-Type=application/json" \
+  --body '{"notifyOption": "NoNotification"}'
+
+# Get refresh history (latest first)
+az rest --method get \
+  --resource "https://analysis.windows.net/powerbi/api" \
+  --url "$PBI/groups/$WS_ID/datasets/$DATASET_ID/refreshes?\$top=5"
+
+# Cancel an in-progress refresh
+az rest --method delete \
+  --resource "https://analysis.windows.net/powerbi/api" \
+  --url "$PBI/groups/$WS_ID/datasets/$DATASET_ID/refreshes/<refreshId>"
+
+# Get refresh schedule
+az rest --method get \
+  --resource "https://analysis.windows.net/powerbi/api" \
+  --url "$PBI/groups/$WS_ID/datasets/$DATASET_ID/refreshSchedule"
+
+# Update refresh schedule
+az rest --method patch \
+  --resource "https://analysis.windows.net/powerbi/api" \
+  --url "$PBI/groups/$WS_ID/datasets/$DATASET_ID/refreshSchedule" \
+  --headers "Content-Type=application/json" \
+  --body '{
+    "value": {
+      "enabled": true,
+      "days": ["Monday", "Wednesday", "Friday"],
+      "times": ["02:00", "14:00"],
+      "localTimeZoneId": "UTC"
+    }
+  }'
+```
+
+---
+
+## Data Sources & Parameters
+
+```bash
+# Get data sources for a dataset
+az rest --method get \
+  --resource "https://analysis.windows.net/powerbi/api" \
+  --url "$PBI/groups/$WS_ID/datasets/$DATASET_ID/datasources"
+
+# Get parameters
+az rest --method get \
+  --resource "https://analysis.windows.net/powerbi/api" \
+  --url "$PBI/groups/$WS_ID/datasets/$DATASET_ID/parameters"
+
+# Update parameters
+az rest --method post \
+  --resource "https://analysis.windows.net/powerbi/api" \
+  --url "$PBI/groups/$WS_ID/datasets/$DATASET_ID/Default.UpdateParameters" \
+  --headers "Content-Type=application/json" \
+  --body '{
+    "updateDetails": [
+      {"name": "Server", "newValue": "newserver.database.windows.net"},
+      {"name": "Database", "newValue": "ProductionDB"}
+    ]
+  }'
+```
+
+> After updating parameters or data source credentials, trigger a refresh for changes to take effect.
+
+---
+
+## Permissions
+
+```bash
+# List dataset users
+az rest --method get \
+  --resource "https://analysis.windows.net/powerbi/api" \
+  --url "$PBI/groups/$WS_ID/datasets/$DATASET_ID/users"
+
+# Grant dataset permissions to a user
+az rest --method post \
+  --resource "https://analysis.windows.net/powerbi/api" \
+  --url "$PBI/groups/$WS_ID/datasets/$DATASET_ID/users" \
+  --headers "Content-Type=application/json" \
+  --body '{
+    "identifier": "user@contoso.com",
+    "principalType": "User",
+    "datasetUserAccessRight": "Read"
+  }'
+
+# Update existing user permissions
+az rest --method put \
+  --resource "https://analysis.windows.net/powerbi/api" \
+  --url "$PBI/groups/$WS_ID/datasets/$DATASET_ID/users" \
+  --headers "Content-Type=application/json" \
+  --body '{
+    "identifier": "user@contoso.com",
+    "principalType": "User",
+    "datasetUserAccessRight": "ReadReshare"
+  }'
+```
+
+Permission levels: `Read`, `ReadReshare`, `ReadExplore`, `ReadReshareExplore`.
+
+---
+
+## Deployment Pipelines
+
+Deployment pipelines use the **Fabric API** audience (`https://api.fabric.microsoft.com`).
+
+```bash
+FABRIC="https://api.fabric.microsoft.com/v1"
+
+# List deployment pipelines
+az rest --method get \
+  --resource "https://api.fabric.microsoft.com" \
+  --url "$FABRIC/deploymentPipelines"
+
+# Get pipeline stages
+az rest --method get \
+  --resource "https://api.fabric.microsoft.com" \
+  --url "$FABRIC/deploymentPipelines/<pipelineId>/stages"
+
+# Deploy from one stage to the next (e.g., Dev → Test)
+az rest --method post \
+  --resource "https://api.fabric.microsoft.com" \
+  --url "$FABRIC/deploymentPipelines/<pipelineId>/deploy" \
+  --headers "Content-Type=application/json" \
+  --body '{
+    "sourceStageOrder": 0,
+    "targetStageOrder": 1,
+    "items": [
+      {
+        "sourceItemId": "<semanticModelId>",
+        "itemType": "SemanticModel"
+      }
+    ],
+    "options": {
+      "allowCreateArtifact": true,
+      "allowOverwriteArtifact": true
+    }
+  }'
+```
+
+> Omit the `items` array to deploy all items in the stage. The deploy call returns `202 Accepted` — poll using the [LRO pattern](../../common/COMMON-CLI.md#long-running-operations-lro-pattern).
+
+---
+
+## Agentic Workflow
+
+### Tool Selection Priority
+
+1. **`powerbi-modeling-mcp` available** → use MCP tools for fine-grained object changes (measures, columns, relationships)
+2. **MCP unavailable, TMDL files available** → edit TMDL files directly, deploy via `az rest` updateDefinition
+3. **MCP unavailable, workspace only** → use this skill: getDefinition → edit TMDL → updateDefinition
+
+### Workflow Steps
+
+1. **Discover workspace** → list workspaces, find target by name (see [COMMON-CLI.md § Finding Workspaces and Items](../../common/COMMON-CLI.md#finding-workspaces-and-items-in-fabric))
+2. **List semantic models** → `GET /v1/workspaces/{id}/semanticModels` to find existing models or confirm name availability
+3. **Analyze source schema** → inspect source tables/columns via SQL, DAX, or Lakehouse metadata to inform star schema design
+4. **Design star schema** → identify fact and dimension tables, define relationship keys, plan measures
+5. **Author TMDL files** → create `definition.pbism`, `database.tmdl`, `model.tmdl`, and table files per [Minimal TMDL Content Examples](#minimal-tmdl-content-examples) and [tmdl-authoring-guide.md](./references/tmdl-authoring-guide.md)
+6. **Create relationships** → define in table TMDL files **before** creating measures that depend on them
+7. **Create measures** → add explicit measures with `formatString` for all aggregatable values
+8. **Deploy** → base64-encode all parts → POST createItemWithDefinition (see [Create Semantic Model](#create-semantic-model))
+9. **Verify** → run validation checks (see below)
+10. **Refresh** → trigger dataset refresh via [Refresh Operations](#refresh-operations)
+11. **Validate with DAX** → use [powerbi-consumption-cli](../powerbi-consumption-cli/SKILL.md) to run DAX queries against the deployed model
+
+### Post-Creation Validation
+
+- **TMDL structure** — verify all required parts are present (definition.pbism, database.tmdl, model.tmdl, ≥1 table)
+- **Test measures** — run `EVALUATE { [Measure Name] }` for each measure via DAX
+- **Verify relationships** — confirm cardinality, cross-filter direction, matching `dataType` on both sides
+- **Verify columns** — confirm `sourceColumn` mappings and `dataType` match source schema
+- **Check for duplicates** — no duplicate measure names or orphan objects
+
+---
+
+## Troubleshooting
+
+> **Early-abort rule**: If **both** `getDefinition` returns `404 EntityNotFound` (on an item you can list/GET) **and** the Power BI refresh API returns `403 Forbidden` with `"identity None"`, **stop retrying immediately** — the user almost certainly has only Viewer role on the workspace. Verify by calling `GET /v1/workspaces/{id}/roleAssignments`; if that also returns `403 InsufficientWorkspaceRole`, confirm to the user they need Contributor or higher role. Do **not** retry with different URL formats, endpoints, or parameters — the issue is permissions, not API usage.
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `403 Forbidden` with `"identity None"` on Power BI API | User has Viewer role — refresh, data sources, and permissions APIs require Contributor+ | **Stop immediately.** Ask user to request Contributor/Member/Admin role on the workspace |
+| `404 EntityNotFound` on getDefinition but item exists in list | Insufficient permissions masquerading as 404 — getDefinition requires Contributor+ | Check workspace role first; do not retry with different URL formats |
+| `403 InsufficientWorkspaceRole` on roleAssignments | User is Viewer on the workspace | Confirms Viewer role — all authoring and most read operations are blocked |
+| `401 Unauthorized` on Fabric API | Wrong or missing `--resource` | Use `--resource "https://api.fabric.microsoft.com"` |
+| `401 Unauthorized` on Power BI API | Wrong audience | Use `--resource "https://analysis.windows.net/powerbi/api"` |
+| `411 Length Required` on getDefinition | Missing request body | Pass `--body '{}'` — getDefinition is a POST |
+| LRO poll never completes | Token expired during long operation | Re-acquire token in poll loop; increase Retry-After interval |
+| `202 Accepted` but no result | Didn't follow LRO to completion | Poll `Location` header URL until `Succeeded`, then GET `/result` |
+| TMDL validation error on create/update | Syntax error in TMDL content | Check TMDL rules in [tmdl-authoring-guide.md](./references/tmdl-authoring-guide.md); validate before encoding |
+| Parts missing after updateDefinition | Only modified parts were sent | Must include ALL parts (modified + unmodified) in every update |
+| Error including `.platform` in update | `.platform` not accepted by default | Remove `.platform` from parts, or use `?updateMetadata=true` |
+| Base64 decode produces garbled content | Wrong encoding or line wrapping | Use `base64 -w 0` (no line wrap) or `[Convert]::ToBase64String()` |
+| Refresh fails with data source error | Credentials expired or parameters wrong | Check data sources and parameters; update credentials if needed |
+| Deployment pipeline fails | Workspace not assigned to stage | Assign workspace to pipeline stage before deploying |
+| `lineageTag` conflict on new objects | Manually added `lineageTag` | Remove `lineageTag` from new objects — it is auto-generated |
+| DAX error testing measures | Measure name case mismatch | DAX measure names are case-sensitive; match exactly |
+
+---
+
+## Examples
+
+### Create a Semantic Model from TMDL
+
+```bash
+WS_ID="<workspaceId>"
+
+# Encode all TMDL files
+PBISM=$(base64 -w 0 < definition.pbism)
+DB=$(base64 -w 0 < definition/database.tmdl)
+MODEL=$(base64 -w 0 < definition/model.tmdl)
+CUSTOMER=$(base64 -w 0 < definition/tables/Customer.tmdl)
+SALES=$(base64 -w 0 < definition/tables/Sales.tmdl)
+
+az rest --method post --verbose \
+  --resource "https://api.fabric.microsoft.com" \
+  --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/semanticModels" \
+  --headers "Content-Type=application/json" \
+  --body "{
+    \"displayName\": \"SalesModel\",
+    \"definition\": {
+      \"parts\": [
+        {\"path\": \"definition.pbism\", \"payload\": \"$PBISM\", \"payloadType\": \"InlineBase64\"},
+        {\"path\": \"definition/database.tmdl\", \"payload\": \"$DB\", \"payloadType\": \"InlineBase64\"},
+        {\"path\": \"definition/model.tmdl\", \"payload\": \"$MODEL\", \"payloadType\": \"InlineBase64\"},
+        {\"path\": \"definition/tables/Customer.tmdl\", \"payload\": \"$CUSTOMER\", \"payloadType\": \"InlineBase64\"},
+        {\"path\": \"definition/tables/Sales.tmdl\", \"payload\": \"$SALES\", \"payloadType\": \"InlineBase64\"}
+      ]
+    }
+  }"
+```
+
+### Download a Semantic Model Definition
+
+```bash
+WS_ID="<workspaceId>"
+MODEL_ID="<semanticModelId>"
+
+# Get definition (may return 202 — follow LRO)
+RESULT=$(az rest --method post \
+  --resource "https://api.fabric.microsoft.com" \
+  --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/semanticModels/$MODEL_ID/getDefinition?format=TMDL" \
+  --body '{}' --output json)
+
+# Decode and save all parts
+echo "$RESULT" | jq -r '.definition.parts[] | .path + "\t" + .payload' | \
+while IFS=$'\t' read -r path payload; do
+  mkdir -p "$(dirname "$path")"
+  echo "$payload" | base64 -d > "$path"
+  echo "Saved: $path"
+done
+```
+
+### Trigger a Refresh and Check Status
+
+```bash
+WS_ID="<workspaceId>"
+DATASET_ID="<semanticModelId>"
+PBI="https://api.powerbi.com/v1.0/myorg"
+
+# Trigger refresh
+az rest --method post \
+  --resource "https://analysis.windows.net/powerbi/api" \
+  --url "$PBI/groups/$WS_ID/datasets/$DATASET_ID/refreshes" \
+  --body '{"type": "Full"}'
+
+# Check latest refresh status
+az rest --method get \
+  --resource "https://analysis.windows.net/powerbi/api" \
+  --url "$PBI/groups/$WS_ID/datasets/$DATASET_ID/refreshes?\$top=1"
+```
+
+### Deploy to Production via Pipeline
+
+```bash
+FABRIC="https://api.fabric.microsoft.com/v1"
+PIPELINE_ID="<pipelineId>"
+
+# Deploy from Test (stage 1) to Production (stage 2)
+az rest --method post \
+  --resource "https://api.fabric.microsoft.com" \
+  --url "$FABRIC/deploymentPipelines/$PIPELINE_ID/deploy" \
+  --body '{
+    "sourceStageOrder": 1,
+    "targetStageOrder": 2,
+    "items": [
+      {"sourceItemId": "<semanticModelId>", "itemType": "SemanticModel"}
+    ],
+    "options": {
+      "allowCreateArtifact": true,
+      "allowOverwriteArtifact": true
+    }
+  }'
+```

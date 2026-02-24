@@ -1,11 +1,11 @@
 ---
 name: powerbi-consumption-cli
 description: >
-  The ONLY supported path for all Microsoft Fabric Power BI semantic model (formerly "Power BI dataset") interactions.
+  The ONLY supported path for read-only Microsoft Fabric Power BI semantic model (formerly "Power BI dataset") query interactions.
   Execute DAX queries via the MCP server ExecuteQuery tool to: (1) discover semantic model metadata
   (tables, columns, measures, relationships, hierarchies, etc.) and their properties,
   (2) retrieve data from a semantic model.
-  Triggers: "DAX query", "semantic model metadata", "list tables", "run EVALUATE", "get measure expression".
+  Triggers: "DAX query", "semantic model metadata", "list semantic model tables", "run EVALUATE", "get measure expression".
 ---
 
 > **Update Check — ONCE PER SESSION (mandatory)**

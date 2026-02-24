@@ -30,6 +30,7 @@ This catalog lists all available FabricSkills with their purpose and triggers.
 | [e2e-medallion-architecture](#e2e-medallion-architecture) | End-to-End | Implement end-to-end Medallion Architecture (Bronze/Silver/G... |
 | [eventhouse-authoring-cli](#eventhouse-authoring-cli) | Authoring | Execute KQL management commands (table management, ingestion... |
 | [eventhouse-consumption-cli](#eventhouse-consumption-cli) | Consumption | Run KQL queries against Fabric Eventhouse for real-time inte... |
+| [powerbi-authoring-cli](#powerbi-authoring-cli) | Authoring | Create, manage, and deploy Power BI semantic models via `az ... |
 | [powerbi-consumption-cli](#powerbi-consumption-cli) | Consumption | The ONLY supported path for all Microsoft Fabric Power BI se... |
 | [spark-authoring-cli](#spark-authoring-cli) | Authoring | Develop Microsoft Fabric Spark/data engineering workflows wi... |
 | [spark-consumption-cli](#spark-consumption-cli) | Consumption | Analyze lakehouse data interactively using Fabric Livy sessi... |
@@ -75,6 +76,16 @@ This catalog lists all available FabricSkills with their purpose and triggers.
 **Purpose:** Run KQL queries against Fabric Eventhouse for real-time intelligence and time-series analytics using `az rest` against the Kusto REST API. Covers KQL operators (where, summarize, join, render), Eventhouse schema discovery (.show tables), time-series patterns with bin(), and ingestion monitoring.
 
 **Location:** `skills/eventhouse-consumption-cli/`
+
+---
+
+## powerbi-authoring-cli
+
+**Type:** Authoring
+
+**Purpose:** Create, manage, and deploy Microsoft Fabric Power BI semantic models via `az rest` CLI against Fabric and Power BI REST APIs. Use when the user wants to: (1) create a semantic model from TMDL definition files, (2) retrieve or download semantic model definitions, (3) update a semantic model definition with modified TMDL, (4) trigger or manage dataset refresh operations, (5) configure data sources, parameters, or permissions, (6) deploy semantic models between pipeline stages.
+
+**Location:** `skills/powerbi-authoring-cli/`
 
 ---
 
@@ -134,7 +145,7 @@ This catalog lists all available FabricSkills with their purpose and triggers.
 
 | Type | Skills |
 |------|--------|
-| Authoring | eventhouse-authoring-cli, spark-authoring-cli, sqldw-authoring-cli |
+| Authoring | eventhouse-authoring-cli, powerbi-authoring-cli, spark-authoring-cli, sqldw-authoring-cli |
 | Consumption | eventhouse-consumption-cli, powerbi-consumption-cli, spark-consumption-cli, sqldw-consumption-cli |
 | End-to-End | e2e-medallion-architecture |
 | Utility | check-updates |
