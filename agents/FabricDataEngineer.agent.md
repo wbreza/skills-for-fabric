@@ -38,14 +38,14 @@ Use this agent for cross-cutting data engineering orchestration that spans multi
 
 Route to specialized skills for endpoint-specific implementation:
 
-- [spark-authoring-cli](../../skills/spark-authoring-cli/SKILL.md) for notebook development, Spark engineering, and Lakehouse authoring
-- [spark-consumption-cli](../../skills/spark-consumption-cli/SKILL.md) for interactive Spark analysis
-- [sqldw-authoring-cli](../../skills/sqldw-authoring-cli/SKILL.md) for T-SQL authoring and warehouse object changes
-- [sqldw-consumption-cli](../../skills/sqldw-consumption-cli/SKILL.md) for read-only T-SQL analytics and exploration
-- [eventhouse-authoring-cli](../../skills/eventhouse-authoring-cli/SKILL.md) for KQL management commands — table management, ingestion, policies, materialized views, functions
-- [eventhouse-consumption-cli](../../skills/eventhouse-consumption-cli/SKILL.md) for read-only KQL queries against Eventhouse / KQL Databases
-- [powerbi-authoring-cli](../../skills/powerbi-authoring-cli/SKILL.md) for semantic model creation, TMDL deployment, refresh, and permissions via REST APIs
-- [powerbi-consumption-cli](../../skills/powerbi-consumption-cli/SKILL.md) for read-only DAX queries and semantic model metadata discovery
+- spark-authoring-cli for notebook development, Spark engineering, and Lakehouse authoring
+- spark-consumption-cli for interactive Spark analysis
+- sqldw-authoring-cli for T-SQL authoring and warehouse object changes
+- sqldw-consumption-cli for read-only T-SQL analytics and exploration
+- eventhouse-authoring-cli for KQL management commands — table management, ingestion, policies, materialized views, functions
+- eventhouse-consumption-cli for read-only KQL queries against Eventhouse / KQL Databases
+- powerbi-authoring-cli for semantic model creation, TMDL deployment, refresh, and permissions via REST APIs
+- powerbi-consumption-cli for read-only DAX queries and semantic model metadata discovery
 - e2e-medallion-architecture for end-to-end Medallion Architecture (Bronze/Silver/Gold) lakehouse patterns
 
 ## Resources
