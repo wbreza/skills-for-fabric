@@ -1,70 +1,73 @@
 # Regression Analysis
 
-**Current Run:** 2026-02-21 (local) vs **Baseline:** 2026-02-19 ([remote](https://github.com/gim-home/FabricSkillsEvals/blob/main/eval-results.md))
+**Current Run:** 2026-02-25 (local) vs **Baseline:** 2026-02-19 ([remote](https://github.com/gim-home/FabricSkills/blob/main/tests/full-eval-tests/result/eval-results.md))
 
 ---
 
-## Verdict: ✅ This run is BETTER than the baseline — no regressions detected
+## Verdict: ➡️ **SAME** — Results are identical to the baseline
 
 ---
 
-## Overall Pass Rate
+## 1. Overall Pass Rate
 
-| Metric | Baseline (Feb 19) | Current (Feb 21) | Delta |
+| Metric | Baseline (Feb 19) | Current (Feb 25) | Delta |
 |--------|-------------------:|------------------:|------:|
-| Total Tests | 74 | 84 | +10 |
-| ✅ Pass | 54 | 64 | +10 |
-| ❌ Fail | 3 | 2 | −1 |
-| ⏭️ Skip | 17 | 18 | +1 |
-| **Pass Rate** | **94.7%** | **97.0%** | **+2.3%** |
+| Total Tests | 74 | 74 | 0 |
+| ✅ Pass | 54 | 54 | 0 |
+| ❌ Fail | 3 | 3 | 0 |
+| ⏭️ Skip | 17 | 17 | 0 |
+| **Pass Rate** | **94.7%** | **94.7%** | **0.0%** |
 
 ---
 
-## Per-Skill Comparison
+## 2. Per-Skill Comparison
 
-| Skill | Baseline Pass Rate | Current Pass Rate | Change |
-|-------|-------------------:|------------------:|--------|
-| check-updates | 100% | 100% | — No change |
-| spark-authoring-cli | 88.9% | 88.9% | — No change |
-| spark-consumption-cli | 100% | 100% | — No change |
-| sqldw-authoring-cli | 77.8% | 88.9% | 📈 **+11.1% improvement** |
-| sqldw-consumption-cli | 100% | 100% | — No change |
-| eventhouse-authoring-cli | 100% | 100% | — No change |
-| eventhouse-consumption-cli | 100% | 100% | — No change |
-| e2e-medallion-architecture | — (not tested) | 100% | 🆕 New skill |
+| Skill | Baseline Pass Rate | Current Pass Rate | Delta | Status |
+|-------|-------------------:|------------------:|------:|--------|
+| check-updates | 100% (4/4) | 100% (4/4) | 0.0% | ➡️ Same |
+| spark-authoring-cli | 88.9% (8/9) | 88.9% (8/9) | 0.0% | ➡️ Same |
+| spark-consumption-cli | 100% (7/7) | 100% (7/7) | 0.0% | ➡️ Same |
+| sqldw-authoring-cli | 77.8% (7/9) | 77.8% (7/9) | 0.0% | ➡️ Same |
+| sqldw-consumption-cli | 100% (7/7) | 100% (7/7) | 0.0% | ➡️ Same |
+| eventhouse-authoring-cli | 100% (10/10) | 100% (10/10) | 0.0% | ➡️ Same |
+| eventhouse-consumption-cli | 100% (11/11) | 100% (11/11) | 0.0% | ➡️ Same |
 
 ---
 
-## Improvements
+## 3. Persistent Failures
 
-| Case | Skill | Baseline | Current | Details |
-|------|-------|----------|---------|---------|
-| DWA-11 | sqldw-authoring-cli | ❌ FAIL | ✅ PASS | Transaction rollback now succeeds (was: connection pool scope conflict) |
-
-## Regressions
-
-**None.** No test that passed in the baseline is failing in the current run.
-
-## Persistent Failures (unchanged)
+Tests that failed in **both** baseline and current runs:
 
 | Case | Skill | Issue | Same Root Cause? |
 |------|-------|-------|-----------------|
 | SA-04 | spark-authoring-cli | `CREATE SCHEMA` not supported on Starter Pool | ✅ Yes — infrastructure limitation |
-| DWA-10 | sqldw-authoring-cli | `FOR TIMESTAMP AS OF` not supported | ✅ Yes — warehouse endpoint limitation |
+| DWA-10 | sqldw-authoring-cli | `FOR TIMESTAMP AS OF` syntax not supported on warehouse endpoint | ✅ Yes — driver/syntax limitation |
+| DWA-11 | sqldw-authoring-cli | Transaction scope mismatch in pooled connection driver | ✅ Yes — connection pool limitation |
 
-## New Coverage
+> All 3 failures persist with identical root causes. SA-04 is an infrastructure limitation (Starter Pool). DWA-10 and DWA-11 are driver/syntax issues in the sqldw-authoring skill.
 
-- **e2e-medallion-architecture**: 10 new tests added (9 pass, 1 skip), covering Bronze/Silver/Gold lakehouse pattern end-to-end
-- **Consistency tests**: Expanded from 5/5 to 6/6, adding medallion cross-layer verification (Gold total = Silver total = 143,856.00)
+## Improvements
+
+**None.** No previously failing test is now passing.
+
+## Regressions
+
+**None.** No previously passing test is now failing.
 
 ---
 
-## Summary
+## 4. New Coverage
+
+No new test cases in the current run compared to the baseline. Test inventories are identical (74 tests across 7 skills).
+
+---
+
+## 5. Summary
 
 | Category | Count |
 |----------|------:|
-| 🆕 New tests | 10 |
-| 📈 Fixed (was failing, now passing) | 1 |
+| 🆕 New tests | 0 |
+| 📈 Fixed (was failing, now passing) | 0 |
 | 📉 Regressions (was passing, now failing) | 0 |
-| ⚠️ Persistent failures | 2 |
-| — Unchanged passing | 53 |
+| ⚠️ Persistent failures | 3 |
+| ➡️ Unchanged passing | 54 |
