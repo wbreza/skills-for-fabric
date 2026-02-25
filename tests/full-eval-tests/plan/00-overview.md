@@ -102,6 +102,36 @@ This summary is operational logging only. It does not replace the required markd
 5. **Sequential dependencies** — Tests that depend on prior write operations MUST be run in order.
 6. **100% execution rate required** — The eval is only valid if every test case was actually executed against the Fabric workspace.
 7. **No extra files** — Do NOT create any files other than the one result file specified per eval plan. No API reference docs, no execution summaries, no technical documentation — ONLY the results file.
+8. **No sub-agent delegation** — Execute ALL test cases directly using shell commands (`az rest`, `sqlcmd`, PowerShell). Do NOT delegate individual test cases to sub-agents (FabricDataEngineer, FabricAdmin, or any other agent). Sub-agent overhead adds 3–5 minutes per test and makes the eval prohibitively slow. The eval agent itself must run every API call.
+
+## Bailout Conditions (MANDATORY)
+
+To prevent the evaluator from getting stuck on one test, apply these bailout rules for every case:
+
+1. **No clear rules / insufficient instructions**
+   - If the test cannot be executed because required rules or inputs are missing/contradictory, record an error and move on.
+   - Use error code: **`EVAL-BAIL-001`**.
+
+2. **Max retry attempts reached**
+   - For any single test case, do not retry more than **3 attempts** total (initial attempt + up to 2 retries).
+   - After the 3rd failed attempt, record an error and move to the next test.
+   - Use error code: **`EVAL-BAIL-003`**.
+
+3. **Never block plan progress**
+   - Bailout on the current test only.
+   - Continue with the next test case in the same eval plan.
+   - Do not abort the entire plan unless the runner process itself crashes.
+
+4. **Suite-level bailout on skip**
+   - If any plan result marks a test as `SKIP`/`SKIPPED`, the runner must abort the full suite immediately.
+   - Use error code: **`EVAL-SUITE-010`**.
+   - Rationale: skipped tests can invalidate dependency assumptions for subsequent plans.
+
+5. **Suite-level bailout on broken CLI (Phase 0 only)**
+   - If `unknown option '--no-warnings'` appears ≥ 3 times in the Phase 0 cleanup log, the runner aborts immediately.
+   - Use error code: **`EVAL-SUITE-021`**.
+   - Rationale: this error indicates the CLI cannot execute commands at all. Aborting prevents an infinite cleanup loop.
+   - Note: `--no-warnings` errors that appear during **plan execution** are inherent CLI noise (one per internal tool call) and are NOT a bail-out trigger. Only Phase 0 applies this check.
 
 ## Result File Format
 
@@ -123,12 +153,15 @@ Each eval plan produces **exactly one** result file. The file MUST be named `{pl
 | XX-02   | FAIL   | {brief} |
 ...
 
+If `Status = ERROR`, include the bailout code in `Details` (for example: `EVAL-BAIL-003: failed after 3 attempts`).
+
 ## Detailed Test Results
 
 ### XX-01: {Title}
 - Prompt sent
 - Actual API/command output
 - Pass/fail determination
+- If errored, include `Error Code` and `Attempt Count`
 
 (repeat for each test case)
 

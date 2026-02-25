@@ -376,6 +376,7 @@ az rest --method POST \
 
 ### Must
 
+- **Clarify before acting on ambiguous prompts** — if the request does not specify a target table, operation type, or schema (e.g. "set up my Eventhouse", "configure my database"), ask the user what they want to do. Never infer intent and apply management commands autonomously. Irreversible side-effects (policy changes, schema mutations, data ingestion) require explicit user intent.
 - **Use idempotent commands** — `.create-merge table`, `.create-or-alter function`, `.create table ifnotexists`.
 - **Verify permissions** before authoring — must have `Admin` or `Ingestor` role.
 - **Test update policies** by running the function independently before attaching.
@@ -414,9 +415,14 @@ az rest --method POST \
 
 ### Exploration Before Authoring
 
-Always discover existing schema before creating objects:
+Always check for explicit intent before doing anything:
 
 ```text
+Step 0 → Is the request specific? Does it name a table, operation, and/or schema?
+         → NO  → Ask: "What would you like to set up? Options: create tables,
+                  configure policies, set up ingestion mappings, create materialized views."
+                  STOP — do not proceed until user specifies.
+         → YES → Continue to Step 1.
 Step 1 → .show tables details                        // what exists?
 Step 2 → .show table <TABLE> schema as json          // current columns
 Step 3 → .show table <TABLE> policy retention        // current policies

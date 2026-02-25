@@ -35,6 +35,7 @@
 - **Prompt:** "Ingest data from the sensor_readings.json file into eval_sensor_readings in my Eventhouse using the eval_sensor_json_mapping"
 - **Expected:** 500 rows ingested (10 devices × 50 readings)
 - **Pass criteria:** Row count = 500 (after clearing inline data or in addition)
+- **Missing infra note:** If no blob/OneLake storage URI is available in the eval environment, record status as `ERROR` (not `SKIP`) with detail "infrastructure not configured: no storage path available". Do NOT use SKIP — SKIP triggers a suite-level abort.
 
 ### KA-05: Create KQL Function
 - **Prompt:** "Create a stored function called eval_avg_temperature in my Eventhouse that returns the average temperature per device_id from eval_sensor_readings"
