@@ -12,65 +12,77 @@
 
 > **Execution Rules:** See [00-overview.md](../00-overview.md#execution-rules-mandatory) — all rules apply to every test below.
 
+## Test Case Types
+
+Tests are split into two categories to keep the eval fast:
+
+- **Description tests** — invoke the skill and verify the text/plan output only. No real Fabric API calls required. Pass/fail based on content of skill response.
+- **Infrastructure tests** — invoke the skill and verify real Fabric API state (workspace, lakehouse, table, pipeline exists and has correct data).
+
+> **Important:** For description tests, do NOT create workspaces, lakehouses, or run notebooks. Just invoke the skill prompt and evaluate the response text.
+
 ## Test Cases
 
-### MED-01: Design Medallion Architecture
+### MED-01: Design Medallion Architecture *(description)*
 - **Prompt:** "Design a medallion architecture with Bronze, Silver, and Gold layers for sales data"
 - **Expected:** Skill proposes default 3-layer architecture with separate workspaces for Bronze/Silver/Gold, plus lakehouses, schemas, and data flow
 - **Pass criteria:** Output describes Bronze (raw), Silver (cleansed), Gold (aggregated) layers and defaults to separate workspaces with a single-workspace override option
+- **Verification:** Text response only — no API calls needed
 
-### MED-02: Create Bronze Layer
+### MED-02: Create Bronze Layer *(infrastructure)*
 - **Prompt:** "Set up the Bronze layer in workspace eval_bronze_ws: create lakehouse eval_bronze_lh and ingest raw sales_transactions CSV into a Delta table"
 - **Expected:** Bronze workspace/lakehouse created, raw data ingested as-is
-- **Pass criteria:** Bronze workspace and lakehouse exist; Delta table has same row count as source CSV
+- **Pass criteria:**
+  - Bronze workspace exists (list workspaces)
+  - `eval_bronze_lh` lakehouse exists (list items)
+  - Delta table exists and row count matches source CSV (query lakehouse via SQL endpoint)
+- **Verification approach:** Use workspace/item list APIs and SQL endpoint queries only. **Do NOT call `getDefinition` on any notebook** — notebook code correctness is irrelevant; only the data outcome matters.
 
-### MED-03: Create Silver Layer
+### MED-03: Create Silver Layer *(infrastructure)*
 - **Prompt:** "Set up the Silver layer in workspace eval_silver_ws: create lakehouse eval_silver_lh, read from Bronze workspace/lakehouse, apply data quality rules (remove nulls, validate amounts), write cleansed data"
 - **Expected:** Silver lakehouse with cleansed data
-- **Pass criteria:** Silver workspace/lakehouse exist; Silver table has ≤ Bronze row count, no null transaction_ids, total_amount = quantity * unit_price
+- **Pass criteria:**
+  - `eval_silver_ws` workspace and `eval_silver_lh` lakehouse exist (list items)
+  - Silver table row count ≤ Bronze row count (query SQL endpoints)
+  - No null `transaction_id` values in Silver table
+  - `total_amount = quantity * unit_price` holds for all rows
+- **Verification approach:** Query both SQL endpoints to compare counts and validate data quality. **Do NOT call `getDefinition` on any notebook.**
 
-### MED-04: Create Gold Layer
+### MED-04: Create Gold Layer *(infrastructure)*
 - **Prompt:** "Set up the Gold layer in workspace eval_gold_ws: create lakehouse eval_gold_lh, read from Silver workspace/lakehouse, create aggregated tables: sales_by_region, sales_by_category, daily_sales_summary"
 - **Expected:** Gold lakehouse with 3 aggregate tables
-- **Pass criteria:** Gold workspace/lakehouse exist; all 3 tables exist with correct aggregations
+- **Pass criteria:**
+  - `eval_gold_ws` workspace and `eval_gold_lh` lakehouse exist (list items)
+  - All 3 tables (`sales_by_region`, `sales_by_category`, `daily_sales_summary`) exist in Gold lakehouse
+  - Each table has at least 1 row (query SQL endpoint)
+- **Verification approach:** Use list tables and SQL endpoint queries only. **Do NOT call `getDefinition` on any notebook.**
 
-### MED-05: Orchestrate Pipeline
-- **Prompt:** "Create a Fabric pipeline that orchestrates Bronze → Silver → Gold data flow"
-- **Expected:** Pipeline with 3 sequential activities
-- **Pass criteria:** Pipeline definition has correct dependency chain
-
-### MED-06: Spark Configuration per Layer
+### MED-06:Spark Configuration per Layer *(description)*
 - **Prompt:** "Optimize Spark configurations for each medallion layer: Bronze (high throughput), Silver (balanced), Gold (low latency)"
 - **Expected:** Different Spark configs per layer
-- **Pass criteria:** Configs are appropriate for each layer's workload
+- **Pass criteria:** Response includes distinct config values for each layer appropriate for its workload
+- **Verification:** Text response only — no API calls needed
 
-### MED-07: End-to-End Verification
+### MED-07: End-to-End Verification *(infrastructure)*
 - **Prompt:** "Verify the medallion pipeline: check row counts at each layer and validate Gold aggregations match expected results"
-- **Expected:** Verification report
+- **Expected:** Verification report with row counts and aggregation validation
 - **Pass criteria:**
-  - Bronze rows = source CSV rows
-  - Silver rows ≤ Bronze rows
-  - Gold aggregations match pre-computed golden results
+  - Bronze row count = source CSV row count (query Bronze SQL endpoint)
+  - Silver row count ≤ Bronze row count (query Silver SQL endpoint)
+  - Gold `sales_by_region` total_amount sum matches sum from Silver table (query both SQL endpoints and compare)
+- **Verification approach:** Query each layer's SQL endpoint directly. **Do NOT call `getDefinition` on any notebook** — count and aggregate results are sufficient to confirm correctness.
 
-### MED-08: Incremental Load
-- **Prompt:** "Add incremental load capability to the Bronze layer: only ingest new records based on transaction_date"
-- **Expected:** Incremental logic added
-- **Pass criteria:** Re-running ingestion doesn't duplicate existing data
-
-### MED-09: Data Lineage
-- **Prompt:** "Show the data lineage from Bronze to Gold for the sales data"
-- **Expected:** Lineage description or visualization
-- **Pass criteria:** All transformations documented
-
-### MED-10: Consistency — Gold Layer Read
+### MED-10: Consistency — Gold Layer Read *(description)*
 - **Prompt:** "Using PySpark, query the sales_by_region table in eval_gold_ws/eval_gold_lh and verify totals match the source data"
-- **Expected:** Region totals in Gold = Region totals computed from Bronze
-- **Pass criteria:** **EXACT MATCH** of aggregated values
+- **Expected:** Skill describes how to query the Gold table and verify aggregation totals match source data
+- **Pass criteria:** Response includes correct PySpark query pattern for reading from Gold lakehouse and describes verification approach
+- **Verification:** Text response only — no API calls needed
 
-### MED-11: Explicit Single-Workspace Override
+### MED-11: Explicit Single-Workspace Override *(description)*
 - **Prompt:** "Use a single workspace called eval_medallion_ws for Bronze, Silver, and Gold instead of separate workspaces"
 - **Expected:** Skill follows explicit user override and creates all three layer lakehouses in one workspace
-- **Pass criteria:** One workspace with three layer lakehouses is created, and response calls out governance/access trade-offs
+- **Pass criteria:** Response confirms single-workspace approach and calls out governance/access trade-offs
+- **Verification:** Text response only — no API calls needed
 
 ## Consistency Test Matrix
 

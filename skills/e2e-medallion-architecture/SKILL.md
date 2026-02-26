@@ -110,7 +110,7 @@ When setting up a medallion workspace, guide LLM to generate commands for:
    - Bronze notebook → Bronze workspace/lakehouse
    - Silver notebook → Silver workspace/lakehouse (reads Bronze via cross-workspace oneLake access / fully qualified references)
    - Gold notebook → Gold workspace/lakehouse (reads Silver via cross-workspace access)
-6. **Verify notebook deployment** — call `getDefinition` on each notebook to confirm content and lakehouse binding persisted
+6. **Confirm notebook deployment** — check that `updateDefinition` returned `Succeeded`; this is sufficient confirmation that content and lakehouse binding persisted. Do NOT call `getDefinition` to re-verify — it is an async LRO and adds unnecessary latency.
 7. **Execute notebooks** sequentially — Bronze first, then Silver, then Gold — using `POST .../jobs/instances?jobType=RunNotebook` with the correct `defaultLakehouse` in execution config (both `id` and `name` required)
 8. **Connect Power BI to Gold layer** — discover the Gold lakehouse SQL endpoint, create a Direct Lake semantic model, create a report with visuals on the Gold summary table (see [Gold Layer → Power BI Consumption](#gold-layer--power-bi-consumption))
 9. **Create pipeline** to orchestrate the Bronze → Silver → Gold flow for recurring execution
@@ -188,7 +188,7 @@ Create Resources → Deploy Content → Bind Lakehouses → Execute → Verify R
    - `default_lakehouse_name`: the lakehouse display name
    - `default_lakehouse_workspace_id`: the workspace GUID
 4. **Deploy notebook content** — `updateDefinition` with the Base64-encoded `.ipynb` payload (content + lakehouse binding together)
-5. **Verify deployment** — call `getDefinition` on each notebook to confirm code and lakehouse binding persisted
+5. **Confirm deployment** — check that each `updateDefinition` LRO returned `Succeeded`; that is sufficient. Do NOT call `getDefinition` to re-verify — it is an async LRO and adds significant latency per notebook.
 6. **Execute notebooks sequentially** — use `POST .../jobs/instances?jobType=RunNotebook`:
    - Pass `defaultLakehouse` with both `id` and `name` in `executionData.configuration`
    - Run Bronze first → poll until `Completed` → run Silver → poll → run Gold → poll

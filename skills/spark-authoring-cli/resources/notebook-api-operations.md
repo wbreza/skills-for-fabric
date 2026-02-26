@@ -44,7 +44,7 @@ Use the official Jupyter schema for generic notebook structure validation, and k
 
 ---
 
-## Workflow: Get → Decode → Modify → Encode → Upload → Verify
+## Workflow: Get → Decode → Modify → Encode → Upload
 
 The notebook modification lifecycle always follows this six-step flow.
 Generate implementation code on-demand using these principles — do not copy-paste templates.
@@ -93,12 +93,12 @@ POST /v1/workspaces/{workspaceId}/notebooks/{notebookId}/updateDefinition
 - This is an LRO — poll the `Location` header URL until `status == "Succeeded"`
 - Unlike `getDefinition`, `updateDefinition` does **NOT** need a `/result` suffix — the poll response itself confirms success
 
-### Step 5 — Verify the Update
+### Step 5 — Verify the Update (Optional)
 
 **Principles:**
-- Always call `getDefinition` again after updating to confirm the change was applied
-- Decode and search for the expected modification to ensure it persisted
-- This catches silent failures (e.g., encoding issues, payload truncation)
+- `updateDefinition` returning `Succeeded` (HTTP 202 → poll → Succeeded) **is sufficient confirmation** — the API accepted and persisted the payload. No further verification needed.
+- **Do NOT call `getDefinition` after every update** — it is an async LRO (202 → poll → `/result`) and adds significant latency with no benefit when `updateDefinition` already succeeded.
+- Only call `getDefinition` post-upload if you have a specific reason to suspect a silent failure (e.g., the LRO returned Succeeded but subsequent notebook execution fails with unexpected behaviour suggesting wrong content).
 
 ---
 
@@ -135,7 +135,7 @@ When `getDefinition` is called **without** `?format=ipynb`, the API returns Fabr
 ### Principles
 
 - **Discover lakehouse IDs dynamically** — list items in the workspace filtered by type `Lakehouse`, then match by display name
-- **Verify the binding after upload** — call `getDefinition` and confirm the `default_lakehouse` field matches the intended lakehouse ID
+- **Trust `updateDefinition` success** — a `Succeeded` poll result confirms the lakehouse binding persisted. Do not call `getDefinition` to re-verify after upload.
 - **Prefer `.ipynb` format** for programmatic modifications — the JSON structure is easier to parse and less error-prone than editing comment-embedded metadata in `.py` format
 - If switching a notebook's default lakehouse, ensure the new lakehouse contains the tables/files the notebook references — otherwise the notebook will fail at runtime
 
