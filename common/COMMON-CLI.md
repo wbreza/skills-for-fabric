@@ -805,6 +805,7 @@ Extends COMMON-CORE.md Gotchas, Best Practices & Troubleshooting with CLI-specif
 | LRO poll returns stale token | Token expired during long operation | Re-acquire token in the poll loop |
 | `jq` "Cannot iterate over null" | API returned error instead of expected shape | Check `az rest` stderr; add `--output json` and inspect raw response |
 | Complex JSON with special characters | Shell escaping breaks JSON | Write body to file: `cat > /tmp/body.json << 'EOF' ... EOF` then use `--body @/tmp/body.json` |
+| KQL pipe `\|` breaks PowerShell inline `--body` | PowerShell interprets `\|` as pipeline operator | **Always write KQL body to temp file**: PowerShell: `@{db="X";csl="T \| count"} \| ConvertTo-Json -Compress \| Out-File $env:TEMP\kql_body.json` then `--body "@$env:TEMP\kql_body.json"` |
 | JMESPath query with single quotes in names | Standard quoting doesn't work | Use backtick escaping: `--query "value[?displayName==\`Alice's Workspace\`]"` |
 | Unsure which tenant/identity is active | Multiple `az login` sessions | Run `az account show --output table` to check current identity and tenant |
 

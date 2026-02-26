@@ -115,13 +115,22 @@ DB_NAME="MyKqlDatabase"
 
 ### Step 3 — Verify Connection
 
+> **Important — body file pattern**: KQL queries contain `|` (pipe) characters which break shell
+> escaping in both bash and PowerShell. **Always write the JSON body to a temp file** and reference
+> it with `--body @<file>`. This is the recommended approach for all `az rest` KQL calls.
+> On PowerShell, use `@{db="X";csl="..."} | ConvertTo-Json -Compress | Out-File $env:TEMP\kql_body.json -Encoding utf8NoBOM` then `--body "@$env:TEMP\kql_body.json"`.
+
 ```bash
-# Test connectivity
+# Write body to temp file (avoids pipe escaping issues)
+cat > /tmp/kql_body.json << 'EOF'
+{"db":"MyKqlDatabase","csl":"print Message = 'Connected successfully', Cluster = current_cluster_endpoint(), Timestamp = now()"}
+EOF
+
 az rest --method POST \
   --url "${CLUSTER_URI}/v1/rest/query" \
   --resource "https://kusto.kusto.windows.net" \
   --headers "Content-Type=application/json" \
-  --body "{\"db\":\"${DB_NAME}\",\"csl\":\"print Message = 'Connected successfully', Cluster = current_cluster_endpoint(), Timestamp = now()\"}" \
+  --body @/tmp/kql_body.json \
   | jq '.Tables[0].Rows'
 ```
 
@@ -161,13 +170,19 @@ AppEvents
 
 ### Via `az rest`
 
+> **Always use the temp-file pattern** for `--body` — KQL pipes (`|`) break inline shell escaping.
+
 ```bash
 # Run a KQL query
+cat > /tmp/kql_body.json << 'EOF'
+{"db":"MyDB","csl":"Events | where Timestamp > ago(1h) | count"}
+EOF
+
 az rest --method POST \
   --url "${CLUSTER_URI}/v1/rest/query" \
   --resource "https://kusto.kusto.windows.net" \
   --headers "Content-Type=application/json" \
-  --body "{\"db\":\"${DB_NAME}\",\"csl\":\"Events | where Timestamp > ago(1h) | count\"}" \
+  --body @/tmp/kql_body.json \
   | jq '.Tables[0].Rows'
 ```
 
@@ -175,19 +190,27 @@ az rest --method POST \
 
 ```bash
 # Pretty-print results as a table with jq
+cat > /tmp/kql_body.json << 'EOF'
+{"db":"MyDB","csl":".show tables"}
+EOF
+
 az rest --method POST \
   --url "${CLUSTER_URI}/v1/rest/query" \
   --resource "https://kusto.kusto.windows.net" \
   --headers "Content-Type=application/json" \
-  --body "{\"db\":\"${DB_NAME}\",\"csl\":\".show tables\"}" \
+  --body @/tmp/kql_body.json \
   | jq '.Tables[0] | [.Columns[].ColumnName] as $cols | .Rows[] | [$cols, .] | transpose | map({(.[0]): .[1]}) | add'
 
 # Save results to file
+cat > /tmp/kql_body.json << 'EOF'
+{"db":"MyDB","csl":"Events | where Timestamp > ago(1h) | summarize count() by EventType"}
+EOF
+
 az rest --method POST \
   --url "${CLUSTER_URI}/v1/rest/query" \
   --resource "https://kusto.kusto.windows.net" \
   --headers "Content-Type=application/json" \
-  --body "{\"db\":\"${DB_NAME}\",\"csl\":\"Events | where Timestamp > ago(1h) | summarize count() by EventType\"}" \
+  --body @/tmp/kql_body.json \
   --output-file results.json
 ```
 
@@ -248,6 +271,7 @@ az rest --method POST \
 | Query timeout | Add tighter time filter; check `.show queries` for competing queries |
 | `Forbidden (403)` | Request `viewer` role on the KQL Database |
 | Results truncated | Default limit is 500K rows; add `set truncationmaxrecords = N;` before query |
+| KQL pipe `\|` breaks PowerShell or bash | **Never inline KQL in `--body`**. Write JSON to a temp file and use `--body @file.json` (see [Running Queries](#running-queries)) |
 
 ---
 
@@ -261,32 +285,41 @@ CLUSTER_URI="https://<your-cluster>.kusto.fabric.microsoft.com"
 DB_NAME="SalesDB"
 
 # 2. Discover tables
+cat > /tmp/kql_body.json << EOF
+{"db":"${DB_NAME}","csl":".show tables"}
+EOF
 az rest --method POST \
   --url "${CLUSTER_URI}/v1/rest/query" \
   --resource "https://kusto.kusto.windows.net" \
   --headers "Content-Type=application/json" \
-  --body "{\"db\":\"${DB_NAME}\",\"csl\":\".show tables\"}" \
+  --body @/tmp/kql_body.json \
   | jq '.Tables[0].Rows'
 
 # 3. Explore schema
+cat > /tmp/kql_body.json << EOF
+{"db":"${DB_NAME}","csl":".show table Orders schema as json"}
+EOF
 az rest --method POST \
   --url "${CLUSTER_URI}/v1/rest/query" \
   --resource "https://kusto.kusto.windows.net" \
   --headers "Content-Type=application/json" \
-  --body "{\"db\":\"${DB_NAME}\",\"csl\":\".show table Orders schema as json\"}" \
+  --body @/tmp/kql_body.json \
   | jq '.Tables[0].Rows'
 
 # 4. Sample data
+cat > /tmp/kql_body.json << EOF
+{"db":"${DB_NAME}","csl":"Orders | take 10"}
+EOF
 az rest --method POST \
   --url "${CLUSTER_URI}/v1/rest/query" \
   --resource "https://kusto.kusto.windows.net" \
   --headers "Content-Type=application/json" \
-  --body "{\"db\":\"${DB_NAME}\",\"csl\":\"Orders | take 10\"}" \
+  --body @/tmp/kql_body.json \
   | jq '.Tables[0].Rows'
 ```
 
 ```kql
-// 5. Analytical query (via az rest --body)
+// 5. Analytical query (via az rest --body @file)
 Orders
 | where OrderDate > ago(30d)
 | summarize
@@ -312,11 +345,15 @@ orders
 
 ```bash
 # Run query and save results to JSON
+cat > /tmp/kql_body.json << 'EOF'
+{"db":"MyDB","csl":"Events | where Timestamp > ago(1d) | summarize count() by EventType"}
+EOF
+
 az rest --method POST \
   --url "${CLUSTER_URI}/v1/rest/query" \
   --resource "https://kusto.kusto.windows.net" \
   --headers "Content-Type=application/json" \
-  --body "{\"db\":\"${DB_NAME}\",\"csl\":\"Events | where Timestamp > ago(1d) | summarize count() by EventType\"}" \
+  --body @/tmp/kql_body.json \
   --output-file results.json
 
 # Convert to CSV with jq

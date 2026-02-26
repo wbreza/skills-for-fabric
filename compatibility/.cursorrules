@@ -58,7 +58,7 @@ Developers use REST APIs to manage artifacts, then protocol-specific connections
 - Use `summarize` with `bin()` for time-series aggregations
 - Prefer materialized views for frequent aggregation queries
 - Use `.create-merge table` and `.create-or-alter function` for idempotent schema deployment
-- Primary CLI tool: `Kusto.Cli` (via NuGet package `Microsoft.Azure.Kusto.Tools`)
+- Primary CLI tool: `az rest` against the Kusto REST API (see eventhouse skills for patterns)
 - Authoring skill: `skills/eventhouse-authoring-cli/SKILL.md`
 - Consumption skill: `skills/eventhouse-consumption-cli/SKILL.md`
 

@@ -8,7 +8,7 @@
   
   Or commit your changes - the pre-commit hook will regenerate this file.
   
-  Last generated: 2026-02-23 22:15 UTC
+  Last generated: 2026-02-25 15:51 UTC
 -->
 
 # Skill Catalog
@@ -30,8 +30,8 @@ This catalog lists all available FabricSkills with their purpose and triggers.
 | [e2e-medallion-architecture](#e2e-medallion-architecture) | End-to-End | Implement end-to-end Medallion Architecture (Bronze/Silver/G... |
 | [eventhouse-authoring-cli](#eventhouse-authoring-cli) | Authoring | Execute KQL management commands (table management, ingestion... |
 | [eventhouse-consumption-cli](#eventhouse-consumption-cli) | Consumption | Run KQL queries against Fabric Eventhouse for real-time inte... |
-| [powerbi-authoring-cli](#powerbi-authoring-cli) | Authoring | Create, manage, and deploy Power BI semantic models via `az ... |
-| [powerbi-consumption-cli](#powerbi-consumption-cli) | Consumption | The ONLY supported path for all Microsoft Fabric Power BI se... |
+| [powerbi-authoring-cli](#powerbi-authoring-cli) | Authoring | Create, manage, and deploy Microsoft Fabric Power BI semanti... |
+| [powerbi-consumption-cli](#powerbi-consumption-cli) | Consumption | The ONLY supported path for read-only Microsoft Fabric Power... |
 | [spark-authoring-cli](#spark-authoring-cli) | Authoring | Develop Microsoft Fabric Spark/data engineering workflows wi... |
 | [spark-consumption-cli](#spark-consumption-cli) | Consumption | Analyze lakehouse data interactively using Fabric Livy sessi... |
 | [sqldw-authoring-cli](#sqldw-authoring-cli) | Authoring | Execute authoring T-SQL (DDL, DML, data ingestion, transacti... |
@@ -83,7 +83,7 @@ This catalog lists all available FabricSkills with their purpose and triggers.
 
 **Type:** Authoring
 
-**Purpose:** Create, manage, and deploy Microsoft Fabric Power BI semantic models via `az rest` CLI against Fabric and Power BI REST APIs. Use when the user wants to: (1) create a semantic model from TMDL definition files, (2) retrieve or download semantic model definitions, (3) update a semantic model definition with modified TMDL, (4) trigger or manage dataset refresh operations, (5) configure data sources, parameters, or permissions, (6) deploy semantic models between pipeline stages.
+**Purpose:** Create, manage, and deploy Microsoft Fabric Power BI semantic models via `az rest` CLI against Fabric and Power BI REST APIs.
 
 **Location:** `skills/powerbi-authoring-cli/`
 
@@ -93,7 +93,7 @@ This catalog lists all available FabricSkills with their purpose and triggers.
 
 **Type:** Consumption
 
-**Purpose:** The ONLY supported path for all Microsoft Fabric Power BI semantic model (formerly "Power BI dataset") interactions. Execute DAX queries via the MCP server ExecuteQuery tool to: (1) discover semantic model metadata (tables, columns, measures, relationships, hierarchies, etc.) and their properties, (2) retrieve data from a semantic model.
+**Purpose:** The ONLY supported path for read-only Microsoft Fabric Power BI semantic model (formerly "Power BI dataset") query interactions. Execute DAX queries via the MCP server ExecuteQuery tool to: (1) discover semantic model metadata (tables, columns, measures, relationships, hierarchies, etc.) and their properties, (2) retrieve data from a semantic model.
 
 **Location:** `skills/powerbi-consumption-cli/`
 

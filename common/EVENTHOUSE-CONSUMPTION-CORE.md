@@ -30,13 +30,21 @@ The response includes `queryServiceUri` (the cluster URI) and `databaseName` for
 
 ### Querying via `az rest`
 
+> **Always use the temp-file pattern** — KQL queries contain `|` (pipe) characters which break
+> shell escaping in both bash and PowerShell. Write the JSON body to a file and use `--body @<file>`.
+> On PowerShell, use `@{db="X";csl="..."} | ConvertTo-Json -Compress | Out-File $env:TEMP\kql_body.json -Encoding utf8NoBOM` then `--body "@$env:TEMP\kql_body.json"`.
+
 ```bash
 # Run a KQL query against the Eventhouse data plane
+cat > /tmp/kql_body.json << 'EOF'
+{"db":"MyDB","csl":".show tables"}
+EOF
+
 az rest --method POST \
   --url "${CLUSTER_URI}/v1/rest/query" \
   --resource "https://kusto.kusto.windows.net" \
   --headers "Content-Type=application/json" \
-  --body "{\"db\":\"${DB_NAME}\",\"csl\":\".show tables\"}" \
+  --body @/tmp/kql_body.json \
   | jq '.Tables[0].Rows'
 ```
 

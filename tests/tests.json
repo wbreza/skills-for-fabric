@@ -36,6 +36,24 @@
     "expectedResults": ["ExecuteQuery", "12.72"]
   },
   {
+    "name": "eventhouse-consumption-basic-query",
+    "prompt": "I have a KQL database named RavitEventhouse in the EventhouseFabricSkillTest workspace in my fabric. How many rows are in the Weather table?",
+    "expectedSkills": ["eventhouse-consumption-cli"],
+    "expectedResults": ["59,066"]
+  },
+  {
+    "name": "eventhouse-consumption-analytical-query",
+    "prompt": "I have a KQL database named RavitEventhouse in the EventhouseFabricSkillTest workspace in my fabric. The Weather table has storm event data with columns like State, EventType, DamageProperty. For each state, find which event type caused the highest total property damage. Then show me the top 3 states by that damage amount along with their most damaging event type.",
+    "expectedSkills": ["eventhouse-consumption-cli"],
+    "expectedResults": ["CALIFORNIA", "Wildfire", "Ice Storm"]
+  },
+  {
+    "name": "eventhouse-authoring-create-table",
+    "prompt": "I need to create a KQL table in my Fabric Eventhouse to store IoT sensor readings. The table should have columns for Timestamp (datetime), DeviceId (string), Temperature (real), Humidity (real), and Location (string). Create an idempotent KQL table definition with a 30-day retention policy. The script should be safe to re-run.",
+    "expectedSkills": ["eventhouse-authoring-cli"],
+    "expectedResults": [".create-merge table", "retention", "idempotent"]
+  },
+  {
     "name": "medallion-e2e-basic",
     "prompt": "Create a medallion architecture using best-practice defaults: create separate Bronze, Silver, and Gold workspaces, each with its own lakehouse (eval_bronze, eval_silver, eval_gold). Create and run Bronze/Silver/Gold notebooks in order, and verify Gold has a sales_by_region table. If I explicitly ask for a single workspace deployment, then place all three lakehouses in one workspace instead.",
     "expectedSkills": ["e2e-medallion-architecture"],
