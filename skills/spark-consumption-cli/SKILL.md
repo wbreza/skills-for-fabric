@@ -119,17 +119,20 @@ sessionId=$(az rest --method get --resource "$FABRIC_RESOURCE_SCOPE" --url "$FAB
 
 # Create if none available - FORCE STARTER POOL USAGE
 if [[ -z "$sessionId" ]]; then
-    sessionId=$(az rest --method post --resource "$FABRIC_RESOURCE_SCOPE" --url "$FABRIC_API_URL/workspaces/$workspaceId/lakehouses/$lakehouseId/$LIVY_API_PATH/sessions" --body '{
-        "name":"analysis",
-        "driverMemory":"56g",
-        "driverCores":8,
-        "executorMemory":"56g",
-        "executorCores":8,
-        "conf": {
-            "spark.dynamicAllocation.enabled": "true",
-            "spark.fabric.pool.name": "Starter Pool"
-        }
-    }' --query "id" --output tsv)
+    cat > /tmp/body.json << 'EOF'
+{
+    "name":"analysis",
+    "driverMemory":"56g",
+    "driverCores":8,
+    "executorMemory":"56g",
+    "executorCores":8,
+    "conf": {
+        "spark.dynamicAllocation.enabled": "true",
+        "spark.fabric.pool.name": "Starter Pool"
+    }
+}
+EOF
+    sessionId=$(az rest --method post --resource "$FABRIC_RESOURCE_SCOPE" --url "$FABRIC_API_URL/workspaces/$workspaceId/lakehouses/$lakehouseId/$LIVY_API_PATH/sessions" --body @/tmp/body.json --query "id" --output tsv)
     
     echo "⏳ Waiting for starter pool session to be ready..." 
     # With starter pools, this should be 3-5 seconds
@@ -150,10 +153,13 @@ fi
 ### Data Exploration (Fabric-Specific Patterns)
 ```bash
 # Execute statement (LLM knows Python/Spark syntax)
-az rest --method post --resource "$FABRIC_RESOURCE_SCOPE" --url "$FABRIC_API_URL/workspaces/$workspaceId/lakehouses/$lakehouseId/$LIVY_API_PATH/sessions/$sessionId/statements" --body '{
+cat > /tmp/body.json << 'EOF'
+{
   "code": "spark.sql(\"SHOW TABLES\").show(); df = spark.table(\"your_table\"); df.describe().show()",
   "kind": "pyspark"
-}'
+}
+EOF
+az rest --method post --resource "$FABRIC_RESOURCE_SCOPE" --url "$FABRIC_API_URL/workspaces/$workspaceId/lakehouses/$lakehouseId/$LIVY_API_PATH/sessions/$sessionId/statements" --body @/tmp/body.json
 ```
 
 ## Key Fabric Patterns

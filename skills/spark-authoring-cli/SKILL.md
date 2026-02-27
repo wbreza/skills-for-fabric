@@ -154,13 +154,19 @@ Below are minimal quick-start examples. **Always reference the COMMON-* files fo
 ### Create Workspace & Lakehouse
 ```bash
 # See COMMON-CORE.md Environment URLs and SPARK-AUTHORING-CORE.md for full patterns
+cat > /tmp/body.json << 'EOF'
+{"displayName": "DataEng-Dev"}
+EOF
 workspace_id=$(az rest --method post --resource "https://api.fabric.microsoft.com" \
   --url "https://api.fabric.microsoft.com/v1/workspaces" \
-  --body '{"displayName": "DataEng-Dev"}' --query "id" --output tsv)
+  --body @/tmp/body.json --query "id" --output tsv)
 
+cat > /tmp/body.json << 'EOF'
+{"displayName": "DevLakehouse", "type": "Lakehouse", "creationPayload": {"enableSchemas": true}}
+EOF
 lakehouse_id=$(az rest --method post --resource "https://api.fabric.microsoft.com" \
   --url "https://api.fabric.microsoft.com/v1/workspaces/$workspace_id/items" \
-  --body '{"displayName": "DevLakehouse", "type": "Lakehouse", "creationPayload": {"enableSchemas": true}}' --query "id" --output tsv)
+  --body @/tmp/body.json --query "id" --output tsv)
 ```
 
 ### Organize Lakehouse Tables with Schemas
@@ -176,9 +182,12 @@ spark.sql("CREATE SCHEMA IF NOT EXISTS gold")
 ```bash
 # See SPARK-CONSUMPTION-CORE.md for Livy session configuration and management
 # IMPORTANT: Body MUST be flat JSON with memory/cores — do NOT wrap in {"payload": ...}
+cat > /tmp/body.json << 'EOF'
+{"name": "dev-session", "driverMemory": "56g", "driverCores": 8, "executorMemory": "56g", "executorCores": 8, "conf": {"spark.dynamicAllocation.enabled": "true", "spark.fabric.pool.name": "Starter Pool"}}
+EOF
 az rest --method post --resource "https://api.fabric.microsoft.com" \
   --url "https://api.fabric.microsoft.com/v1/workspaces/$workspace_id/lakehouses/$lakehouse_id/livyapi/versions/2023-12-01/sessions" \
-  --body '{"name": "dev-session", "driverMemory": "56g", "driverCores": 8, "executorMemory": "56g", "executorCores": 8, "conf": {"spark.dynamicAllocation.enabled": "true", "spark.fabric.pool.name": "Starter Pool"}}'
+  --body @/tmp/body.json
 ```
 
 > **Livy Session Body — Common Mistakes**

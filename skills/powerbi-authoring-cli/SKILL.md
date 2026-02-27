@@ -306,22 +306,25 @@ MODEL=$(base64 -w 0 < definition/model.tmdl)
 TABLE=$(base64 -w 0 < definition/tables/Customer.tmdl)
 
 # 2. Construct payload and create — use --verbose to capture HTTP status and LRO headers
+cat > /tmp/body.json << EOF
+{
+  "displayName": "MySalesModel",
+  "definition": {
+    "format": "TMDL",
+    "parts": [
+      {"path": "definition.pbism", "payload": "$PBISM", "payloadType": "InlineBase64"},
+      {"path": "definition/database.tmdl", "payload": "$DB", "payloadType": "InlineBase64"},
+      {"path": "definition/model.tmdl", "payload": "$MODEL", "payloadType": "InlineBase64"},
+      {"path": "definition/tables/Customer.tmdl", "payload": "$TABLE", "payloadType": "InlineBase64"}
+    ]
+  }
+}
+EOF
 az rest --method post --verbose \
   --resource "https://api.fabric.microsoft.com" \
   --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/semanticModels" \
   --headers "Content-Type=application/json" \
-  --body "{
-    \"displayName\": \"MySalesModel\",
-    \"definition\": {
-      \"format\": \"TMDL\",
-      \"parts\": [
-        {\"path\": \"definition.pbism\", \"payload\": \"$PBISM\", \"payloadType\": \"InlineBase64\"},
-        {\"path\": \"definition/database.tmdl\", \"payload\": \"$DB\", \"payloadType\": \"InlineBase64\"},
-        {\"path\": \"definition/model.tmdl\", \"payload\": \"$MODEL\", \"payloadType\": \"InlineBase64\"},
-        {\"path\": \"definition/tables/Customer.tmdl\", \"payload\": \"$TABLE\", \"payloadType\": \"InlineBase64\"}
-      ]
-    }
-  }"
+  --body @/tmp/body.json
 ```
 
 > **PowerShell** — use `[Convert]::ToBase64String([System.IO.File]::ReadAllBytes("file"))` instead of `base64 -w 0`.
@@ -369,20 +372,23 @@ MODEL_ID="<semanticModelId>"
 # 2. Modify the relevant TMDL files
 # 3. Re-encode ALL parts and POST
 
+cat > /tmp/body.json << EOF
+{
+  "definition": {
+    "format": "TMDL",
+    "parts": [
+      {"path": "definition.pbism", "payload": "$PBISM", "payloadType": "InlineBase64"},
+      {"path": "definition/database.tmdl", "payload": "$DB", "payloadType": "InlineBase64"},
+      {"path": "definition/model.tmdl", "payload": "$MODEL", "payloadType": "InlineBase64"},
+      {"path": "definition/tables/Customer.tmdl", "payload": "$TABLE", "payloadType": "InlineBase64"}
+    ]
+  }
+}
+EOF
 az rest --method post \
   --resource "https://api.fabric.microsoft.com" \
   --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/semanticModels/$MODEL_ID/updateDefinition" \
-  --body "{
-    \"definition\": {
-      \"format\": \"TMDL\",
-      \"parts\": [
-        {\"path\": \"definition.pbism\", \"payload\": \"$PBISM\", \"payloadType\": \"InlineBase64\"},
-        {\"path\": \"definition/database.tmdl\", \"payload\": \"$DB\", \"payloadType\": \"InlineBase64\"},
-        {\"path\": \"definition/model.tmdl\", \"payload\": \"$MODEL\", \"payloadType\": \"InlineBase64\"},
-        {\"path\": \"definition/tables/Customer.tmdl\", \"payload\": \"$TABLE\", \"payloadType\": \"InlineBase64\"}
-      ]
-    }
-  }"
+  --body @/tmp/body.json
 ```
 
 Use `?updateMetadata=true` query parameter only when the `.platform` file must be included to update display name or description via definition.
@@ -413,11 +419,14 @@ DATASET_ID="<semanticModelId>"
 PBI="https://api.powerbi.com/v1.0/myorg"
 
 # Trigger full refresh
+cat > /tmp/body.json << 'EOF'
+{"notifyOption": "NoNotification"}
+EOF
 az rest --method post --verbose \
   --resource "https://analysis.windows.net/powerbi/api" \
   --url "$PBI/groups/$WS_ID/datasets/$DATASET_ID/refreshes" \
   --headers "Content-Type=application/json" \
-  --body '{"notifyOption": "NoNotification"}'
+  --body @/tmp/body.json
 
 # Get refresh history (latest first)
 az rest --method get \
@@ -435,18 +444,21 @@ az rest --method get \
   --url "$PBI/groups/$WS_ID/datasets/$DATASET_ID/refreshSchedule"
 
 # Update refresh schedule
+cat > /tmp/body.json << 'EOF'
+{
+  "value": {
+    "enabled": true,
+    "days": ["Monday", "Wednesday", "Friday"],
+    "times": ["02:00", "14:00"],
+    "localTimeZoneId": "UTC"
+  }
+}
+EOF
 az rest --method patch \
   --resource "https://analysis.windows.net/powerbi/api" \
   --url "$PBI/groups/$WS_ID/datasets/$DATASET_ID/refreshSchedule" \
   --headers "Content-Type=application/json" \
-  --body '{
-    "value": {
-      "enabled": true,
-      "days": ["Monday", "Wednesday", "Friday"],
-      "times": ["02:00", "14:00"],
-      "localTimeZoneId": "UTC"
-    }
-  }'
+  --body @/tmp/body.json
 ```
 
 ---
@@ -465,16 +477,19 @@ az rest --method get \
   --url "$PBI/groups/$WS_ID/datasets/$DATASET_ID/parameters"
 
 # Update parameters
+cat > /tmp/body.json << 'EOF'
+{
+  "updateDetails": [
+    {"name": "Server", "newValue": "newserver.database.windows.net"},
+    {"name": "Database", "newValue": "ProductionDB"}
+  ]
+}
+EOF
 az rest --method post \
   --resource "https://analysis.windows.net/powerbi/api" \
   --url "$PBI/groups/$WS_ID/datasets/$DATASET_ID/Default.UpdateParameters" \
   --headers "Content-Type=application/json" \
-  --body '{
-    "updateDetails": [
-      {"name": "Server", "newValue": "newserver.database.windows.net"},
-      {"name": "Database", "newValue": "ProductionDB"}
-    ]
-  }'
+  --body @/tmp/body.json
 ```
 
 > After updating parameters or data source credentials, trigger a refresh for changes to take effect.
@@ -490,26 +505,32 @@ az rest --method get \
   --url "$PBI/groups/$WS_ID/datasets/$DATASET_ID/users"
 
 # Grant dataset permissions to a user
+cat > /tmp/body.json << 'EOF'
+{
+  "identifier": "user@contoso.com",
+  "principalType": "User",
+  "datasetUserAccessRight": "Read"
+}
+EOF
 az rest --method post \
   --resource "https://analysis.windows.net/powerbi/api" \
   --url "$PBI/groups/$WS_ID/datasets/$DATASET_ID/users" \
   --headers "Content-Type=application/json" \
-  --body '{
-    "identifier": "user@contoso.com",
-    "principalType": "User",
-    "datasetUserAccessRight": "Read"
-  }'
+  --body @/tmp/body.json
 
 # Update existing user permissions
+cat > /tmp/body.json << 'EOF'
+{
+  "identifier": "user@contoso.com",
+  "principalType": "User",
+  "datasetUserAccessRight": "ReadReshare"
+}
+EOF
 az rest --method put \
   --resource "https://analysis.windows.net/powerbi/api" \
   --url "$PBI/groups/$WS_ID/datasets/$DATASET_ID/users" \
   --headers "Content-Type=application/json" \
-  --body '{
-    "identifier": "user@contoso.com",
-    "principalType": "User",
-    "datasetUserAccessRight": "ReadReshare"
-  }'
+  --body @/tmp/body.json
 ```
 
 Permission levels: `Read`, `ReadReshare`, `ReadExplore`, `ReadReshareExplore`.
@@ -530,40 +551,49 @@ az rest --method get \
   | jq '[.value[] | select(.datasetUserAccessRight == "Read" and .roles != null)]'
 
 # Add a user to a security role
+cat > /tmp/body.json << 'EOF'
+{
+  "identifier": "user@contoso.com",
+  "principalType": "User",
+  "datasetUserAccessRight": "Read",
+  "roles": ["SalesRegion"]
+}
+EOF
 az rest --method post \
   --resource "https://analysis.windows.net/powerbi/api" \
   --url "$PBI/groups/$WS_ID/datasets/$DATASET_ID/users" \
   --headers "Content-Type=application/json" \
-  --body '{
-    "identifier": "user@contoso.com",
-    "principalType": "User",
-    "datasetUserAccessRight": "Read",
-    "roles": ["SalesRegion"]
-  }'
+  --body @/tmp/body.json
 
 # Add a security group to a role
+cat > /tmp/body.json << 'EOF'
+{
+  "identifier": "<group-object-id>",
+  "principalType": "Group",
+  "datasetUserAccessRight": "Read",
+  "roles": ["SalesRegion"]
+}
+EOF
 az rest --method post \
   --resource "https://analysis.windows.net/powerbi/api" \
   --url "$PBI/groups/$WS_ID/datasets/$DATASET_ID/users" \
   --headers "Content-Type=application/json" \
-  --body '{
-    "identifier": "<group-object-id>",
-    "principalType": "Group",
-    "datasetUserAccessRight": "Read",
-    "roles": ["SalesRegion"]
-  }'
+  --body @/tmp/body.json
 
 # Update role membership (e.g., move user to a different role)
+cat > /tmp/body.json << 'EOF'
+{
+  "identifier": "user@contoso.com",
+  "principalType": "User",
+  "datasetUserAccessRight": "Read",
+  "roles": ["EuropeOnly"]
+}
+EOF
 az rest --method put \
   --resource "https://analysis.windows.net/powerbi/api" \
   --url "$PBI/groups/$WS_ID/datasets/$DATASET_ID/users" \
   --headers "Content-Type=application/json" \
-  --body '{
-    "identifier": "user@contoso.com",
-    "principalType": "User",
-    "datasetUserAccessRight": "Read",
-    "roles": ["EuropeOnly"]
-  }'
+  --body @/tmp/body.json
 ```
 
 > The `roles` array accepts one or more role names that must match roles defined in the semantic model's TMDL. The user/group must also have at least `Read` permission on the dataset. `principalType` can be `User`, `Group`, or `App`.
@@ -588,24 +618,27 @@ az rest --method get \
   --url "$FABRIC/deploymentPipelines/<pipelineId>/stages"
 
 # Deploy from one stage to the next (e.g., Dev → Test)
+cat > /tmp/body.json << 'EOF'
+{
+  "sourceStageOrder": 0,
+  "targetStageOrder": 1,
+  "items": [
+    {
+      "sourceItemId": "<semanticModelId>",
+      "itemType": "SemanticModel"
+    }
+  ],
+  "options": {
+    "allowCreateArtifact": true,
+    "allowOverwriteArtifact": true
+  }
+}
+EOF
 az rest --method post \
   --resource "https://api.fabric.microsoft.com" \
   --url "$FABRIC/deploymentPipelines/<pipelineId>/deploy" \
   --headers "Content-Type=application/json" \
-  --body '{
-    "sourceStageOrder": 0,
-    "targetStageOrder": 1,
-    "items": [
-      {
-        "sourceItemId": "<semanticModelId>",
-        "itemType": "SemanticModel"
-      }
-    ],
-    "options": {
-      "allowCreateArtifact": true,
-      "allowOverwriteArtifact": true
-    }
-  }'
+  --body @/tmp/body.json
 ```
 
 > Omit the `items` array to deploy all items in the stage. The deploy call returns `202 Accepted` — poll using the [LRO pattern](../../common/COMMON-CLI.md#long-running-operations-lro-pattern).
@@ -684,22 +717,25 @@ MODEL=$(base64 -w 0 < definition/model.tmdl)
 CUSTOMER=$(base64 -w 0 < definition/tables/Customer.tmdl)
 SALES=$(base64 -w 0 < definition/tables/Sales.tmdl)
 
+cat > /tmp/body.json << EOF
+{
+  "displayName": "SalesModel",
+  "definition": {
+    "parts": [
+      {"path": "definition.pbism", "payload": "$PBISM", "payloadType": "InlineBase64"},
+      {"path": "definition/database.tmdl", "payload": "$DB", "payloadType": "InlineBase64"},
+      {"path": "definition/model.tmdl", "payload": "$MODEL", "payloadType": "InlineBase64"},
+      {"path": "definition/tables/Customer.tmdl", "payload": "$CUSTOMER", "payloadType": "InlineBase64"},
+      {"path": "definition/tables/Sales.tmdl", "payload": "$SALES", "payloadType": "InlineBase64"}
+    ]
+  }
+}
+EOF
 az rest --method post --verbose \
   --resource "https://api.fabric.microsoft.com" \
   --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/semanticModels" \
   --headers "Content-Type=application/json" \
-  --body "{
-    \"displayName\": \"SalesModel\",
-    \"definition\": {
-      \"parts\": [
-        {\"path\": \"definition.pbism\", \"payload\": \"$PBISM\", \"payloadType\": \"InlineBase64\"},
-        {\"path\": \"definition/database.tmdl\", \"payload\": \"$DB\", \"payloadType\": \"InlineBase64\"},
-        {\"path\": \"definition/model.tmdl\", \"payload\": \"$MODEL\", \"payloadType\": \"InlineBase64\"},
-        {\"path\": \"definition/tables/Customer.tmdl\", \"payload\": \"$CUSTOMER\", \"payloadType\": \"InlineBase64\"},
-        {\"path\": \"definition/tables/Sales.tmdl\", \"payload\": \"$SALES\", \"payloadType\": \"InlineBase64\"}
-      ]
-    }
-  }"
+  --body @/tmp/body.json
 ```
 
 ### Download a Semantic Model Definition
@@ -731,10 +767,13 @@ DATASET_ID="<semanticModelId>"
 PBI="https://api.powerbi.com/v1.0/myorg"
 
 # Trigger refresh
+cat > /tmp/body.json << 'EOF'
+{"type": "Full"}
+EOF
 az rest --method post \
   --resource "https://analysis.windows.net/powerbi/api" \
   --url "$PBI/groups/$WS_ID/datasets/$DATASET_ID/refreshes" \
-  --body '{"type": "Full"}'
+  --body @/tmp/body.json
 
 # Check latest refresh status
 az rest --method get \
@@ -749,18 +788,21 @@ FABRIC="https://api.fabric.microsoft.com/v1"
 PIPELINE_ID="<pipelineId>"
 
 # Deploy from Test (stage 1) to Production (stage 2)
+cat > /tmp/body.json << 'EOF'
+{
+  "sourceStageOrder": 1,
+  "targetStageOrder": 2,
+  "items": [
+    {"sourceItemId": "<semanticModelId>", "itemType": "SemanticModel"}
+  ],
+  "options": {
+    "allowCreateArtifact": true,
+    "allowOverwriteArtifact": true
+  }
+}
+EOF
 az rest --method post \
   --resource "https://api.fabric.microsoft.com" \
   --url "$FABRIC/deploymentPipelines/$PIPELINE_ID/deploy" \
-  --body '{
-    "sourceStageOrder": 1,
-    "targetStageOrder": 2,
-    "items": [
-      {"sourceItemId": "<semanticModelId>", "itemType": "SemanticModel"}
-    ],
-    "options": {
-      "allowCreateArtifact": true,
-      "allowOverwriteArtifact": true
-    }
-  }'
+  --body @/tmp/body.json
 ```

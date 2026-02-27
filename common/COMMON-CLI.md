@@ -213,10 +213,13 @@ See the canonical code in the Finding Workspaces and Items in Fabric section abo
 
 **Create** (generic — works for any item type):
 ```bash
+cat > /tmp/body.json << 'EOF'
+{"displayName": "MyItem", "type": "Lakehouse", "description": "Optional description"}
+EOF
 az rest --method post \
   --resource "https://api.fabric.microsoft.com" \
   --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items" \
-  --body '{"displayName": "MyItem", "type": "Lakehouse", "description": "Optional description"}'
+  --body @/tmp/body.json
 ```
 
 Common item types: `Lakehouse`, `Warehouse`, `Notebook`, `DataPipeline`, `SemanticModel`.
@@ -225,21 +228,24 @@ Common item types: `Lakehouse`, `Warehouse`, `Notebook`, `DataPipeline`, `Semant
 ```bash
 # Base64-encode your .ipynb file, then:
 ENCODED_CONTENT=$(base64 -w 0 < ./notebook.ipynb)
+cat > /tmp/body.json << EOF
+{
+  "displayName": "MyNotebook",
+  "type": "Notebook",
+  "definition": {
+    "format": "ipynb",
+    "parts": [{
+      "path": "notebook-content.ipynb",
+      "payload": "$ENCODED_CONTENT",
+      "payloadType": "InlineBase64"
+    }]
+  }
+}
+EOF
 az rest --method post \
   --resource "https://api.fabric.microsoft.com" \
   --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items" \
-  --body "{
-    \"displayName\": \"MyNotebook\",
-    \"type\": \"Notebook\",
-    \"definition\": {
-      \"format\": \"ipynb\",
-      \"parts\": [{
-        \"path\": \"notebook-content.ipynb\",
-        \"payload\": \"$ENCODED_CONTENT\",
-        \"payloadType\": \"InlineBase64\"
-      }]
-    }
-  }"
+  --body @/tmp/body.json
 ```
 
 > See ITEM-DEFINITIONS-CORE.md for per-item-type `format`, `path`, and content structure.
@@ -258,27 +264,33 @@ RESPONSE=$(az rest --method post \
 
 **Update definition** (deploy content to existing item):
 ```bash
+cat > /tmp/body.json << EOF
+{
+  "definition": {
+    "format": "ipynb",
+    "parts": [{
+      "path": "notebook-content.ipynb",
+      "payload": "$ENCODED_CONTENT",
+      "payloadType": "InlineBase64"
+    }]
+  }
+}
+EOF
 az rest --method post \
   --resource "https://api.fabric.microsoft.com" \
   --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items/$ITEM_ID/updateDefinition" \
-  --body "{
-    \"definition\": {
-      \"format\": \"ipynb\",
-      \"parts\": [{
-        \"path\": \"notebook-content.ipynb\",
-        \"payload\": \"$ENCODED_CONTENT\",
-        \"payloadType\": \"InlineBase64\"
-      }]
-    }
-  }"
+  --body @/tmp/body.json
 ```
 
 **Update metadata**:
 ```bash
+cat > /tmp/body.json << 'EOF'
+{"displayName": "Updated Name", "description": "Updated description"}
+EOF
 az rest --method patch \
   --resource "https://api.fabric.microsoft.com" \
   --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items/$ITEM_ID" \
-  --body '{"displayName": "Updated Name", "description": "Updated description"}'
+  --body @/tmp/body.json
 ```
 
 **Delete**:
@@ -290,10 +302,13 @@ az rest --method delete \
 
 **Extract created item ID**:
 ```bash
+cat > /tmp/body.json << 'EOF'
+{"displayName": "DataLakehouse", "type": "Lakehouse"}
+EOF
 ITEM_ID=$(az rest --method post \
   --resource "https://api.fabric.microsoft.com" \
   --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items" \
-  --body '{"displayName": "DataLakehouse", "type": "Lakehouse"}' \
+  --body @/tmp/body.json \
   --query "id" --output tsv)
 ```
 
@@ -599,20 +614,23 @@ az rest --method post \
 URL pattern: `POST /v1/workspaces/$WS_ID/items/$ITEM_ID/jobs/{jobType}/schedules`
 
 ```bash
+cat > /tmp/body.json << 'EOF'
+{
+  "enabled": true,
+  "configuration": {
+    "startDateTime": "2026-01-01T06:00:00.000Z",
+    "endDateTime": "2027-01-01T06:00:00.000Z",
+    "type": "Daily",
+    "interval": 1,
+    "localTimeZoneId": "UTC",
+    "times": ["06:00"]
+  }
+}
+EOF
 az rest --method post \
   --resource "https://api.fabric.microsoft.com" \
   --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items/$ITEM_ID/jobs/Pipeline/schedules" \
-  --body '{
-    "enabled": true,
-    "configuration": {
-      "startDateTime": "2026-01-01T06:00:00.000Z",
-      "endDateTime": "2027-01-01T06:00:00.000Z",
-      "type": "Daily",
-      "interval": 1,
-      "localTimeZoneId": "UTC",
-      "times": ["06:00"]
-    }
-  }'
+  --body @/tmp/body.json
 ```
 
 **Required fields**: `enabled`, `configuration.startDateTime`, `configuration.endDateTime`, `configuration.type`
@@ -638,20 +656,23 @@ Corresponds to COMMON-CORE.md OneLake Shortcuts.
 ### Create a Shortcut
 
 ```bash
+cat > /tmp/body.json << 'EOF'
+{
+  "path": "Tables/external_data",
+  "name": "my_shortcut",
+  "target": {
+    "oneLake": {
+      "workspaceId": "<sourceWorkspaceId>",
+      "itemId": "<sourceItemId>",
+      "path": "Tables/source_table"
+    }
+  }
+}
+EOF
 az rest --method post \
   --resource "https://api.fabric.microsoft.com" \
   --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items/$LH_ID/shortcuts" \
-  --body '{
-    "path": "Tables/external_data",
-    "name": "my_shortcut",
-    "target": {
-      "oneLake": {
-        "workspaceId": "<sourceWorkspaceId>",
-        "itemId": "<sourceItemId>",
-        "path": "Tables/source_table"
-      }
-    }
-  }'
+  --body @/tmp/body.json
 ```
 
 ### List Shortcuts
@@ -691,10 +712,13 @@ az rest --method get \
 ### Assign Workspace to Capacity
 
 ```bash
+cat > /tmp/body.json << 'EOF'
+{"capacityId": "<capacityId>"}
+EOF
 az rest --method post \
   --resource "https://api.fabric.microsoft.com" \
   --url "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/assignToCapacity" \
-  --body '{"capacityId": "<capacityId>"}'
+  --body @/tmp/body.json
 ```
 
 ---
@@ -818,11 +842,16 @@ Extends COMMON-CORE.md Gotchas, Best Practices & Troubleshooting with CLI-specif
 Every Fabric REST API call follows this pattern:
 
 ```bash
+# For requests with a JSON body, write it to a temp file first:
+cat > /tmp/body.json << 'EOF'
+{"key": "value"}
+EOF
+
 az rest \
   --method {get|post|put|patch|delete} \
   --resource "https://api.fabric.microsoft.com" \
   --url "https://api.fabric.microsoft.com/v1/{path}" \
-  [--body '{"key": "value"}'] \
+  [--body @/tmp/body.json] \
   [--query "jmesPathExpression"] \
   [--output {json|table|tsv}]
 ```

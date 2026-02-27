@@ -274,14 +274,20 @@ When a user requests a pipeline for the medallion flow, guide LLM to design with
 
 ```bash
 # Workspace creation (see COMMON-CLI.md for full patterns)
+cat > /tmp/body.json << 'EOF'
+{"displayName": "sales-analytics-dev"}
+EOF
 workspace_id=$(az rest --method post --resource "https://api.fabric.microsoft.com" \
   --url "https://api.fabric.microsoft.com/v1/workspaces" \
-  --body '{"displayName": "sales-analytics-dev"}' --query "id" --output tsv)
+  --body @/tmp/body.json --query "id" --output tsv)
 
 # Create Bronze lakehouse
+cat > /tmp/body.json << 'EOF'
+{"displayName": "sales_bronze", "type": "Lakehouse"}
+EOF
 az rest --method post --resource "https://api.fabric.microsoft.com" \
   --url "https://api.fabric.microsoft.com/v1/workspaces/$workspace_id/items" \
-  --body '{"displayName": "sales_bronze", "type": "Lakehouse"}'
+  --body @/tmp/body.json
 ```
 
 ### Example 2: Design Bronze Ingestion
