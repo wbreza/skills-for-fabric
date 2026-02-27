@@ -20,12 +20,15 @@ evalsforfabricskills/
 |   |   +-- eval-eventhouse-consumption.md
 |   |   +-- eval-medallion.md
 |   |   +-- eval-check-updates.md
+|   |   +-- eval-powerbi-authoring.md
+|   |   +-- eval-powerbi-consumption.md
 |   +-- 04-combined-skills/            # Multi-skill eval plans
 |       +-- eval-spark-authoring-plus-consumption.md
 |       +-- eval-sqldw-authoring-plus-consumption.md
 |       +-- eval-sqldw-write-spark-read.md
 |       +-- eval-spark-write-sqldw-read.md
 |       +-- eval-eventhouse-authoring-plus-consumption.md
+|       +-- eval-powerbi-authoring-plus-consumption.md
 |       +-- eval-medallion-e2e.md
 |       +-- eval-full-pipeline.md
 +-- evalsets/

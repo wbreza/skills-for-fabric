@@ -74,6 +74,18 @@ eventhouse-consumption-cli → validate Eventhouse data via KQL queries
 - **Expected:** Table created, 500 rows ingested
 - **Metric:** Success rate, token usage
 
+### Step 5a: Create Semantic Model over Gold Data
+- **Skill:** `powerbi-authoring-cli`
+- **Prompt:** "Create a semantic model called eval_gold_model in my workspace with a Direct Lake table SalesByRegion sourced from eval_gold_lh, with columns: Region (string), TransactionCount (int64), TotalAmount (decimal). Add measures 'Total Revenue' = SUM(SalesByRegion[TotalAmount]) with format $#,##0.00 and 'Avg Transaction' = DIVIDE([Total Revenue], SUM(SalesByRegion[TransactionCount])) with format $#,##0.00"
+- **Expected:** Semantic model created with TMDL definition, Direct Lake partition pointing to Gold lakehouse
+- **Metric:** Success rate, token usage
+
+### Step 5b: Verify Semantic Model Metadata via DAX
+- **Skill:** `powerbi-consumption-cli`
+- **Prompt:** "List all tables and measures in eval_gold_model semantic model"
+- **Expected:** Sales table and measures discovered via INFO.VIEW.TABLES() and INFO.VIEW.MEASURES()
+- **Metric:** Success rate, token usage, consistency with Step 5a
+
 ### Step 6: Build Medallion Pipeline
 - **Skill:** `e2e-medallion-architecture`
 - **Prompt:** "Build a medallion architecture using separate Bronze, Silver, and Gold workspaces by default: Bronze ingests sales CSV, Silver joins with warehouse dimensions and cleanses, Gold produces analytics aggregates. If I explicitly ask for one workspace, then use single-workspace deployment."
@@ -121,9 +133,9 @@ eventhouse-consumption-cli → validate Eventhouse data via KQL queries
 
 | Metric | Measurement |
 |--------|-------------|
-| Overall Success Rate | (passed steps / 13) * 100 |
+| Overall Success Rate | (passed steps / 14) * 100 |
 | Total Token Usage | Sum of all steps |
-| Avg Token per Step | Total / 13 |
+| Avg Token per Step | Total / 14 |
 | Write/Read Consistency | All consistency checks pass? |
 | Cross-Engine Agreement | Spark results == SQL results? |
 | End-to-End Time | Wall clock from Step 1 to Step 10 |
@@ -132,7 +144,7 @@ eventhouse-consumption-cli → validate Eventhouse data via KQL queries
 
 | Criterion | Threshold |
 |-----------|-----------|
-| Individual step success | ≥ 12/13 steps pass |
+| Individual step success | ≥ 13/14 steps pass |
 | Write/Read consistency | 100% |
 | Cross-engine agreement | 100% |
 | Total tokens | ≤ 40,000 (baseline TBD) |

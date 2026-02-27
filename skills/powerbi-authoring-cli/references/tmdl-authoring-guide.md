@@ -10,6 +10,7 @@ description: >
 
 ## TMDL Syntax Rules
 
+- **TMDL uses tab indentation** — every nesting level must use exactly one tab character (`\t`), **not spaces**. When building TMDL strings in PowerShell, use `` `t `` for tabs; in Bash, use `$'\t'` or literal tabs. Spaces cause TMDL validation errors on create/update.
 - Objects are declared by TOM type followed by name: `table Customer`, `column ProductId`, `measure 'Total Sales'`
 - Names with spaces or special characters (`.`, `=`, `:`, `'`) must be wrapped in **single quotes**: `column 'Order Date'`
 - Descriptions use `///` placed **above** the object — do not use the `description` property:
@@ -77,16 +78,76 @@ description: >
 
 ---
 
-## Relationship Rules
+## Relationships
+
+Declared in `relationships.tmdl` or inline in table files.
+
+```tmdl
+relationship 'Sales to Date'
+	fromColumn: Sales.'Order Date'
+	toColumn: Date.Date
+
+/// Inactive — use with USERELATIONSHIP() in DAX
+relationship 'Sales - Ship Date to Date'
+	isActive: false
+	fromColumn: Sales.'Ship Date'
+	toColumn: Date.Date
+```
+
+### Key Rules
 
 - Create relationships **before** measures that depend on them
-- Default: `crossFilteringBehavior: oneDirection`
+- `fromColumn:` = many-side (fact); `toColumn:` = one-side (dimension)
+- Default: `crossFilteringBehavior: oneDirection`; add `bothDirections` only when needed
+- `isActive: false` for role-playing dimensions; use `USERELATIONSHIP()` in DAX
 - Prefer integer keys over string keys for performance
 - Both sides must have matching `dataType`
 - Set `isKey: true` on dimension primary key columns
 - Hide foreign keys on fact tables (`isHidden: true`)
 - No composite keys — use a single surrogate integer key
 - No surrogate keys on fact tables — use natural keys where possible
+
+---
+
+## Hierarchies
+
+Hierarchies are declared **inside** a table definition. Each level maps to an existing column in the same table.
+
+```tmdl
+table Geography
+
+	column Continent
+		dataType: string
+		sourceColumn: Continent
+
+	column Country
+		dataType: string
+		sourceColumn: Country
+
+	column City
+		dataType: string
+		sourceColumn: City
+
+	hierarchy 'Geography Hierarchy'
+
+		level Continent
+			column: Continent
+
+		level Country
+			column: Country
+
+		level City
+			column: City
+```
+
+### Key Rules
+
+- A table can have multiple hierarchies
+
+- Levels are ordered top-down (coarsest → finest)
+- Each `level` must reference a `column:` that exists in the same table
+- Level names can differ from column names
+- Use `///` descriptions **above** the level for documentation
 
 ---
 
@@ -109,10 +170,38 @@ Direct Lake mode connects a semantic model directly to Lakehouse/Warehouse delta
       mode: directLake
       source
           entityName: Sales
+          schemaName: dbo
           expressionSource: DL_Lakehouse
   ```
 - `dataType: binary` columns are **not supported**
 - Columns map directly via `sourceColumn` — no transforms
+
+---
+
+## Calculated Tables
+
+Tables can be sourced from DAX expressions using a calculated partition:
+
+```tmdl
+table _Measures
+
+	measure 'Total Sales' = SUM(Sales[Amount])
+		formatString: $#,##0.00
+
+	column Dummy
+		isHidden
+		sourceColumn: [Dummy]
+
+	partition _Measures = calculated
+		mode: import
+		source = ROW("Dummy", BLANK())
+```
+
+### Key Rules
+
+- Use `partition <Name> = calculated` with `source = <DAX>`
+- Calculated partitions use `mode: import`
+- Useful for measures-only tables (`ROW("Dummy", BLANK())`) and computed date tables
 
 ---
 
@@ -131,11 +220,38 @@ Direct Lake mode connects a semantic model directly to Lakehouse/Warehouse delta
 Use named expressions for connection parameters (Server, Database):
 
 ```tmdl
-expression Server = "myserver.database.windows.net"
-	meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+expression Server = "myserver.database.windows.net" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
 
-expression Database = "MyDatabase"
-	meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+expression Database = "MyDatabase" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
 ```
 
 Reference in partition M expressions via `#"Server"` and `#"Database"`.
+
+---
+
+## Annotations
+
+Annotations store metadata as key-value pairs. They can appear on tables, columns, measures, relationships, roles, and perspectives.
+
+```tmdl
+table Sales
+
+	column 'Unit Price'
+		dataType: decimal
+		sourceColumn: UnitPrice
+
+		annotation SummarizationSetBy = Automatic
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	partition Sales = m
+		mode: import
+		source = ...
+
+	annotation PBI_ResultType = Table
+```
+
+### Key Rules
+
+- `annotation <Key> = <Value>` — indented under the object it annotates
+- Do **not** add `PBI_*` annotations manually — they are Power BI internal metadata
+- Custom annotations can be used for documentation or tooling metadata

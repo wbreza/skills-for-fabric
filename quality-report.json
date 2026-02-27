@@ -2,7 +2,7 @@
   "overall_status": "WARNING",
   "files_scanned": 10,
   "critical_count": 0,
-  "warning_count": 12,
+  "warning_count": 11,
   "semantic_conflicts": [],
   "duplicate_triggers": [],
   "ambiguous_triggers": [
@@ -95,20 +95,16 @@
       "message": "1 code block(s) missing language tag"
     },
     {
-      "skill": "eventhouse-authoring-cli",
-      "message": "Link may be broken (HTTP 404): https://mystorage.blob.core.windows.net/data/events.csv.gz;i..."
-    },
-    {
       "skill": "powerbi-authoring-cli",
-      "message": "Description approaching limit (912/1023 chars) - consider shortening"
-    },
-    {
-      "skill": "powerbi-authoring-cli",
-      "message": "Link may be broken (HTTP 401): https://onelake.dfs.fabric.microsoft.com/<WorkspaceId..."
+      "message": "Description approaching limit (930/1023 chars) - consider shortening"
     },
     {
       "skill": "powerbi-authoring-cli",
       "message": "Link may be broken (HTTP 404): https://api.powerbi.com/v1.0/myorg\"..."
+    },
+    {
+      "skill": "powerbi-authoring-cli",
+      "message": "Link may be broken (HTTP 401): https://onelake.dfs.fabric.microsoft.com/<WorkspaceId..."
     },
     {
       "skill": "sqldw-authoring-cli",
@@ -219,92 +215,92 @@
   },
   "token_costs": {
     "check-updates": {
-      "total": 2034,
+      "total": 1967,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 2034
+          "tokens": 1967
         }
       ]
     },
     "e2e-medallion-architecture": {
-      "total": 5361,
+      "total": 4927,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 5361
+          "tokens": 4927
         }
       ]
     },
     "eventhouse-authoring-cli": {
-      "total": 6186,
+      "total": 6863,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 6186
+          "tokens": 6863
         }
       ]
     },
     "eventhouse-consumption-cli": {
-      "total": 4588,
+      "total": 4834,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 4588
+          "tokens": 4834
         }
       ]
     },
     "powerbi-authoring-cli": {
-      "total": 8302,
+      "total": 9734,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 8302
+          "tokens": 9734
         }
       ]
     },
     "powerbi-consumption-cli": {
-      "total": 3649,
+      "total": 3801,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 3649
+          "tokens": 3801
         }
       ]
     },
     "spark-authoring-cli": {
-      "total": 5281,
+      "total": 5157,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 5281
+          "tokens": 5157
         }
       ]
     },
     "spark-consumption-cli": {
-      "total": 3048,
+      "total": 3120,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 3048
+          "tokens": 3120
         }
       ]
     },
     "sqldw-authoring-cli": {
-      "total": 5419,
+      "total": 5845,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 5419
+          "tokens": 5845
         }
       ]
     },
     "sqldw-consumption-cli": {
-      "total": 4334,
+      "total": 4548,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 4334
+          "tokens": 4548
         }
       ]
     }
@@ -314,8 +310,15 @@
       "severity": "WARNING",
       "skill": "powerbi-authoring-cli",
       "category": "token_cost",
-      "message": "Skill uses 8,302 tokens (>8,000) - consider splitting or trimming",
+      "message": "Skill uses 9,734 tokens (>8,000) - consider splitting or trimming",
       "impact": "Moderate token costs may impact performance"
+    },
+    {
+      "severity": "WARNING",
+      "skill": null,
+      "category": "token_cost",
+      "message": "Total token cost across all skills is 50,796 (>50,000)",
+      "impact": "High aggregate costs if multiple skills are loaded"
     },
     {
       "severity": "WARNING",
@@ -374,7 +377,7 @@
         0.09,
         1.0,
         0.14,
-        0.15,
+        0.14,
         0.09,
         0.11,
         0.04,
@@ -394,20 +397,20 @@
       ],
       [
         0.07,
-        0.15,
+        0.14,
         0.12,
         1.0,
-        0.2,
-        0.09,
+        0.19,
+        0.1,
         0.05,
         0.13,
-        0.1
+        0.09
       ],
       [
         0.06,
         0.09,
         0.15,
-        0.2,
+        0.19,
         1.0,
         0.06,
         0.06,
@@ -418,7 +421,7 @@
         0.23,
         0.11,
         0.07,
-        0.09,
+        0.1,
         0.06,
         1.0,
         0.13,
@@ -451,7 +454,7 @@
         0.09,
         0.16,
         0.23,
-        0.1,
+        0.09,
         0.14,
         0.09,
         0.14,
