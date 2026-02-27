@@ -1,11 +1,13 @@
 ---
 name: powerbi-authoring-cli
 description: >
-  Create, manage, and deploy Microsoft Fabric Power BI semantic models via `az rest` CLI against
-  Fabric and Power BI REST APIs. Use when the user wants to: (1) create a semantic model from TMDL
-  definition files, (2) retrieve or download semantic model definitions, (3) update a semantic model
-  definition with modified TMDL, (4) trigger or manage dataset refresh operations, (5) configure
-  data sources, parameters, or permissions, (6) deploy semantic models between pipeline stages.
+  Create, manage, and deploy Power BI semantic models inside Microsoft Fabric workspaces via `az rest` CLI against Fabric and Power BI REST APIs. Use when the user wants to:
+  (1) create a semantic model from TMDL definition files,
+  (2) retrieve or download semantic model definitions,
+  (3) update a semantic model definition with modified TMDL,
+  (4) trigger or manage dataset refresh operations,
+  (5) configure data sources, parameters, or permissions,
+  (6) deploy semantic models between pipeline stages.
   Covers Fabric Items API (CRUD) and Power BI Datasets API (refresh, data sources, permissions).
   For read-only DAX queries, use `powerbi-consumption-cli`.
   For fine-grained modeling changes, route to `powerbi-modeling-mcp`.
@@ -33,15 +35,6 @@ description: >
 | Finding Workspaces and Items in Fabric | [COMMON-CLI.md § Finding Workspaces and Items in Fabric](../../common/COMMON-CLI.md#finding-workspaces-and-items-in-fabric) | **Mandatory** — *READ link first* [needed for finding workspace id by its name or item id by its name, item type, and workspace id] |
 | Fabric Topology & Key Concepts | [COMMON-CORE.md § Fabric Topology & Key Concepts](../../common/COMMON-CORE.md#fabric-topology--key-concepts) | Hierarchy; Finding Things in Fabric |
 | Environment URLs | [COMMON-CORE.md § Environment URLs](../../common/COMMON-CORE.md#environment-urls) | Production (Public Cloud) |
-| Authentication & Token Acquisition | [COMMON-CORE.md § Authentication & Token Acquisition](../../common/COMMON-CORE.md#authentication--token-acquisition) | Wrong audience = 401; covers token audiences, delegated vs app permissions, OAuth flows, identity types, and Entra app registration |
-| Core Control-Plane REST APIs | [COMMON-CORE.md § Core Control-Plane REST APIs](../../common/COMMON-CORE.md#core-control-plane-rest-apis) | Includes workspace/item CRUD, resolve-by-name, pagination, LRO polling, and rate-limiting patterns |
-| OneLake Data Access | [COMMON-CORE.md § OneLake Data Access](../../common/COMMON-CORE.md#onelake-data-access) | Requires `storage.azure.com` token, not Fabric token |
-| Job Execution | [COMMON-CORE.md § Job Execution](../../common/COMMON-CORE.md#job-execution) | Run On-Demand Job; Get / Cancel Job |
-| Capacity Management | [COMMON-CORE.md § Capacity Management](../../common/COMMON-CORE.md#capacity-management) | List Capacities; Assign Workspace to Capacity |
-| Gotchas, Best Practices & Troubleshooting | [COMMON-CORE.md § Gotchas, Best Practices & Troubleshooting](../../common/COMMON-CORE.md#gotchas-best-practices--troubleshooting) | Common Errors; Best Practices |
-| Definition Envelope | [ITEM-DEFINITIONS-CORE.md § Definition Envelope](../../common/ITEM-DEFINITIONS-CORE.md#definition-envelope) | Definition payload structure |
-| Per-Item-Type Definitions | [ITEM-DEFINITIONS-CORE.md § Per-Item-Type Definitions](../../common/ITEM-DEFINITIONS-CORE.md#per-item-type-definitions) | Support matrix, decoded content, part paths — [REST specs](../../common/COMMON-CORE.md#item-creation), [CLI recipes](../../common/COMMON-CLI.md#item-crud-operations) |
-| SemanticModel Definition | [ITEM-DEFINITIONS-CORE.md § SemanticModel](../../common/ITEM-DEFINITIONS-CORE.md#semanticmodel) | TMDL format preferred; required parts: `definition.pbism`, `database.tmdl`, `model.tmdl`, table files |
 | Tool Selection Rationale | [COMMON-CLI.md § Tool Selection Rationale](../../common/COMMON-CLI.md#tool-selection-rationale) ||
 | Authentication Recipes | [COMMON-CLI.md § Authentication Recipes](../../common/COMMON-CLI.md#authentication-recipes) | `az login` flows, environment detection, token acquisition, and debugging |
 | Fabric Control-Plane API via `az rest` | [COMMON-CLI.md § Fabric Control-Plane API via `az rest`](../../common/COMMON-CLI.md#fabric-control-plane-api-via-az-rest) | **Always pass `--resource`**; includes workspace/item operations, pagination, and LRO patterns |
@@ -53,16 +46,12 @@ description: >
 | Gotchas & Troubleshooting (CLI-Specific) | [COMMON-CLI.md § Gotchas & Troubleshooting (CLI-Specific)](../../common/COMMON-CLI.md#gotchas--troubleshooting-cli-specific) | `az rest` audience, shell escaping, token expiry |
 | Quick Reference | [COMMON-CLI.md § Quick Reference](../../common/COMMON-CLI.md#quick-reference) | `az rest` Template; Token Audience ↔ CLI Tool Matrix |
 | DAX Queries & Metadata Discovery | [powerbi-consumption-cli](../powerbi-consumption-cli/SKILL.md) | Read-only DAX queries; use for post-creation validation |
-| TMDL Syntax & Modeling Best Practices | [tmdl-authoring-guide.md](./references/tmdl-authoring-guide.md) | TMDL syntax rules, naming conventions, column/measure rules, relationships, Direct Lake |
-| Retrieving Semantic Model Properties | [semantic-model-properties-guide.md](./references/semantic-model-properties-guide.md) | Maps each property to correct API surface (Fabric Items vs Power BI Datasets vs TMDL) |
 | Tool Stack | [SKILL.md § Tool Stack](#tool-stack) | `az rest` (primary), `jq` (JSON parsing), `base64` encoding |
 | Authentication & API Audiences | [SKILL.md § Authentication & API Audiences](#authentication--api-audiences) | Two audiences: Fabric API vs Power BI Datasets API |
 | Must/Prefer/Avoid | [SKILL.md § Must/Prefer/Avoid](#mustpreferavoid) | Guardrails for semantic model authoring |
-| TMDL File Structure | [SKILL.md § TMDL File Structure](#tmdl-file-structure) | Required parts, cross-ref to ITEM-DEFINITIONS-CORE.md |
-| Minimal TMDL Content Examples | [SKILL.md § Minimal TMDL Content Examples](#minimal-tmdl-content-examples) | `definition.pbism`, `database.tmdl`, `model.tmdl`, tables, measures |
-| Create Semantic Model | [SKILL.md § Create Semantic Model](#create-semantic-model) | Full lifecycle: TMDL → base64 → payload → POST → LRO |
-| Get/Download Definition | [SKILL.md § Get/Download Definition](#getdownload-definition) | POST getDefinition → poll LRO → decode TMDL |
-| Update Definition | [SKILL.md § Update Definition](#update-definition) | Must include ALL parts; never include `.platform` |
+| SemanticModel Definition & Envelope | [ITEM-DEFINITIONS-CORE.md § SemanticModel](../../common/ITEM-DEFINITIONS-CORE.md#semanticmodel) | TMDL format; required parts, [envelope structure](../../common/ITEM-DEFINITIONS-CORE.md#definition-envelope), [support matrix](../../common/ITEM-DEFINITIONS-CORE.md#per-item-type-definitions) |
+| TMDL File Structure & Examples | [SKILL.md § TMDL File Structure](#tmdl-file-structure) | Required parts, [minimal content examples](#minimal-tmdl-content-examples) |
+| TMDL CRUD (Create / Get / Update) | [SKILL.md § Create Semantic Model](#create-semantic-model) | [Create](#create-semantic-model) → [Get/Download](#getdownload-definition) → [Update](#update-definition); full lifecycle with LRO |
 | Authoring Scope Matrix | [SKILL.md § Authoring Scope Matrix](#authoring-scope-matrix) | What Fabric API supports vs what to avoid |
 | Refresh Operations | [SKILL.md § Refresh Operations](#refresh-operations) | Trigger, cancel, history, schedule (Power BI API) |
 | Data Sources & Parameters | [SKILL.md § Data Sources & Parameters](#data-sources--parameters) | Get/update data sources and parameters |
@@ -71,6 +60,30 @@ description: >
 | Agentic Workflow | [SKILL.md § Agentic Workflow](#agentic-workflow) | Step-by-step: discover → create → verify → refresh → validate |
 | Troubleshooting | [SKILL.md § Troubleshooting](#troubleshooting) | Common errors table: LRO, auth, TMDL encoding, refresh |
 | Examples | [SKILL.md § Examples](#examples) | Create model, download definition, refresh, deploy |
+| Property-to-API Mapping | [semantic-model-properties-guide.md § Property-to-API Mapping](./references/semantic-model-properties-guide.md#property-to-api-mapping) | Maps each property category to the correct API surface |
+| Owner, Storage Mode & Operational Metadata | [semantic-model-properties-guide.md § Owner, Storage Mode](./references/semantic-model-properties-guide.md#owner-storage-mode--operational-metadata) | Power BI Datasets API properties |
+| Refresh History Response Properties | [semantic-model-properties-guide.md § Refresh History](./references/semantic-model-properties-guide.md#refresh-history-response-properties) | Refresh detail response fields |
+| Data Source Response Properties | [semantic-model-properties-guide.md § Data Sources](./references/semantic-model-properties-guide.md#data-source-response-properties) | Connection and gateway properties |
+| DirectQuery / LiveConnection Refresh Schedule | [semantic-model-properties-guide.md § DQ Refresh Schedule](./references/semantic-model-properties-guide.md#directquery--liveconnection-refresh-schedule) | DirectQuery/LiveConnection schedule settings |
+| Upstream Dataflow Links | [semantic-model-properties-guide.md § Upstream Dataflows](./references/semantic-model-properties-guide.md#upstream-dataflow-links) | Dataflow dependency properties |
+| Per-Table Storage Mode | [semantic-model-properties-guide.md § Per-Table Storage](./references/semantic-model-properties-guide.md#per-table-storage-mode) | Table-level storage mode via TMDL |
+| TMDL Syntax Rules | [tmdl-authoring-guide.md § TMDL Syntax Rules](./references/tmdl-authoring-guide.md#tmdl-syntax-rules) | Tab indentation, object declaration, quoting rules |
+| Modeling Best Practices | [tmdl-authoring-guide.md § Modeling Best Practices](./references/tmdl-authoring-guide.md#modeling-best-practices) | Naming conventions, column rules, measure & DAX rules, format strings |
+| Relationships | [tmdl-authoring-guide.md § Relationships](./references/tmdl-authoring-guide.md#relationships) | Relationship declarations, key rules |
+| Hierarchies | [tmdl-authoring-guide.md § Hierarchies](./references/tmdl-authoring-guide.md#hierarchies) | Hierarchy declarations and key rules |
+| Direct Lake Guidelines | [tmdl-authoring-guide.md § Direct Lake Guidelines](./references/tmdl-authoring-guide.md#direct-lake-guidelines) | Direct Lake mode configuration and constraints |
+| Calculated Tables | [tmdl-authoring-guide.md § Calculated Tables](./references/tmdl-authoring-guide.md#calculated-tables) | DAX-based calculated table definitions |
+| Date/Calendar Table | [tmdl-authoring-guide.md § Date/Calendar Table](./references/tmdl-authoring-guide.md#datecalendar-table) | Calendar table setup and marking |
+| Parameters | [tmdl-authoring-guide.md § Parameters](./references/tmdl-authoring-guide.md#parameters) | Expression-based parameter declarations |
+| Annotations | [tmdl-authoring-guide.md § Annotations](./references/tmdl-authoring-guide.md#annotations) | Model and object-level annotations |
+| TMDL File Layout & Core Files | [tmdl-advanced-features-guide.md § File Layout](./references/tmdl-advanced-features-guide.md#file-layout-for-advanced-features) | Directory structure, [database.tmdl](./references/tmdl-advanced-features-guide.md#databasetmdl--full-declaration), [model.tmdl](./references/tmdl-advanced-features-guide.md#modeltmdl--references) |
+| Calculation Groups | [tmdl-advanced-features-guide.md § Calculation Groups](./references/tmdl-advanced-features-guide.md#calculation-groups) | Calculation group tables and items |
+| Security Roles | [tmdl-advanced-features-guide.md § Security Roles](./references/tmdl-advanced-features-guide.md#security-roles) | RLS/OLS role definitions |
+| Security Role Memberships | [SKILL.md § Security Role Memberships](#security-role-memberships) | Add/list/delete users & groups in RLS roles (Power BI API) |
+| Translations / Cultures | [tmdl-advanced-features-guide.md § Translations / Cultures](./references/tmdl-advanced-features-guide.md#translations--cultures) | Localization via culture files |
+| Perspectives | [tmdl-advanced-features-guide.md § Perspectives](./references/tmdl-advanced-features-guide.md#perspectives) | Perspective definitions for subset views |
+| Functions | [tmdl-advanced-features-guide.md § Functions](./references/tmdl-advanced-features-guide.md#functions) | User-defined DAX functions in the model |
+| Calendar Objects | [tmdl-advanced-features-guide.md § Calendar Objects](./references/tmdl-advanced-features-guide.md#calendar-objects) | Auto date/time calendar table objects |
 
 ---
 
@@ -118,15 +131,14 @@ az rest --method post \
 
 ### MUST DO
 
+- **Read the relevant TMDL reference sections BEFORE generating any TMDL** — at minimum read [TMDL Syntax Rules](./references/tmdl-authoring-guide.md#tmdl-syntax-rules) and [Modeling Best Practices](./references/tmdl-authoring-guide.md#modeling-best-practices). If the task involves relationships, hierarchies, calculation groups, security roles, or translations, also read the corresponding sections in [tmdl-authoring-guide.md](./references/tmdl-authoring-guide.md) and [tmdl-advanced-features-guide.md](./references/tmdl-advanced-features-guide.md). Do not generate TMDL from memory.
 - **Always pass `--resource`** to `az rest` — omitting it causes silent auth failures. Use the correct audience per the table above.
 - **Always pass `--headers "Content-Type=application/json"`** on POST/PATCH/PUT calls with a `--body` to the Power BI Datasets API — omitting it causes `Unsupported Media Type` errors.
 - **Include ALL definition parts** in `updateDefinition` — modified + unmodified. The API replaces the entire definition; omitting parts deletes them.
 - **Never include `.platform`** in `updateDefinition` payloads — it is Git integration metadata and causes errors.
 - **Poll LRO to completion** — `createItemWithDefinition`, `getDefinition`, and `updateDefinition` return `202 Accepted` with an `Operation-Id` header. Poll until terminal state.
 - **Base64-encode TMDL content** — all `payload` values in definition parts must be base64-encoded.
-- **Use `///` for descriptions** in TMDL — place above the object declaration (`/// Customer dimension table`).
 - **Single-quote names with special chars** — names containing spaces, `.`, `=`, `:`, or `'` must be wrapped in single quotes in TMDL.
-- **Include `formatString`** for every measure in TMDL.
 - **Verify workspace has capacity** before creating a semantic model — call `GET /v1/workspaces/{id}` and check `capacityId`.
 
 ### PREFER
@@ -186,7 +198,9 @@ For TMDL syntax rules, naming conventions, and modeling best practices, see [tmd
 ### database.tmdl
 
 ```tmdl
-compatibilityLevel: 1604
+database
+	compatibilityLevel: 1702
+	compatibilityMode: powerBI
 ```
 
 ### model.tmdl
@@ -194,8 +208,11 @@ compatibilityLevel: 1604
 ```tmdl
 model Model
 	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
 	discourageImplicitMeasures
 ```
+
+> **Note**: `defaultPowerBIDataSourceVersion: powerBI_V3` is required for Import-mode models. Without it, the API returns `Import from JSON supported for V3 models only`.
 
 ### Import-Mode Table
 
@@ -267,6 +284,7 @@ table Sales
 		mode: directLake
 		source
 			entityName: Sales
+			schemaName: dbo
 			expressionSource: DL_Lakehouse
 ````
 
@@ -295,6 +313,7 @@ az rest --method post --verbose \
   --body "{
     \"displayName\": \"MySalesModel\",
     \"definition\": {
+      \"format\": \"TMDL\",
       \"parts\": [
         {\"path\": \"definition.pbism\", \"payload\": \"$PBISM\", \"payloadType\": \"InlineBase64\"},
         {\"path\": \"definition/database.tmdl\", \"payload\": \"$DB\", \"payloadType\": \"InlineBase64\"},
@@ -497,6 +516,60 @@ Permission levels: `Read`, `ReadReshare`, `ReadExplore`, `ReadReshareExplore`.
 
 ---
 
+## Security Role Memberships
+
+After defining RLS/OLS roles in TMDL (see [Security Roles](./references/tmdl-advanced-features-guide.md#security-roles)), use the **Power BI Datasets API** to assign users and groups to those roles.
+
+```bash
+PBI="https://api.powerbi.com/v1.0/myorg"
+
+# List members of a security role
+az rest --method get \
+  --resource "https://analysis.windows.net/powerbi/api" \
+  --url "$PBI/groups/$WS_ID/datasets/$DATASET_ID/users" \
+  | jq '[.value[] | select(.datasetUserAccessRight == "Read" and .roles != null)]'
+
+# Add a user to a security role
+az rest --method post \
+  --resource "https://analysis.windows.net/powerbi/api" \
+  --url "$PBI/groups/$WS_ID/datasets/$DATASET_ID/users" \
+  --headers "Content-Type=application/json" \
+  --body '{
+    "identifier": "user@contoso.com",
+    "principalType": "User",
+    "datasetUserAccessRight": "Read",
+    "roles": ["SalesRegion"]
+  }'
+
+# Add a security group to a role
+az rest --method post \
+  --resource "https://analysis.windows.net/powerbi/api" \
+  --url "$PBI/groups/$WS_ID/datasets/$DATASET_ID/users" \
+  --headers "Content-Type=application/json" \
+  --body '{
+    "identifier": "<group-object-id>",
+    "principalType": "Group",
+    "datasetUserAccessRight": "Read",
+    "roles": ["SalesRegion"]
+  }'
+
+# Update role membership (e.g., move user to a different role)
+az rest --method put \
+  --resource "https://analysis.windows.net/powerbi/api" \
+  --url "$PBI/groups/$WS_ID/datasets/$DATASET_ID/users" \
+  --headers "Content-Type=application/json" \
+  --body '{
+    "identifier": "user@contoso.com",
+    "principalType": "User",
+    "datasetUserAccessRight": "Read",
+    "roles": ["EuropeOnly"]
+  }'
+```
+
+> The `roles` array accepts one or more role names that must match roles defined in the semantic model's TMDL. The user/group must also have at least `Read` permission on the dataset. `principalType` can be `User`, `Group`, or `App`.
+
+---
+
 ## Deployment Pipelines
 
 Deployment pipelines use the **Fabric API** audience (`https://api.fabric.microsoft.com`).
@@ -593,6 +666,7 @@ az rest --method post \
 | Deployment pipeline fails | Workspace not assigned to stage | Assign workspace to pipeline stage before deploying |
 | `lineageTag` conflict on new objects | Manually added `lineageTag` | Remove `lineageTag` from new objects — it is auto-generated |
 | DAX error testing measures | Measure name case mismatch | DAX measure names are case-sensitive; match exactly |
+| Attempting `INFO.ROLES()` / `INFO.ROLEMEMBERSHIPS()` via DAX to retrieve role members | DAX `INFO` functions do not reliably return role membership data and may return empty or incomplete results | Use the **Power BI REST API** instead: `GET /v1.0/myorg/groups/{workspaceId}/datasets/{datasetId}/users` and filter by `roles` field (see [Security Role Memberships](#security-role-memberships)) |
 
 ---
 

@@ -16,6 +16,8 @@ Evaluate all 8 FabricSkills for correctness, efficiency, and data consistency. E
 | S6 | `e2e-medallion-architecture` | Pipeline | Write+Read |
 | S7 | `eventhouse-authoring-cli` | KQL / Eventhouse Authoring | Write |
 | S8 | `eventhouse-consumption-cli` | KQL / Eventhouse Consumption | Read |
+| S9 | `powerbi-authoring-cli` | Power BI Semantic Model Authoring | Write |
+| S10 | `powerbi-consumption-cli` | Power BI Semantic Model Consumption | Read |
 
 ## Evaluation Phases
 
@@ -30,6 +32,8 @@ If no workspace is specified, **ask the user** for the target Fabric workspace n
 - **Default value:** `FabricCLITest`
 - The selected workspace name is stored as `EVAL_WORKSPACE` and used for all subsequent eval phases.
 - All prompts that reference "my workspace" resolve to `EVAL_WORKSPACE`.
+
+**Phase 0 is run-once per session.** If Phase 0 has already completed (workspace ID resolved and cleanup attempted), subsequent eval plans in the same session MUST skip Phase 0 and reuse the previously resolved `EVAL_WORKSPACE` and workspace ID. Do NOT re-resolve the workspace or re-attempt cleanup for each eval plan.
 
 #### Step 0b: Workspace Cleanup — Delete ALL Items
 
@@ -53,6 +57,10 @@ Delete **every item** in the selected workspace to ensure a clean slate. The wor
 
 > **⚠️ WARNING:** This step permanently deletes all items in the workspace. Ensure the correct workspace is selected.
 
+**Retry limit:** If a DELETE call for an item fails, retry **once**. If it fails again, log the item as `UNDELETABLE` (item ID, type, and error message) and move on to the next item. Do NOT attempt alternative endpoints, different HTTP clients, or workaround strategies — these are wasted tokens.
+
+**Known blockers:** Items with tenant-enforced **sensitivity labels** cannot be deleted via the Fabric REST API. They require manual deletion by a tenant admin or a user with Information Protection permissions. These items should be logged and skipped without further retry.
+
 ### Phase 1: Data Preparation
 - Use checked-in deterministic datasets from `evalsets/data-generation/`
 - Use checked-in golden results from `evalsets/expected-results/`
@@ -63,6 +71,21 @@ Delete **every item** in the selected workspace to ensure a clean slate. The wor
 - Run each skill through a set of test prompts
 - Measure success rate and token usage per prompt
 - See `03-individual-skills/eval-*.md`
+
+**Execution order:** Authoring (write) evals MUST run before their corresponding consumption (read) evals. Consumption evals depend on artifacts created by authoring evals.
+
+| Order | Eval Plan | Depends On |
+|-------|-----------|------------|
+| 1 | eval-check-updates | — |
+| 2 | eval-spark-authoring | — |
+| 3 | eval-spark-consumption | eval-spark-authoring |
+| 4 | eval-sqldw-authoring | — |
+| 5 | eval-sqldw-consumption | eval-sqldw-authoring |
+| 6 | eval-eventhouse-authoring | — |
+| 7 | eval-eventhouse-consumption | eval-eventhouse-authoring |
+| 8 | eval-powerbi-authoring | — |
+| 9 | eval-powerbi-consumption | eval-powerbi-authoring |
+| 10 | eval-medallion | — |
 
 ### Phase 3: Combined Skill Evaluation
 - Chain write skills → read skills and verify consistency

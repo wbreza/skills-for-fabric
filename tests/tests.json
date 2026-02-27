@@ -52,5 +52,11 @@
     "prompt": "In the FabricCLITest workspace, I need to create a KQL table in my Fabric Eventhouse to store IoT sensor readings. The table should have columns for Timestamp (datetime), DeviceId (string), Temperature (real), Humidity (real), and Location (string). Create an idempotent KQL table definition with a 30-day retention policy. The script should be safe to re-run.",
     "expectedSkills": ["eventhouse-authoring-cli"],
     "expectedResults": [".create-merge table", "retention", "idempotent"]
+  },
+  {
+    "name": "powerbi-authoring-refresh",
+    "prompt": "Connect to the semantic model nyctaxi_yellow_directlake in the FabricCLI-PowerBI-Tests workspace. Trigger a refresh of the model, then retrieve and display its refresh history. If the most recent refresh occurred less than one minute ago, print 'refreshed < 1 min ago.'",
+    "expectedSkills": ["powerbi-authoring-cli"],
+    "expectedResults": ["ViaApi", "Completed", "refreshed < 1 min ago"]
   }
 ]

@@ -20,10 +20,13 @@ evalsforfabricskills/
 |   |   +-- eval-eventhouse-consumption.md
 |   |   +-- eval-medallion.md
 |   |   +-- eval-check-updates.md
+|   |   +-- eval-powerbi-authoring.md
+|   |   +-- eval-powerbi-consumption.md
 |   +-- 04-combined-skills/            # Multi-skill eval plans
 |       +-- eval-spark-authoring-plus-consumption.md
 |       +-- eval-sqldw-authoring-plus-consumption.md
 |       +-- eval-eventhouse-authoring-plus-consumption.md
+|       +-- eval-powerbi-authoring-plus-consumption.md
 |       +-- eval-full-pipeline.md
 +-- evalsets/
 |   +-- data-generation/               # Pre-generated test data (CSV/JSON)

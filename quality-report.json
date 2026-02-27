@@ -2,7 +2,7 @@
   "overall_status": "WARNING",
   "files_scanned": 10,
   "critical_count": 0,
-  "warning_count": 13,
+  "warning_count": 11,
   "semantic_conflicts": [],
   "duplicate_triggers": [],
   "ambiguous_triggers": [
@@ -95,12 +95,12 @@
       "message": "1 code block(s) missing language tag"
     },
     {
-      "skill": "eventhouse-authoring-cli",
-      "message": "Link may be broken (HTTP 404): https://mystorage.blob.core.windows.net/data/events.csv.gz;i..."
+      "skill": "powerbi-authoring-cli",
+      "message": "Description approaching limit (930/1023 chars) - consider shortening"
     },
     {
       "skill": "powerbi-authoring-cli",
-      "message": "Description approaching limit (912/1023 chars) - consider shortening"
+      "message": "Link may be broken (HTTP 404): https://api.powerbi.com/v1.0/myorg\"..."
     },
     {
       "skill": "powerbi-authoring-cli",
@@ -112,7 +112,7 @@
     },
     {
       "skill": "powerbi-authoring-cli",
-      "message": "Link may be broken (HTTP 401): https://onelake.dfs.fabric.microsoft.com/<WorkspaceId..."
+      "message": "Link may be broken (HTTP 404): https://api.powerbi.com/v1.0/myorg\"..."
     },
     {
       "skill": "sqldw-authoring-cli",
@@ -241,11 +241,11 @@
       ]
     },
     "eventhouse-authoring-cli": {
-      "total": 6253,
+      "total": 6186,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 6253
+          "tokens": 6186
         }
       ]
     },
@@ -259,29 +259,29 @@
       ]
     },
     "powerbi-authoring-cli": {
-      "total": 8488,
+      "total": 8302,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 8488
+          "tokens": 8302
         }
       ]
     },
     "powerbi-consumption-cli": {
-      "total": 3693,
+      "total": 3649,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 3693
+          "tokens": 3649
         }
       ]
     },
     "spark-authoring-cli": {
-      "total": 5119,
+      "total": 5281,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 5119
+          "tokens": 5281
         }
       ]
     },
@@ -295,11 +295,11 @@
       ]
     },
     "sqldw-authoring-cli": {
-      "total": 5799,
+      "total": 5419,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 5799
+          "tokens": 5419
         }
       ]
     },
@@ -318,8 +318,15 @@
       "severity": "WARNING",
       "skill": "powerbi-authoring-cli",
       "category": "token_cost",
-      "message": "Skill uses 8,488 tokens (>8,000) - consider splitting or trimming",
+      "message": "Skill uses 8,302 tokens (>8,000) - consider splitting or trimming",
       "impact": "Moderate token costs may impact performance"
+    },
+    {
+      "severity": "WARNING",
+      "skill": null,
+      "category": "token_cost",
+      "message": "Total token cost across all skills is 50,796 (>50,000)",
+      "impact": "High aggregate costs if multiple skills are loaded"
     },
     {
       "severity": "WARNING",
@@ -378,7 +385,7 @@
         0.09,
         1.0,
         0.14,
-        0.15,
+        0.14,
         0.09,
         0.11,
         0.04,
@@ -398,20 +405,20 @@
       ],
       [
         0.07,
-        0.15,
+        0.14,
         0.12,
         1.0,
-        0.2,
-        0.09,
+        0.19,
+        0.1,
         0.05,
         0.13,
-        0.1
+        0.09
       ],
       [
         0.06,
         0.09,
         0.15,
-        0.2,
+        0.19,
         1.0,
         0.06,
         0.06,
@@ -422,7 +429,7 @@
         0.23,
         0.11,
         0.07,
-        0.09,
+        0.1,
         0.06,
         1.0,
         0.13,
@@ -455,7 +462,7 @@
         0.09,
         0.16,
         0.23,
-        0.1,
+        0.09,
         0.14,
         0.09,
         0.14,
