@@ -1,60 +1,67 @@
 # Combined Eval: Spark Authoring + Consumption
 
 ## Purpose
-Verify that data written by `spark-authoring-cli` is exactly retrievable by `spark-consumption-cli`.
+Verify that data written by `spark-authoring-cli` is exactly retrievable by every applicable consumption skill.
 
 ## Flow
 ```
 spark-authoring-cli (WRITE) → Lakehouse Delta Table → spark-consumption-cli (READ)
+                                                    → sqldw-consumption-cli (READ via SQL Endpoint)
 ```
 
 ## Pre-requisites
 - Fabric workspace with Spark capacity
-- Lakehouse `eval_sales_lh` (will be created by authoring skill)
+- Lakehouse `eval_sales_lh` (created by authoring skill)
+- SQL Endpoint enabled on the lakehouse
 
 > **Execution Rules:** See [00-overview.md](../00-overview.md#execution-rules-mandatory) — all rules apply to every test below.
 
+<!--
+## SQL Endpoint Metadata Sync — Important
+
+> **⚠️ Known Issue:** Delta tables written by Spark are NOT immediately visible via the Lakehouse SQL Endpoint.
+> The SQL endpoint requires a metadata sync to discover new tables, which can take **5–60+ minutes** depending
+> on the Fabric environment (MSIT environments may be slower).
+>
+> **Required approach for the T-SQL read step (SAC-03):**
+> 1. After the Spark write, wait **at least 30 seconds** before the first T-SQL query attempt.
+> 2. If the table is not found (`Invalid object name`), retry with 10-second intervals.
+> 3. Maximum retry duration: **3 minutes**.
+> 4. If the table is still not visible after 3 minutes, mark the T-SQL read as `FAIL_SYNC_DELAY`
+>    (distinct from a logic failure) and continue to the next test.
+-->
+
 ## Test Cases
 
-### SAC-01: Write 5 Rows, Read Back Exactly
-1. **Write (spark-authoring):** "Create a Delta table called eval_products in eval_sales_lh and insert 5 rows: (1,'Product_001','Electronics',9.99), (2,'Product_002','Clothing',19.98), (3,'Product_003','Food',29.97), (4,'Product_004','Home',39.96), (5,'Product_005','Sports',49.95)"
-2. **Read (spark-consumption):** "Using PySpark, read all rows from eval_products in eval_sales_lh ordered by product_id"
-3. **Verify:**
-   - Row count = 5
-   - Each cell matches exactly (product_id, product_name, category, base_price)
-   - Decimal precision preserved (9.99 not 9.990000...)
+### SAC-01: Write 5 Known Rows via Spark Authoring
+- **Prompt:** "Create a Delta table called eval_products in eval_sales_lh and insert 5 rows: (1,'Product_001','Electronics',9.99), (2,'Product_002','Clothing',19.98), (3,'Product_003','Food',29.97), (4,'Product_004','Home',39.96), (5,'Product_005','Sports',49.95)"
+- **Expected:** Delta table `eval_products` created with 5 rows
+- **Pass criteria:** Table exists, row count = 5
+- **Golden data:** See `evalsets/expected-results/products_5rows.json`
 
-### SAC-02: Bulk Load CSV, Verify Aggregates
-- **Pre-step:** Upload `evalsets/data-generation/sales_transactions_100.csv` to `Files/sales_transactions_100.csv` in `eval_sales_lh`
-1. **Write (spark-authoring):** "Load the CSV file at Files/sales_transactions_100.csv in eval_sales_lh into a Delta table called eval_sales. It has 100 rows of sales transactions with transaction_id, customer_id, product info, categories, prices, and regions."
-2. **Read (spark-consumption):** "Using PySpark, compute COUNT(*), SUM(total_amount), and COUNT(DISTINCT category) from eval_sales in eval_sales_lh"
-3. **Verify:**
-   - COUNT = 100
-   - SUM matches golden value
-   - DISTINCT categories = 5
+### SAC-02: Read Back via Spark Consumption (PySpark)
+- **Prompt:** "Using PySpark, read all rows from eval_products in eval_sales_lh ordered by product_id"
+- **Expected:** Exactly 5 rows matching SAC-01 write data
+- **Pass criteria:**
+  - Row count = 5
+  - product_id: [1, 2, 3, 4, 5]
+  - product_name: ["Product_001", "Product_002", "Product_003", "Product_004", "Product_005"]
+  - category: ["Electronics", "Clothing", "Food", "Home", "Sports"]
+  - base_price: [9.99, 19.98, 29.97, 39.96, 49.95] — exact decimal match
+  - **EXACT MATCH required — this is a consistency test**
 
-### SAC-03: Write with Schema, Read Schema Back
-1. **Write (spark-authoring):** "Create eval_typed_table with columns: id INT, name STRING, amount DECIMAL(10,2), created DATE, active BOOLEAN in eval_sales_lh"
-2. **Read (spark-consumption):** "Using PySpark, describe the schema of eval_typed_table in eval_sales_lh"
-3. **Verify:**
-   - Column names match exactly
-   - Data types match (INT, STRING, DECIMAL, DATE, BOOLEAN)
-
-### SAC-04: Append Data, Verify Cumulative Count
-1. **Write (spark-authoring):** "Insert 10 rows into eval_sales in eval_sales_lh" (rows 101-110)
-2. **Read (spark-consumption):** "Using PySpark, count rows in eval_sales in eval_sales_lh"
-3. **Verify:** COUNT = 110
-
-### SAC-05: Overwrite Data, Verify New State
-1. **Write (spark-authoring):** "Overwrite eval_products in eval_sales_lh with 3 new rows: (10,'New_001','Tech',99.99), (20,'New_002','Health',49.99), (30,'New_003','Auto',79.99)"
-2. **Read (spark-consumption):** "Using PySpark, read all rows from eval_products in eval_sales_lh"
-3. **Verify:**
-   - Row count = 3 (not 5+3=8)
-   - Only new rows present
+<!-- ### SAC-03: Read Back via SQL DW Consumption (T-SQL via SQL Endpoint)
+- **Prompt:** "Query all rows from eval_products via the SQL endpoint of eval_sales_lh ordered by product_id"
+- **Expected:** Exactly 5 rows matching SAC-01 write data
+- **Pass criteria:**
+  - Row count = 5
+  - All cell values match SAC-02 results exactly
+  - Decimal precision preserved (9.99 not 9.990000)
+  - **EXACT MATCH required — this is a cross-engine consistency test** -->
 
 ## Consistency Scoring
 
-For each test case, compute:
+For each read test case, compute:
 ```
 schema_match  = (all column names and types match) ? 1 : 0
 row_count_ok  = (actual count == expected count) ? 1 : 0

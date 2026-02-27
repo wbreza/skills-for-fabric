@@ -1,6 +1,6 @@
 # Regression Analysis
 
-**Current Run:** 2026-02-25 (local) vs **Baseline:** 2026-02-19 ([remote](https://github.com/gim-home/FabricSkills/blob/main/tests/full-eval-tests/result/eval-results.md))
+**Current Run:** 2026-02-27 (local `result/eval-results.md`) vs **Baseline:** 2026-02-19 ([GitHub](https://github.com/gim-home/FabricSkills/blob/main/tests/full-eval-tests/result/eval-results.md))
 
 ---
 
@@ -10,7 +10,7 @@
 
 ## 1. Overall Pass Rate
 
-| Metric | Baseline (Feb 19) | Current (Feb 25) | Delta |
+| Metric | Baseline (Feb 19) | Current (Feb 27) | Delta |
 |--------|-------------------:|------------------:|------:|
 | Total Tests | 74 | 74 | 0 |
 | ✅ Pass | 54 | 54 | 0 |
@@ -46,11 +46,11 @@ Tests that failed in **both** baseline and current runs:
 
 > All 3 failures persist with identical root causes. SA-04 is an infrastructure limitation (Starter Pool). DWA-10 and DWA-11 are driver/syntax issues in the sqldw-authoring skill.
 
-## Improvements
+### Improvements
 
 **None.** No previously failing test is now passing.
 
-## Regressions
+### Regressions
 
 **None.** No previously passing test is now failing.
 

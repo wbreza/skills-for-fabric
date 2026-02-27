@@ -23,10 +23,7 @@ evalsforfabricskills/
 |   +-- 04-combined-skills/            # Multi-skill eval plans
 |       +-- eval-spark-authoring-plus-consumption.md
 |       +-- eval-sqldw-authoring-plus-consumption.md
-|       +-- eval-sqldw-write-spark-read.md
-|       +-- eval-spark-write-sqldw-read.md
 |       +-- eval-eventhouse-authoring-plus-consumption.md
-|       +-- eval-medallion-e2e.md
 |       +-- eval-full-pipeline.md
 +-- evalsets/
 |   +-- data-generation/               # Pre-generated test data (CSV/JSON)
@@ -108,7 +105,8 @@ The agent will:
 2. **Generate individual eval plans**  --  create `plan/03-individual-skills/eval-<skill-name>.md` with 10-12 test cases following the established pattern (schema, CRUD, policies, negative tests)
 3. **Generate combined eval plans**  --  create `plan/04-combined-skills/eval-<skill>-authoring-plus-consumption.md` with write->read consistency tests
 4. **Create golden data**  --  add expected results to `evalsets/expected-results/` for consistency verification
-5. **Update existing files**  --  patch `plan/00-overview.md` (skills table), `README.md` (directory tree), and `plan/04-combined-skills/eval-full-pipeline.md` (add steps for the new skill)
+5. **Update existing files**  --  patch `plan/00-overview.md` (skills table), `README.md` (directory tree)
+<!-- and `plan/04-combined-skills/eval-full-pipeline.md` (add steps for the new skill) -->
 
 ### Manual Steps (if you prefer)
 
@@ -130,14 +128,15 @@ To add evals for a skill called `<new-skill>` by hand:
    ```
    plan/04-combined-skills/eval-<new-skill>-authoring-plus-consumption.md
    ```
-   Include 5-7 write->read roundtrip tests with a consistency scoring formula.
+   Include 1 test to author using the skill
+   Include 1 test to consume the content in the previous step with **each skill which has consumption**, including the one used for authoring.
 
 3. **Add golden data** to `evalsets/expected-results/` for any known-data insert tests.
 
 4. **Update tracking files:**
    - `plan/00-overview.md`  --  add a row to the Skills Under Test table
    - `README.md`  --  add the new files to the directory tree
-   - `plan/04-combined-skills/eval-full-pipeline.md`  --  add steps for the new skill
+<!--   - `plan/04-combined-skills/eval-full-pipeline.md`  --  add steps for the new skill -->
 
 5. **Run the evals:**
    ```

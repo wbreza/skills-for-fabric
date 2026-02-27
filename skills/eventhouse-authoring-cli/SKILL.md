@@ -72,6 +72,7 @@ description: >
 | Tool Stack | [SKILL.md § Tool Stack](#tool-stack) | |
 | Connection | [SKILL.md § Connection](#connection) | |
 | Authoring Scope | [SKILL.md § Authoring Scope](#authoring-scope) | |
+| Execute KQL Command | [SKILL.md § Execute KQL Command](#execute-kql-command) | **`az rest` pattern** — write JSON body, then execute |
 | Table Management via CLI | [SKILL.md § Table Management via CLI](#table-management-via-cli) | Create Table, Add Column, Drop Table |
 | Data Ingestion via CLI | [SKILL.md § Data Ingestion via CLI](#data-ingestion-via-cli) | Inline, From Storage, From OneLake, Set-or-Append |
 | Policies via CLI | [SKILL.md § Policies via CLI](#policies-via-cli) | Retention, Caching, Streaming Ingestion |
@@ -112,11 +113,14 @@ CLUSTER_URI="https://<cluster>.kusto.fabric.microsoft.com"
 DB_NAME="MyDatabase"
 
 # Verify admin access
+cat > /tmp/kql_body.json << EOF
+{"db":"${DB_NAME}","csl":".show database ${DB_NAME} principals | where Role == 'Admin'"}
+EOF
 az rest --method POST \
   --url "${CLUSTER_URI}/v1/rest/mgmt" \
   --resource "https://kusto.kusto.windows.net" \
   --headers "Content-Type=application/json" \
-  --body "{\"db\":\"${DB_NAME}\",\"csl\":\".show database ${DB_NAME} principals | where Role == 'Admin'\"}" \
+  --body @/tmp/kql_body.json \
   | jq '.Tables[0].Rows'
 ```
 
@@ -139,40 +143,59 @@ az rest --method POST \
 
 ---
 
+## Execute KQL Command
+
+All KQL management commands in this skill follow the same `az rest` pattern. After setting `CLUSTER_URI` and `DB`, write the JSON body to `/tmp/kql_body.json` and execute:
+
+```bash
+cat > /tmp/kql_body.json << EOF
+{"db":"${DB}","csl":"<KQL management command>"}
+EOF
+az rest --method POST \
+  --url "${CLUSTER_URI}/v1/rest/mgmt" \
+  --resource "https://kusto.kusto.windows.net" \
+  --headers "Content-Type=application/json" \
+  --body @/tmp/kql_body.json \
+  | jq '.Tables[0].Rows'
+```
+
+> **Nested JSON** — For commands whose KQL contains embedded JSON (policies, mappings), use `<< 'EOF'` (single-quoted) to prevent shell expansion of backslash-escaped quotes, and replace `${DB}` with the literal database name.
+
+> **PowerShell equivalent** — `@{db=$Database;csl=$Command} | ConvertTo-Json -Compress | Out-File $env:TEMP\kql_body.json -Encoding utf8NoBOM` then `--body "@$env:TEMP\kql_body.json"`. See [PowerShell Templates](references/authoring-script-templates.md#powershell-templates).
+
+---
+
 ## Table Management via CLI
 
 ### Create Table (Idempotent)
 
 ```bash
-az rest --method POST \
-  --url "${CLUSTER_URI}/v1/rest/mgmt" \
-  --resource "https://kusto.kusto.windows.net" \
-  --headers "Content-Type=application/json" \
-  --body "{\"db\":\"${DB}\",\"csl\":\".create-merge table Events (Timestamp: datetime, EventType: string, UserId: string, Properties: dynamic, Duration: real)\"}" \
-  | jq '.Tables[0].Rows'
+cat > /tmp/kql_body.json << EOF
+{"db":"${DB}","csl":".create-merge table Events (Timestamp: datetime, EventType: string, UserId: string, Properties: dynamic, Duration: real)"}
+EOF
 ```
+
+> Execute `/tmp/kql_body.json` — see [Execute KQL Command](#execute-kql-command)
 
 ### Add Column
 
 ```bash
-az rest --method POST \
-  --url "${CLUSTER_URI}/v1/rest/mgmt" \
-  --resource "https://kusto.kusto.windows.net" \
-  --headers "Content-Type=application/json" \
-  --body "{\"db\":\"${DB}\",\"csl\":\".alter-merge table Events (Region: string)\"}" \
-  | jq '.Tables[0].Rows'
+cat > /tmp/kql_body.json << EOF
+{"db":"${DB}","csl":".alter-merge table Events (Region: string)"}
+EOF
 ```
+
+> Execute `/tmp/kql_body.json` — see [Execute KQL Command](#execute-kql-command)
 
 ### Drop Table
 
 ```bash
-az rest --method POST \
-  --url "${CLUSTER_URI}/v1/rest/mgmt" \
-  --resource "https://kusto.kusto.windows.net" \
-  --headers "Content-Type=application/json" \
-  --body "{\"db\":\"${DB}\",\"csl\":\".drop table Events ifexists\"}" \
-  | jq '.Tables[0].Rows'
+cat > /tmp/kql_body.json << EOF
+{"db":"${DB}","csl":".drop table Events ifexists"}
+EOF
 ```
+
+> Execute `/tmp/kql_body.json` — see [Execute KQL Command](#execute-kql-command)
 
 ---
 
@@ -181,46 +204,42 @@ az rest --method POST \
 ### Inline Ingestion (Testing)
 
 ```bash
-az rest --method POST \
-  --url "${CLUSTER_URI}/v1/rest/mgmt" \
-  --resource "https://kusto.kusto.windows.net" \
-  --headers "Content-Type=application/json" \
-  --body "{\"db\":\"${DB}\",\"csl\":\".ingest inline into table Events <| 2025-01-15T10:00:00Z,Login,user1,{},0.5\\n2025-01-15T10:01:00Z,Click,user2,{},0.2\"}" \
-  | jq '.Tables[0].Rows'
+cat > /tmp/kql_body.json << EOF
+{"db":"${DB}","csl":".ingest inline into table Events <| 2025-01-15T10:00:00Z,Login,user1,{},0.5\n2025-01-15T10:01:00Z,Click,user2,{},0.2"}
+EOF
 ```
+
+> Execute `/tmp/kql_body.json` — see [Execute KQL Command](#execute-kql-command)
 
 ### Ingest from Storage
 
 ```bash
-az rest --method POST \
-  --url "${CLUSTER_URI}/v1/rest/mgmt" \
-  --resource "https://kusto.kusto.windows.net" \
-  --headers "Content-Type=application/json" \
-  --body "{\"db\":\"${DB}\",\"csl\":\".ingest into table Events (h'https://mystorage.blob.core.windows.net/data/events.csv.gz;impersonate') with (format='csv', ingestionMappingReference='EventsCsvMapping', ignoreFirstRecord=true)\"}" \
-  | jq '.Tables[0].Rows'
+cat > /tmp/kql_body.json << EOF
+{"db":"${DB}","csl":".ingest into table Events (h'https://mystorage.blob.core.windows.net/data/events.csv.gz;impersonate') with (format='csv', ingestionMappingReference='EventsCsvMapping', ignoreFirstRecord=true)"}
+EOF
 ```
+
+> Execute `/tmp/kql_body.json` — see [Execute KQL Command](#execute-kql-command)
 
 ### Ingest from OneLake
 
 ```bash
-az rest --method POST \
-  --url "${CLUSTER_URI}/v1/rest/mgmt" \
-  --resource "https://kusto.kusto.windows.net" \
-  --headers "Content-Type=application/json" \
-  --body "{\"db\":\"${DB}\",\"csl\":\".ingest into table Events (h'abfss://workspace@onelake.dfs.fabric.microsoft.com/lakehouse.Lakehouse/Files/events.parquet;impersonate') with (format='parquet')\"}" \
-  | jq '.Tables[0].Rows'
+cat > /tmp/kql_body.json << EOF
+{"db":"${DB}","csl":".ingest into table Events (h'abfss://workspace@onelake.dfs.fabric.microsoft.com/lakehouse.Lakehouse/Files/events.parquet;impersonate') with (format='parquet')"}
+EOF
 ```
+
+> Execute `/tmp/kql_body.json` — see [Execute KQL Command](#execute-kql-command)
 
 ### Set-or-Append from Query
 
 ```bash
-az rest --method POST \
-  --url "${CLUSTER_URI}/v1/rest/mgmt" \
-  --resource "https://kusto.kusto.windows.net" \
-  --headers "Content-Type=application/json" \
-  --body "{\"db\":\"${DB}\",\"csl\":\".set-or-append CleanEvents <| RawEvents | where IsValid == true | project Timestamp, EventType, UserId\"}" \
-  | jq '.Tables[0].Rows'
+cat > /tmp/kql_body.json << EOF
+{"db":"${DB}","csl":".set-or-append CleanEvents <| RawEvents | where IsValid == true | project Timestamp, EventType, UserId"}
+EOF
 ```
+
+> Execute `/tmp/kql_body.json` — see [Execute KQL Command](#execute-kql-command)
 
 ---
 
@@ -230,36 +249,33 @@ az rest --method POST \
 
 ```bash
 # Set 365-day retention
-az rest --method POST \
-  --url "${CLUSTER_URI}/v1/rest/mgmt" \
-  --resource "https://kusto.kusto.windows.net" \
-  --headers "Content-Type=application/json" \
-  --body "{\"db\":\"${DB}\",\"csl\":\".alter table Events policy retention '{\\\"SoftDeletePeriod\\\":\\\"365.00:00:00\\\",\\\"Recoverability\\\":\\\"Enabled\\\"}'\"}" \
-  | jq '.Tables[0].Rows'
+cat > /tmp/kql_body.json << 'EOF'
+{"db":"MyDB","csl":".alter table Events policy retention '{\"SoftDeletePeriod\":\"365.00:00:00\",\"Recoverability\":\"Enabled\"}'"}
+EOF
 ```
+
+> Execute `/tmp/kql_body.json` — see [Execute KQL Command](#execute-kql-command)
 
 ### Caching (Hot Cache)
 
 ```bash
 # Keep last 30 days in hot cache
-az rest --method POST \
-  --url "${CLUSTER_URI}/v1/rest/mgmt" \
-  --resource "https://kusto.kusto.windows.net" \
-  --headers "Content-Type=application/json" \
-  --body "{\"db\":\"${DB}\",\"csl\":\".alter table Events policy caching hot = 30d\"}" \
-  | jq '.Tables[0].Rows'
+cat > /tmp/kql_body.json << EOF
+{"db":"${DB}","csl":".alter table Events policy caching hot = 30d"}
+EOF
 ```
+
+> Execute `/tmp/kql_body.json` — see [Execute KQL Command](#execute-kql-command)
 
 ### Streaming Ingestion
 
 ```bash
-az rest --method POST \
-  --url "${CLUSTER_URI}/v1/rest/mgmt" \
-  --resource "https://kusto.kusto.windows.net" \
-  --headers "Content-Type=application/json" \
-  --body "{\"db\":\"${DB}\",\"csl\":\".alter table Events policy streamingingestion enable\"}" \
-  | jq '.Tables[0].Rows'
+cat > /tmp/kql_body.json << EOF
+{"db":"${DB}","csl":".alter table Events policy streamingingestion enable"}
+EOF
 ```
+
+> Execute `/tmp/kql_body.json` — see [Execute KQL Command](#execute-kql-command)
 
 ---
 
@@ -267,21 +283,21 @@ az rest --method POST \
 
 ```bash
 # Create materialized view with backfill
-az rest --method POST \
-  --url "${CLUSTER_URI}/v1/rest/mgmt" \
-  --resource "https://kusto.kusto.windows.net" \
-  --headers "Content-Type=application/json" \
-  --body "{\"db\":\"${DB}\",\"csl\":\".create materialized-view with (backfill=true) HourlyEventCounts on table Events { Events | summarize Count = count(), LastSeen = max(Timestamp) by EventType, bin(Timestamp, 1h) }\"}" \
-  | jq '.Tables[0].Rows'
-
-# Check health
-az rest --method POST \
-  --url "${CLUSTER_URI}/v1/rest/mgmt" \
-  --resource "https://kusto.kusto.windows.net" \
-  --headers "Content-Type=application/json" \
-  --body "{\"db\":\"${DB}\",\"csl\":\".show materialized-view HourlyEventCounts statistics\"}" \
-  | jq '.Tables[0].Rows'
+cat > /tmp/kql_body.json << EOF
+{"db":"${DB}","csl":".create materialized-view with (backfill=true) HourlyEventCounts on table Events { Events | summarize Count = count(), LastSeen = max(Timestamp) by EventType, bin(Timestamp, 1h) }"}
+EOF
 ```
+
+> Execute `/tmp/kql_body.json` — see [Execute KQL Command](#execute-kql-command)
+
+```bash
+# Check health
+cat > /tmp/kql_body.json << EOF
+{"db":"${DB}","csl":".show materialized-view HourlyEventCounts statistics"}
+EOF
+```
+
+> Execute `/tmp/kql_body.json` — see [Execute KQL Command](#execute-kql-command)
 
 ---
 
@@ -290,24 +306,22 @@ az rest --method POST \
 ### Create Function
 
 ```bash
-az rest --method POST \
-  --url "${CLUSTER_URI}/v1/rest/mgmt" \
-  --resource "https://kusto.kusto.windows.net" \
-  --headers "Content-Type=application/json" \
-  --body "{\"db\":\"${DB}\",\"csl\":\".create-or-alter function with (docstring='Parse raw events', folder='ETL') ParseRawEvents() { RawEvents | extend Parsed = parse_json(RawData) | project Timestamp = todatetime(Parsed.timestamp), EventType = tostring(Parsed.eventType), UserId = tostring(Parsed.userId) }\"}" \
-  | jq '.Tables[0].Rows'
+cat > /tmp/kql_body.json << EOF
+{"db":"${DB}","csl":".create-or-alter function with (docstring='Parse raw events', folder='ETL') ParseRawEvents() { RawEvents | extend Parsed = parse_json(RawData) | project Timestamp = todatetime(Parsed.timestamp), EventType = tostring(Parsed.eventType), UserId = tostring(Parsed.userId) }"}
+EOF
 ```
+
+> Execute `/tmp/kql_body.json` — see [Execute KQL Command](#execute-kql-command)
 
 ### Create Update Policy
 
 ```bash
-az rest --method POST \
-  --url "${CLUSTER_URI}/v1/rest/mgmt" \
-  --resource "https://kusto.kusto.windows.net" \
-  --headers "Content-Type=application/json" \
-  --body "{\"db\":\"${DB}\",\"csl\":\".alter table ParsedEvents policy update @'[{\\\"IsEnabled\\\":true,\\\"Source\\\":\\\"RawEvents\\\",\\\"Query\\\":\\\"ParseRawEvents()\\\",\\\"IsTransactional\\\":true}]'\"}" \
-  | jq '.Tables[0].Rows'
+cat > /tmp/kql_body.json << 'EOF'
+{"db":"MyDB","csl":".alter table ParsedEvents policy update @'[{\"IsEnabled\":true,\"Source\":\"RawEvents\",\"Query\":\"ParseRawEvents()\",\"IsTransactional\":true}]'"}
+EOF
 ```
+
+> Execute `/tmp/kql_body.json` — see [Execute KQL Command](#execute-kql-command)
 
 ---
 
@@ -321,18 +335,21 @@ Save management commands in a `.kql` file (one per line), then execute each comm
 # deploy_schema.kql contains one command per line:
 # .create-merge table Events (Timestamp: datetime, EventType: string, UserId: string, Properties: dynamic)
 # .create-merge table ParsedEvents (Timestamp: datetime, EventType: string, UserId: string, PageName: string)
-# .alter table Events policy retention '{"SoftDeletePeriod":"365.00:00:00","Recoverability":"Enabled"}'
+# .alter table Events policy retention '{\"SoftDeletePeriod\":\"365.00:00:00\",\"Recoverability\":\"Enabled\"}'
 # .alter table Events policy caching hot = 30d
 
-# Execute each command from the file
+# Execute each command from the file (see "Execute KQL Command" section)
 while IFS= read -r cmd; do
   [[ "$cmd" =~ ^// ]] && continue   # skip comment lines
   [[ -z "$cmd" ]] && continue        # skip blank lines
+  cat > /tmp/kql_body.json << EOF
+{"db":"${DB}","csl":"${cmd}"}
+EOF
   az rest --method POST \
     --url "${CLUSTER_URI}/v1/rest/mgmt" \
     --resource "https://kusto.kusto.windows.net" \
     --headers "Content-Type=application/json" \
-    --body "{\"db\":\"${DB}\",\"csl\":\"${cmd}\"}" \
+    --body @/tmp/kql_body.json \
     | jq '.Tables[0].Rows'
 done < deploy_schema.kql
 ```
@@ -340,11 +357,14 @@ done < deploy_schema.kql
 ### Export Current Schema
 
 ```bash
+cat > /tmp/kql_body.json << EOF
+{"db":"${DB}","csl":".show database ${DB} schema as csl script"}
+EOF
 az rest --method POST \
   --url "${CLUSTER_URI}/v1/rest/mgmt" \
   --resource "https://kusto.kusto.windows.net" \
   --headers "Content-Type=application/json" \
-  --body "{\"db\":\"${DB}\",\"csl\":\".show database ${DB} schema as csl script\"}" \
+  --body @/tmp/kql_body.json \
   | jq -r '.Tables[0].Rows[][0]' > current_schema.kql
 ```
 
@@ -449,37 +469,39 @@ Step 5 → Verify deployed state matches intent
 
 ```bash
 # Create table
-az rest --method POST \
-  --url "${CLUSTER_URI}/v1/rest/mgmt" \
-  --resource "https://kusto.kusto.windows.net" \
-  --headers "Content-Type=application/json" \
-  --body "{\"db\":\"${DB}\",\"csl\":\".create-merge table SensorData (Timestamp: datetime, DeviceId: string, Temperature: real, Humidity: real, Location: dynamic)\"}" \
-  | jq '.Tables[0].Rows'
-
-# Set retention
-az rest --method POST \
-  --url "${CLUSTER_URI}/v1/rest/mgmt" \
-  --resource "https://kusto.kusto.windows.net" \
-  --headers "Content-Type=application/json" \
-  --body "{\"db\":\"${DB}\",\"csl\":\".alter table SensorData policy retention '{\\\"SoftDeletePeriod\\\":\\\"90.00:00:00\\\",\\\"Recoverability\\\":\\\"Enabled\\\"}' \"}" \
-  | jq '.Tables[0].Rows'
-
-# Set caching
-az rest --method POST \
-  --url "${CLUSTER_URI}/v1/rest/mgmt" \
-  --resource "https://kusto.kusto.windows.net" \
-  --headers "Content-Type=application/json" \
-  --body "{\"db\":\"${DB}\",\"csl\":\".alter table SensorData policy caching hot = 7d\"}" \
-  | jq '.Tables[0].Rows'
-
-# Create JSON mapping
-az rest --method POST \
-  --url "${CLUSTER_URI}/v1/rest/mgmt" \
-  --resource "https://kusto.kusto.windows.net" \
-  --headers "Content-Type=application/json" \
-  --body "{\"db\":\"${DB}\",\"csl\":\".create table SensorData ingestion json mapping 'SensorJsonMapping' '[{\\\"column\\\":\\\"Timestamp\\\",\\\"path\\\":\\\"$.ts\\\",\\\"datatype\\\":\\\"datetime\\\"},{\\\"column\\\":\\\"DeviceId\\\",\\\"path\\\":\\\"$.deviceId\\\",\\\"datatype\\\":\\\"string\\\"},{\\\"column\\\":\\\"Temperature\\\",\\\"path\\\":\\\"$.temp\\\",\\\"datatype\\\":\\\"real\\\"},{\\\"column\\\":\\\"Humidity\\\",\\\"path\\\":\\\"$.humidity\\\",\\\"datatype\\\":\\\"real\\\"},{\\\"column\\\":\\\"Location\\\",\\\"path\\\":\\\"$.location\\\",\\\"datatype\\\":\\\"dynamic\\\"}]'\"}" \
-  | jq '.Tables[0].Rows'
+cat > /tmp/kql_body.json << EOF
+{"db":"${DB}","csl":".create-merge table SensorData (Timestamp: datetime, DeviceId: string, Temperature: real, Humidity: real, Location: dynamic)"}
+EOF
 ```
+
+> Execute `/tmp/kql_body.json` — see [Execute KQL Command](#execute-kql-command)
+
+```bash
+# Set retention
+cat > /tmp/kql_body.json << 'EOF'
+{"db":"MyDB","csl":".alter table SensorData policy retention '{\"SoftDeletePeriod\":\"90.00:00:00\",\"Recoverability\":\"Enabled\"}'"}
+EOF
+```
+
+> Execute `/tmp/kql_body.json` — see [Execute KQL Command](#execute-kql-command)
+
+```bash
+# Set caching
+cat > /tmp/kql_body.json << EOF
+{"db":"${DB}","csl":".alter table SensorData policy caching hot = 7d"}
+EOF
+```
+
+> Execute `/tmp/kql_body.json` — see [Execute KQL Command](#execute-kql-command)
+
+```bash
+# Create JSON mapping
+cat > /tmp/kql_body.json << 'EOF'
+{"db":"MyDB","csl":".create table SensorData ingestion json mapping 'SensorJsonMapping' '[{\"column\":\"Timestamp\",\"path\":\"$.ts\",\"datatype\":\"datetime\"},{\"column\":\"DeviceId\",\"path\":\"$.deviceId\",\"datatype\":\"string\"},{\"column\":\"Temperature\",\"path\":\"$.temp\",\"datatype\":\"real\"},{\"column\":\"Humidity\",\"path\":\"$.humidity\",\"datatype\":\"real\"},{\"column\":\"Location\",\"path\":\"$.location\",\"datatype\":\"dynamic\"}]'"}
+EOF
+```
+
+> Execute `/tmp/kql_body.json` — see [Execute KQL Command](#execute-kql-command)
 
 ### Example 2: ETL with Update Policy
 

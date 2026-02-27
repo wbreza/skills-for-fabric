@@ -7,8 +7,6 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-# Suppress Node.js deprecation warnings that leak from copilot internals
-$env:NODE_NO_WARNINGS = "1"
 
 # Resolve paths
 $evalSource = Join-Path $PSScriptRoot "full-eval-tests"
@@ -36,7 +34,6 @@ function Invoke-CopilotMonitored {
     $job = Start-Job -ScriptBlock {
         param($PromptArg, $WorkingDirectoryArg, $LogPathArg)
 
-        $env:NODE_NO_WARNINGS = "1"
         Set-Location $WorkingDirectoryArg
         & copilot --yolo -p $PromptArg 2>&1 | Tee-Object -FilePath $LogPathArg -Append
 
@@ -50,18 +47,6 @@ function Invoke-CopilotMonitored {
         Start-Sleep -Milliseconds 1000
 
         if (Test-Path $LogPath) {
-            $unsupportedCount = (Select-String -Path $LogPath -SimpleMatch "unknown option '--no-warnings'" 2>$null).Count
-            if ($unsupportedCount -ge $UnknownOptionThreshold) {
-                Stop-Job -Id $job.Id -ErrorAction SilentlyContinue
-                Remove-Job -Id $job.Id -Force -ErrorAction SilentlyContinue
-                return [PSCustomObject]@{
-                    ExitCode              = 997
-                    UnsupportedOptionHits = $unsupportedCount
-                    BailedOut             = $true
-                    BailOutCode           = $BailOutCode
-                    Context               = $Context
-                }
-            }
 
             # Detect agent-emitted bail-out codes (EVAL-BAIL-001, EVAL-BAIL-003).
             # The agent writes these when it cannot proceed on a test case. Kill the
@@ -165,6 +150,12 @@ Follow plan/00-overview.md and execute Phase 0.
 "@
 $cleanupLog = Join-Path $TestFolder "phase0-cleanup.log"
 try {
+
+    Write-Host "========================================="
+    Write-Host "  INVOCATION:"
+    Write-Host $cleanupPrompt
+    Write-Host "========================================="        
+
     $cleanupRun = Invoke-CopilotMonitored `
         -Prompt $cleanupPrompt `
         -WorkingDirectory $TestFolder `
@@ -172,10 +163,6 @@ try {
         -BailOutCode "EVAL-SUITE-021" `
         -Context "Phase 0 cleanup"
 
-    if ($cleanupRun.BailedOut) {
-        Write-Error "EVAL-SUITE-021: Repeated unsupported CLI option '--no-warnings' during Phase 0 cleanup ($($cleanupRun.UnsupportedOptionHits) times)."
-        exit 21
-    }
 
     if ($cleanupRun.ExitCode -ne 0) {
         Write-Warning "Cleanup exited with code $($cleanupRun.ExitCode)."
@@ -185,13 +172,6 @@ catch {
     Write-Warning "Cleanup error: $_"
 }
 
-    if (Test-Path $cleanupLog) {
-        $cleanupCliOptionErrors = (Select-String -Path $cleanupLog -SimpleMatch "unknown option '--no-warnings'" 2>$null).Count
-        if ($cleanupCliOptionErrors -ge 3) {
-            Write-Error "EVAL-SUITE-021: Repeated unsupported CLI option '--no-warnings' during Phase 0 cleanup ($cleanupCliOptionErrors times)."
-            exit 21
-        }
-    }
 } # end -not SkipCleanup
 
 # ---------------------------------------------------------------------------
@@ -222,10 +202,7 @@ foreach ($plan in $evalPlans) {
     # Execute plan according to canonical rules in 00-overview.md
     $skillPrompt = @"
 Follow plan/00-overview.md and execute eval plan '$planRelPath'.
-Enforce Bailout Conditions exactly as defined in plan/00-overview.md:
-- Use EVAL-BAIL-001 for no clear rules/insufficient instructions.
-- Use EVAL-BAIL-003 after 3 failed attempts on any test case.
-- Continue to next test case after bailout.
+Enforce Bailout Conditions exactly as defined in plan/00-overview.md.
 "@
 
     $testStart = Get-Date
@@ -234,6 +211,12 @@ Enforce Bailout Conditions exactly as defined in plan/00-overview.md:
     $cliUnsupportedOptionCount = 0
 
     try {
+
+        Write-Host "========================================="
+        Write-Host "  INVOCATION:"
+        Write-Host $skillPrompt
+        Write-Host "========================================="        
+
         # Note: --no-warnings noise from the CLI fires once per internal tool call during plan
         # execution and is not a meaningful failure signal. Bail-out monitoring is intentionally
         # disabled for plan runs (threshold = MaxValue). EVAL-SUITE-021 still protects Phase 0.

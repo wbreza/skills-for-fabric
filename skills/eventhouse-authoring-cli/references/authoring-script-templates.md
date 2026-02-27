@@ -16,11 +16,14 @@ CLUSTER_URI="${1:?Usage: $0 <cluster_uri> <database>}"
 DB="${2:?Usage: $0 <cluster_uri> <database>}"
 
 run_mgmt() {
+  cat > /tmp/kql_body.json << EOF
+{"db":"${DB}","csl":"$1"}
+EOF
   az rest --method POST \
     --url "${CLUSTER_URI}/v1/rest/mgmt" \
     --resource "https://kusto.kusto.windows.net" \
     --headers "Content-Type=application/json" \
-    --body "{\"db\":\"${DB}\",\"csl\":\"$1\"}" \
+    --body @/tmp/kql_body.json \
     | jq '.Tables[0].Rows'
 }
 
@@ -40,11 +43,14 @@ else
 fi
 
 echo "=== Verifying ==="
+cat > /tmp/kql_body.json << EOF
+{"db":"${DB}","csl":"Events | count"}
+EOF
 az rest --method POST \
   --url "${CLUSTER_URI}/v1/rest/query" \
   --resource "https://kusto.kusto.windows.net" \
   --headers "Content-Type=application/json" \
-  --body "{\"db\":\"${DB}\",\"csl\":\"Events | count\"}" \
+  --body @/tmp/kql_body.json \
   | jq '.Tables[0].Rows'
 echo "Done."
 ```
@@ -65,34 +71,46 @@ echo "=== Deploying schema from ${SCHEMA_FILE} ==="
 while IFS= read -r cmd; do
   [[ "$cmd" =~ ^// ]] && continue   # skip comment lines
   [[ -z "$cmd" ]] && continue        # skip blank lines
+  cat > /tmp/kql_body.json << EOF
+{"db":"${DB}","csl":"${cmd}"}
+EOF
   az rest --method POST \
     --url "${CLUSTER_URI}/v1/rest/mgmt" \
     --resource "https://kusto.kusto.windows.net" \
     --headers "Content-Type=application/json" \
-    --body "{\"db\":\"${DB}\",\"csl\":\"${cmd}\"}" \
+    --body @/tmp/kql_body.json \
     | jq '.Tables[0].Rows'
 done < "${SCHEMA_FILE}"
 
 echo "=== Verifying deployment ==="
+cat > /tmp/kql_body.json << EOF
+{"db":"${DB}","csl":".show tables details | project TableName, TotalRowCount"}
+EOF
 az rest --method POST \
   --url "${CLUSTER_URI}/v1/rest/query" \
   --resource "https://kusto.kusto.windows.net" \
   --headers "Content-Type=application/json" \
-  --body "{\"db\":\"${DB}\",\"csl\":\".show tables details | project TableName, TotalRowCount\"}" \
+  --body @/tmp/kql_body.json \
   | jq '.Tables[0].Rows'
 
+cat > /tmp/kql_body.json << EOF
+{"db":"${DB}","csl":".show functions | project Name, Folder"}
+EOF
 az rest --method POST \
   --url "${CLUSTER_URI}/v1/rest/query" \
   --resource "https://kusto.kusto.windows.net" \
   --headers "Content-Type=application/json" \
-  --body "{\"db\":\"${DB}\",\"csl\":\".show functions | project Name, Folder\"}" \
+  --body @/tmp/kql_body.json \
   | jq '.Tables[0].Rows'
 
+cat > /tmp/kql_body.json << EOF
+{"db":"${DB}","csl":".show materialized-views | project Name, IsEnabled, IsHealthy"}
+EOF
 az rest --method POST \
   --url "${CLUSTER_URI}/v1/rest/query" \
   --resource "https://kusto.kusto.windows.net" \
   --headers "Content-Type=application/json" \
-  --body "{\"db\":\"${DB}\",\"csl\":\".show materialized-views | project Name, IsEnabled, IsHealthy\"}" \
+  --body @/tmp/kql_body.json \
   | jq '.Tables[0].Rows'
 
 echo "Schema deployment complete."
@@ -111,11 +129,14 @@ DB="${2:?}"
 OUTPUT="${3:-schema_export_$(date +%Y%m%d).kql}"
 
 echo "=== Exporting schema for ${DB} ==="
+cat > /tmp/kql_body.json << EOF
+{"db":"${DB}","csl":".show database ${DB} schema as csl script"}
+EOF
 az rest --method POST \
   --url "${CLUSTER_URI}/v1/rest/mgmt" \
   --resource "https://kusto.kusto.windows.net" \
   --headers "Content-Type=application/json" \
-  --body "{\"db\":\"${DB}\",\"csl\":\".show database ${DB} schema as csl script\"}" \
+  --body @/tmp/kql_body.json \
   | jq -r '.Tables[0].Rows[][0]' > "${OUTPUT}"
 echo "Schema exported to ${OUTPUT}"
 ```
@@ -135,11 +156,14 @@ RETENTION_DAYS="${4:?}"
 CACHE_DAYS="${5:?}"
 
 run_mgmt() {
+  cat > /tmp/kql_body.json << EOF
+{"db":"${DB}","csl":"$1"}
+EOF
   az rest --method POST \
     --url "${CLUSTER_URI}/v1/rest/mgmt" \
     --resource "https://kusto.kusto.windows.net" \
     --headers "Content-Type=application/json" \
-    --body "{\"db\":\"${DB}\",\"csl\":\"$1\"}" \
+    --body @/tmp/kql_body.json \
     | jq '.Tables[0].Rows'
 }
 
@@ -150,18 +174,24 @@ echo "=== Setting hot cache to ${CACHE_DAYS}d for ${TABLE} ==="
 run_mgmt ".alter table ${TABLE} policy caching hot = ${CACHE_DAYS}d"
 
 echo "=== Verifying ==="
+cat > /tmp/kql_body.json << EOF
+{"db":"${DB}","csl":".show table ${TABLE} policy retention"}
+EOF
 az rest --method POST \
   --url "${CLUSTER_URI}/v1/rest/query" \
   --resource "https://kusto.kusto.windows.net" \
   --headers "Content-Type=application/json" \
-  --body "{\"db\":\"${DB}\",\"csl\":\".show table ${TABLE} policy retention\"}" \
+  --body @/tmp/kql_body.json \
   | jq '.Tables[0].Rows'
 
+cat > /tmp/kql_body.json << EOF
+{"db":"${DB}","csl":".show table ${TABLE} policy caching"}
+EOF
 az rest --method POST \
   --url "${CLUSTER_URI}/v1/rest/query" \
   --resource "https://kusto.kusto.windows.net" \
   --headers "Content-Type=application/json" \
-  --body "{\"db\":\"${DB}\",\"csl\":\".show table ${TABLE} policy caching\"}" \
+  --body @/tmp/kql_body.json \
   | jq '.Tables[0].Rows'
 
 echo "Done."
@@ -182,12 +212,12 @@ param(
 
 function Invoke-KustoMgmt {
     param([string]$Command)
-    $body = @{ db = $Database; csl = $Command } | ConvertTo-Json -Compress
+    @{ db = $Database; csl = $Command } | ConvertTo-Json -Compress | Out-File $env:TEMP\kql_body.json -Encoding utf8NoBOM
     az rest --method POST `
       --url "$ClusterUri/v1/rest/mgmt" `
       --resource "https://kusto.kusto.windows.net" `
       --headers "Content-Type=application/json" `
-      --body $body 2>$null | ConvertFrom-Json | ForEach-Object { $_.Tables[0].Rows }
+      --body "@$env:TEMP\kql_body.json" 2>$null | ConvertFrom-Json | ForEach-Object { $_.Tables[0].Rows }
 }
 
 Write-Host "=== Creating table ===" -ForegroundColor Cyan
@@ -202,12 +232,12 @@ if ($BlobUri) {
 }
 
 Write-Host "=== Verifying ===" -ForegroundColor Cyan
-$body = @{ db = $Database; csl = "Events | count" } | ConvertTo-Json -Compress
+@{ db = $Database; csl = "Events | count" } | ConvertTo-Json -Compress | Out-File $env:TEMP\kql_body.json -Encoding utf8NoBOM
 az rest --method POST `
   --url "$ClusterUri/v1/rest/query" `
   --resource "https://kusto.kusto.windows.net" `
   --headers "Content-Type=application/json" `
-  --body $body 2>$null | ConvertFrom-Json | ForEach-Object { $_.Tables[0].Rows }
+  --body "@$env:TEMP\kql_body.json" 2>$null | ConvertFrom-Json | ForEach-Object { $_.Tables[0].Rows }
 Write-Host "Done." -ForegroundColor Green
 ```
 
@@ -224,12 +254,12 @@ param(
 
 Write-Host "=== Deploying schema from $SchemaFile ===" -ForegroundColor Cyan
 Get-Content $SchemaFile | Where-Object { $_ -and $_ -notmatch '^\s*//' } | ForEach-Object {
-    $body = @{ db = $Database; csl = $_ } | ConvertTo-Json -Compress
+    @{ db = $Database; csl = $_ } | ConvertTo-Json -Compress | Out-File $env:TEMP\kql_body.json -Encoding utf8NoBOM
     az rest --method POST `
       --url "$ClusterUri/v1/rest/mgmt" `
       --resource "https://kusto.kusto.windows.net" `
       --headers "Content-Type=application/json" `
-      --body $body 2>$null | ConvertFrom-Json | ForEach-Object { $_.Tables[0].Rows }
+      --body "@$env:TEMP\kql_body.json" 2>$null | ConvertFrom-Json | ForEach-Object { $_.Tables[0].Rows }
 }
 
 Write-Host "=== Verification ===" -ForegroundColor Cyan
@@ -238,12 +268,12 @@ foreach ($cmd in @(
     ".show functions | project Name, Folder",
     ".show materialized-views | project Name, IsEnabled, IsHealthy"
 )) {
-    $body = @{ db = $Database; csl = $cmd } | ConvertTo-Json -Compress
+    @{ db = $Database; csl = $cmd } | ConvertTo-Json -Compress | Out-File $env:TEMP\kql_body.json -Encoding utf8NoBOM
     az rest --method POST `
       --url "$ClusterUri/v1/rest/query" `
       --resource "https://kusto.kusto.windows.net" `
       --headers "Content-Type=application/json" `
-      --body $body 2>$null | ConvertFrom-Json | ForEach-Object { $_.Tables[0].Rows }
+      --body "@$env:TEMP\kql_body.json" 2>$null | ConvertFrom-Json | ForEach-Object { $_.Tables[0].Rows }
 }
 
 Write-Host "Schema deployment complete." -ForegroundColor Green
