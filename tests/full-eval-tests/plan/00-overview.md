@@ -2,22 +2,21 @@
 
 ## Objective
 
-Evaluate all 8 FabricSkills for correctness, efficiency, and data consistency. Each skill is tested individually, then in combination with other skills to verify end-to-end workflows.
+Evaluate all 10 FabricSkills for correctness, efficiency, and data consistency. Each skill is tested individually, then in combination with other skills to verify end-to-end workflows.
 
 ## Skills Under Test
 
-| ID | Skill | Category | R/W |
-|----|-------|----------|-----|
-| S1 | `check-updates` | Utility | Read-only |
-| S2 | `spark-authoring-cli` | Spark Authoring | Write |
-| S3 | `spark-consumption-cli` | Spark Consumption | Read |
-| S4 | `sqldw-authoring-cli` | SQL DW Authoring | Write |
-| S5 | `sqldw-consumption-cli` | SQL DW Consumption | Read |
-| S6 | `e2e-medallion-architecture` | Pipeline | Write+Read |
-| S7 | `eventhouse-authoring-cli` | KQL / Eventhouse Authoring | Write |
-| S8 | `eventhouse-consumption-cli` | KQL / Eventhouse Consumption | Read |
-| S9 | `powerbi-authoring-cli` | Power BI Semantic Model Authoring | Write |
-| S10 | `powerbi-consumption-cli` | Power BI Semantic Model Consumption | Read |
+| ID | Skill | Category | R/W | Has Eval Plan |
+|----|-------|----------|-----|---------------|
+| S2 | `spark-authoring-cli` | Spark Authoring | Write | Yes |
+| S3 | `spark-consumption-cli` | Spark Consumption | Read | Yes |
+| S4 | `sqldw-authoring-cli` | SQL DW Authoring | Write | Yes |
+| S5 | `sqldw-consumption-cli` | SQL DW Consumption | Read | Yes |
+| S6 | `e2e-medallion-architecture` | Pipeline | Write+Read | Yes |
+| S7 | `eventhouse-authoring-cli` | KQL / Eventhouse Authoring | Write | Yes |
+| S8 | `eventhouse-consumption-cli` | KQL / Eventhouse Consumption | Read | Yes |
+| S9 | `powerbi-authoring-cli` | Power BI Semantic Model Authoring | Write | Yes |
+| S10 | `powerbi-consumption-cli` | Power BI Semantic Model Consumption | Read | Yes |
 
 ## Evaluation Phases
 
@@ -74,23 +73,12 @@ Delete **every item** in the selected workspace to ensure a clean slate. The wor
 
 **Execution order:** Authoring (write) evals MUST run before their corresponding consumption (read) evals. Consumption evals depend on artifacts created by authoring evals.
 
-| Order | Eval Plan | Depends On |
-|-------|-----------|------------|
-| 1 | eval-check-updates | — |
-| 2 | eval-spark-authoring | — |
-| 3 | eval-spark-consumption | eval-spark-authoring |
-| 4 | eval-sqldw-authoring | — |
-| 5 | eval-sqldw-consumption | eval-sqldw-authoring |
-| 6 | eval-eventhouse-authoring | — |
-| 7 | eval-eventhouse-consumption | eval-eventhouse-authoring |
-| 8 | eval-powerbi-authoring | — |
-| 9 | eval-powerbi-consumption | eval-powerbi-authoring |
-| 10 | eval-medallion | — |
 
 ### Phase 3: Combined Skill Evaluation
 - Chain write skills → read skills and verify consistency
 - Run multi-step pipeline scenarios
 - See `04-combined-skills/eval-*.md`
+
 
 ### Phase 4: Metrics Collection & Reporting
 - Aggregate success rates, token counts, consistency scores
@@ -251,4 +239,5 @@ For each eval case:
 - At least one Lakehouse provisioned
 - At least one Data Warehouse provisioned
 - At least one Eventhouse with a KQL Database provisioned
+- At least one Power BI Semantic Model provisioned (for powerbi-authoring/consumption evals)
 - Fabric API authentication configured (Azure CLI or token)

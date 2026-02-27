@@ -2,7 +2,7 @@
   "overall_status": "WARNING",
   "files_scanned": 10,
   "critical_count": 0,
-  "warning_count": 11,
+  "warning_count": 12,
   "semantic_conflicts": [],
   "duplicate_triggers": [],
   "ambiguous_triggers": [
@@ -95,20 +95,16 @@
       "message": "1 code block(s) missing language tag"
     },
     {
-      "skill": "powerbi-authoring-cli",
-      "message": "Description approaching limit (930/1023 chars) - consider shortening"
+      "skill": "eventhouse-authoring-cli",
+      "message": "Link may be broken (HTTP 404): https://mystorage.blob.core.windows.net/data/events.csv.gz;i..."
     },
     {
       "skill": "powerbi-authoring-cli",
-      "message": "Link may be broken (HTTP 404): https://api.powerbi.com/v1.0/myorg\"..."
+      "message": "Description approaching limit (912/1023 chars) - consider shortening"
     },
     {
       "skill": "powerbi-authoring-cli",
-      "message": "Link may be broken (HTTP 404): https://api.fabric.microsoft.com/v1\"..."
-    },
-    {
-      "skill": "powerbi-authoring-cli",
-      "message": "Link may be broken (HTTP 403): https://api.powerbi.com/v1.0/myorg/groups/$WS_ID/datasets/$D..."
+      "message": "Link may be broken (HTTP 401): https://onelake.dfs.fabric.microsoft.com/<WorkspaceId..."
     },
     {
       "skill": "powerbi-authoring-cli",
@@ -223,20 +219,20 @@
   },
   "token_costs": {
     "check-updates": {
-      "total": 1967,
+      "total": 2034,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 1967
+          "tokens": 2034
         }
       ]
     },
     "e2e-medallion-architecture": {
-      "total": 4927,
+      "total": 5361,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 4927
+          "tokens": 5361
         }
       ]
     },
@@ -250,11 +246,11 @@
       ]
     },
     "eventhouse-consumption-cli": {
-      "total": 4834,
+      "total": 4588,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 4834
+          "tokens": 4588
         }
       ]
     },
@@ -286,11 +282,11 @@
       ]
     },
     "spark-consumption-cli": {
-      "total": 3120,
+      "total": 3048,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 3120
+          "tokens": 3048
         }
       ]
     },
@@ -304,11 +300,11 @@
       ]
     },
     "sqldw-consumption-cli": {
-      "total": 4548,
+      "total": 4334,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 4548
+          "tokens": 4334
         }
       ]
     }

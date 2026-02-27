@@ -5,8 +5,10 @@ Machine-facing evaluation guidance for the Copilot CLI agent. This README define
 ## Structure
 
 ```
-evalsforfabricskills/
+full-eval-tests/
 +-- README.md                          # This file
++-- eval-results.md                    # Detailed evaluation results (latest run)
++-- executive-summary.md               # Executive summary of latest eval run
 +-- plan/
 |   +-- 00-overview.md                 # Master evaluation plan
 |   +-- 01-data-generation.md          # How to generate eval datasets
@@ -18,25 +20,34 @@ evalsforfabricskills/
 |   |   +-- eval-sqldw-consumption.md
 |   |   +-- eval-eventhouse-authoring.md
 |   |   +-- eval-eventhouse-consumption.md
-|   |   +-- eval-medallion.md
-|   |   +-- eval-check-updates.md
 |   |   +-- eval-powerbi-authoring.md
 |   |   +-- eval-powerbi-consumption.md
+|   |   +-- eval-medallion.md
 |   +-- 04-combined-skills/            # Multi-skill eval plans
 |       +-- eval-spark-authoring-plus-consumption.md
 |       +-- eval-sqldw-authoring-plus-consumption.md
 |       +-- eval-eventhouse-authoring-plus-consumption.md
 |       +-- eval-powerbi-authoring-plus-consumption.md
-|       +-- eval-full-pipeline.md
+|       +-- eval-full-pipeline.md.TOO_LONG_TO_RUN
 +-- evalsets/
 |   +-- data-generation/               # Pre-generated test data (CSV/JSON)
 |   |   +-- generate.py                # Regenerates all data files deterministically
 |   |   +-- sales_transactions_100.csv
+|   |   +-- sales_transactions_1000.csv
+|   |   +-- sales_transactions_10000.csv
 |   |   +-- customers.csv
 |   |   +-- products.csv
 |   |   +-- sensor_readings.json
 |   +-- expected-results/              # Golden results for consistency checks
+|       +-- consistency_3rows.json
+|       +-- products_5rows.json
+|       +-- sales_100_golden.json
+|       +-- sales_5rows.json
+|       +-- semantic_model_eval_sales.json
+|       +-- sensor_5rows.json
 +-- result/                            # Checked-in eval result markdown files
+    +-- eval-results.md                # Merged summary from individual results
+    +-- regression_analysis.md         # Baseline vs current comparison
 ```
 
 ## Execution Context
