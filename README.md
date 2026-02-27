@@ -7,11 +7,11 @@ AI coding assistant skills for Microsoft Fabric developers and consumers. Optimi
 ###  INTERNAL Microsoft -- a document with details is available here [Fabric SKills - Internal User Guide](https://microsoft-my.sharepoint.com/:w:/p/bocrivat/IQBxe55loRJmSa4S7vnDD_SUAWkvuTW7vwP4pd3k9FMGNek?e=My5R8c)
 
 
-- **[Analytics PDF report](prompt_examples/skills-user/NYC_AnalyzeExistingDataCreatePDF.txt)** — Analyzes Fabric data and produces a PDF report
-- **[Document My Workspace](prompt_examples/skills-user/DocumentMyWorkspace.txt)** — Analyzes Fabric data and produces a PDF report
-- **[NYC Taxi - Fabric Medallion Project](prompt_examples/skills-user/NYCTaxi_MedallionArchitecture.txt)** — Downloads a public dataset, prepares it in Spark and creates T-SQL 
+- **[Analytics PDF report](prompt_examples/NYC_AnalyzeExistingDataCreatePDF.txt)** — Analyzes Fabric data and produces a PDF report
+- **[Document My Workspace](prompt_examples/DocumentMyWorkspace.txt)** — Analyzes Fabric data and produces a PDF report
+- **[NYC Taxi - Fabric Medallion Project](prompt_examples/NYCTaxi_MedallionArchitecture.txt)** — Downloads a public dataset, prepares it in Spark and creates T-SQL 
 views for consumption
-- **[Dashboard App](prompt_examples/skills-user/DashboardApp.txt)** — Generates an interactive dashboard which connects to Fabric data
+- **[Dashboard App](prompt_examples/DashboardApp.txt)** — Generates an interactive dashboard which connects to Fabric data
 
 
 
