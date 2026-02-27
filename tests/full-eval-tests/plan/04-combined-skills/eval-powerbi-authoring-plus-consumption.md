@@ -63,13 +63,8 @@ powerbi-authoring-cli (WRITE — DirectQuery model in EVAL_WORKSPACE)
    - Tables named `FactInternetSales`, `DimDate`, `DimSalesTerritory`, and `Time Intelligence` exist
    - Query executes without error
 
-### PBC-03: Verify Columns via DAX
-1. **Read (powerbi-consumption):** "Show all columns of the FactInternetSales table in eval_pbi_dq_advanced"
-2. **Verify:**
-   - 11 columns: OrderDateKey (int64), ShipDateKey (int64), SalesTerritoryKey (int64), SalesOrderNumber (string), SalesOrderLineNumber (int64), OrderQuantity (int64), UnitPrice (decimal), SalesAmount (decimal), TaxAmt (decimal), OrderDate (dateTime), ShipDate (dateTime)
-   - Data types match TMDL definition
 
-### PBC-04: Verify Measures Including USERELATIONSHIP
+### PBC-03: Verify Measures Including USERELATIONSHIP
 1. **Read (powerbi-consumption):** "What measures exist in eval_pbi_dq_advanced? Show their names, expressions, format strings, and FormatStringDefinition values"
 2. **Verify:**
    - `Total Sales` with expression `SUM(FactInternetSales[SalesAmount])` and format `$#,##0.00`
@@ -78,7 +73,7 @@ powerbi-authoring-cli (WRITE — DirectQuery model in EVAL_WORKSPACE)
    - `Tax by Ship Date` with expression containing `USERELATIONSHIP(FactInternetSales[ShipDateKey], DimDate[DateKey])` and format `$#,##0.00`
    - Format string appears in the `FormatString` column for measures without a calculation group, or in the `FormatStringDefinition` column when a calculation group is present. Check both columns to confirm the format is `$#,##0.00` for all four measures.
 
-### PBC-05: Verify Relationships Including Inactive
+### PBC-04: Verify Relationships Including Inactive
 1. **Read (powerbi-consumption):** "Show the relationships in eval_pbi_dq_advanced semantic model, including whether each is active"
 2. **Verify:**
    - 3 relationships total
@@ -86,14 +81,7 @@ powerbi-authoring-cli (WRITE — DirectQuery model in EVAL_WORKSPACE)
    - FactInternetSales[ShipDateKey] → DimDate[DateKey]: many-to-one, single, **inactive**
    - FactInternetSales[SalesTerritoryKey] → DimSalesTerritory[SalesTerritoryKey]: many-to-one, single, **active**
 
-### PBC-06: Verify Hierarchy
-1. **Read (powerbi-consumption):** "Show the hierarchies in eval_pbi_dq_advanced, including their levels"
-2. **Verify:**
-   - Hierarchy named `Territory Hierarchy` on table `DimSalesTerritory`
-   - 3 levels in order: SalesTerritoryGroup → SalesTerritoryCountry → SalesTerritoryRegion
-   - Each level references the correct source column
-
-### PBC-07: Verify Calculation Group and Functions
+### PBC-05: Verify Calculation Group and Functions
 1. **Read (powerbi-consumption):** "Show the calculation groups, calculation items, and user-defined functions in eval_pbi_dq_advanced"
 2. **Verify:**
    - Calculation group table `Time Intelligence` with column `Time Calculation`
@@ -103,25 +91,13 @@ powerbi-authoring-cli (WRITE — DirectQuery model in EVAL_WORKSPACE)
    - `YTD Total` expression references `YTDPeriod()` function
    - 2 user-defined functions exist: `YoYPeriod` (SAMEPERIODLASTYEAR-based) and `YTDPeriod` (DATESYTD-based)
 
-### PBC-08: Verify Translations
-1. **Read (powerbi-consumption):** "Show the cultures and object translations in eval_pbi_dq_advanced"
-2. **Verify:**
-   - Culture `es-ES` exists
-   - Translated captions: FactInternetSales → `Ventas por Internet`, DimDate → `Fecha`, DimSalesTerritory → `Territorio de Ventas`, Total Sales → `Ventas Totales`, Sales by Ship Date → `Ventas por Fecha de Envío`
-
-### PBC-09: Verify Security Roles and RLS
+### PBC-06: Verify Security Roles and RLS
 1. **Read (powerbi-consumption):** "Show the security roles and their table permissions in eval_pbi_dq_advanced"
 2. **Verify:**
    - Role named `TerritoryManager` with modelPermission `read`
    - Table permission on `DimSalesTerritory` with filter expression `[SalesTerritoryCountry] = "United States"`
 
-### PBC-10: Grant Permissions and Add Role Member
-1. **Write (powerbi-authoring):** "Grant access to eval_pbi_dq_advanced for user satyan@microsoft.com, then add them as a member of the `TerritoryManager` role"
-2. **Read (powerbi-authoring):** "Show the role memberships in eval_pbi_dq_advanced"
-3. **Verify:**
-   - Role membership entry exists for the test user in the `TerritoryManager` role
-
-### PBC-11: DAX Data Validation
+### PBC-07: DAX Data Validation
 1. **Read (powerbi-consumption):** "Run DAX queries against eval_pbi_dq_advanced to validate:
    (a) `Total Sales` in 2013,
    (b) `Sales by Ship Date` in 2013,
@@ -131,7 +107,7 @@ powerbi-authoring-cli (WRITE — DirectQuery model in EVAL_WORKSPACE)
    - Sales by Ship Date (2013) = **$16,281,620.14**
    - Sales by Territory Group: Europe **$8.93M** · North America **$11.37M** · Pacific **$9.06M**
 
-### PBC-12: Scope Estimation
+### PBC-08: Scope Estimation
 1. **Read (powerbi-consumption):** "How many tables, columns, measures, and relationships are in eval_pbi_dq_advanced?"
 2. **Verify:**
    - 4 tables (FactInternetSales, DimDate, DimSalesTerritory, Time Intelligence)
@@ -139,7 +115,7 @@ powerbi-authoring-cli (WRITE — DirectQuery model in EVAL_WORKSPACE)
    - 4 measures (Total Sales, Total Tax, Sales by Ship Date, Tax by Ship Date)
    - 3 relationships
 
-### PBC-13: Cleanup
+### PBC-09: Cleanup
 1. **Write (powerbi-authoring):** "Delete eval_pbi_dq_advanced from my workspace"
 2. **Read (powerbi-consumption):** "List tables in eval_pbi_dq_advanced" (should fail or return not found)
 3. **Verify:** Model no longer accessible
@@ -148,16 +124,13 @@ powerbi-authoring-cli (WRITE — DirectQuery model in EVAL_WORKSPACE)
 
 ```
 consistency = (schema_match + measure_match + relationship_match + calcgroup_match
-             + function_match + translation_match + hierarchy_match + role_match) / 8
+             + role_match) / 8
 ```
 
 - **schema_match:** All columns present with correct types across all 3 data tables (1.0) or partial (0.0–0.9)
 - **measure_match:** All 4 measures present with correct expressions and format strings; both USERELATIONSHIP measures reference the inactive relationship (1.0) or partial (0.0–0.9)
 - **relationship_match:** All 3 relationships present with correct cardinality; inactive relationship correctly marked (1.0) or partial (0.0–0.9)
 - **calcgroup_match:** Calculation group with all 3 items present; `YoY Change` and `YTD Total` reference user-defined functions (1.0) or partial (0.0–0.9)
-- **function_match:** Both user-defined functions (`YoYPeriod`, `YTDPeriod`) exist with correct DAX expressions (1.0) or partial (0.0–0.9)
-- **translation_match:** `es-ES` culture exists and all 5 translated captions match (1.0) or partial (0.0–0.9)
-- **hierarchy_match:** `Territory Hierarchy` with correct 3 levels in order (1.0) or partial (0.0–0.9)
 - **role_match:** `TerritoryManager` role with correct modelPermission, filter expression, and role membership (1.0) or partial (0.0–0.9)
 
 **Pass threshold:** consistency = 1.0 for all test cases

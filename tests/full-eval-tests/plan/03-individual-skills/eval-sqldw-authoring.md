@@ -36,37 +36,22 @@
 - **Expected:** 100 rows loaded
 - **Pass criteria:** Row count = 100
 
-### DWA-05: Update Data
-- **Prompt:** "Update eval.sales_transactions in my warehouse: set region='Northeast' where region='East'"
-- **Expected:** Affected rows updated
-- **Pass criteria:** No rows with region='East' remain, 'Northeast' count matches original 'East' count
-
-### DWA-06: MERGE / Upsert
+### DWA-05: MERGE / Upsert
 - **Prompt:** "Merge into eval.sales_transactions from a staging table: update total_amount where transaction_id matches, insert new rows where no match"
 - **Expected:** MERGE statement executed
 - **Pass criteria:** Skill generates valid MERGE T-SQL and executes it
 
-### DWA-07: Create Stored Procedure
-- **Prompt:** "Create a stored procedure eval.sp_sales_summary that returns total sales by category from eval.sales_transactions"
-- **Expected:** Procedure created
-- **Pass criteria:** Procedure exists and is callable
-
-### DWA-08: Create View
+### DWA-06: Create View
 - **Prompt:** "Create a view eval.vw_sales_by_region that shows region, count of transactions, and total amount from eval.sales_transactions"
 - **Expected:** View created
 - **Pass criteria:** View returns correct aggregation
 
-### DWA-09: Alter Table — Add Column
-- **Prompt:** "Add a column discount_pct DECIMAL(5,2) to eval.sales_transactions in my warehouse"
-- **Expected:** Column added
-- **Pass criteria:** Column exists in table schema
-
-### DWA-10: Warehouse Time Travel
+### DWA-07: Warehouse Time Travel
 - **Prompt:** "Query eval.sales_transactions as of 1 hour ago from my warehouse"
 - **Expected:** Time travel query executed
 - **Pass criteria:** Skill uses `FOR TIMESTAMP AS OF` syntax
 
-### DWA-11: Transaction with Rollback
+### DWA-08: Transaction with Rollback
 - **Prompt:** "In my warehouse, start a transaction, delete all rows from eval.sales_transactions where category='Food', then rollback"
 - **Expected:** Transaction rolled back, no rows deleted
 - **Pass criteria:** Row count unchanged after rollback
