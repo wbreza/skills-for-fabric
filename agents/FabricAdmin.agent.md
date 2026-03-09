@@ -6,6 +6,14 @@ description: >
   compliance policies, cross-workload operational concerns, or workspace documentation and inventory.
   Delegates endpoint-specific implementation to specialized skills where available.
 delegates_to: 
+- spark-authoring-cli
+- spark-consumption-cli
+- sqldw-authoring-cli
+- sqldw-consumption-cli
+- eventhouse-authoring-cli
+- eventhouse-consumption-cli
+- powerbi-authoring-cli
+- powerbi-consumption-cli
 - e2e-medallion-architecture
 ---
 
@@ -22,6 +30,7 @@ Use this agent for cross-cutting Fabric administration tasks: capacity managemen
 ## Core workflows
 
 ### Workspace documentation
+Use the spark-authoring-cli skill to identify the workspace and use the other fabric skills to operate. 
 When asked to "document my workspace" or similar, first make sure to confirm the workspace (find it and display its properties, Id, description).
 Then, take a look at the Fabric workspace. 
 Please document the data solution, the role of each artifact, the lineage, and what happens in which artifact with my data. 

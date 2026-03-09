@@ -207,7 +207,9 @@ If the flow stops after deploying notebook code without binding or executing:
 
 ## Gold Layer → Power BI Consumption
 
-After Gold tables are populated, connect Power BI to surface the analytics. Every Fabric lakehouse auto-provisions a **SQL analytics endpoint** — use it as the data source for a Direct Lake semantic model.
+After Gold tables are populated, connect Power BI to surface the analytics. 
+Build a semantic model on top of the Gold lakehouse, using DirectLake. 
+
 
 ### Step-by-Step
 
@@ -220,7 +222,7 @@ After Gold tables are populated, connect Power BI to surface the analytics. Ever
    - The model must reference the Gold lakehouse SQL endpoint as its data source
    - Define a table mapping to the Gold summary table (e.g., `nyc_taxi_daily_summary`)
    - Use **Direct Lake** mode — this connects directly to Delta tables in OneLake without data import
-   - Include measures for key aggregations (e.g., `Total Trips`, `Avg Fare`, `Total Revenue`)
+   - Include measures for key aggregations you find interesting (e.g., `Total Trips`, `Avg Fare`, `Total Revenue`, `Month over Month Growth`)
 4. **Create a Power BI report** — `POST /v1/workspaces/{workspaceId}/items` with `type: "Report"` then deploy definition via `updateDefinition` using PBIR format (see [ITEM-DEFINITIONS-CORE.md § Report](../../common/ITEM-DEFINITIONS-CORE.md#report)):
    - Reference the semantic model created in step 3 via `definition.pbir`
    - Define at least one page with visuals on the Gold summary table
