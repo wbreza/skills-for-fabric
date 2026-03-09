@@ -1,7 +1,7 @@
 ---
 name: quality-check
 description: >
-  Run local quality checks on FabricSkills before committing. Validates all skills in the skills/ folder
+  Run local quality checks on skills-for-fabric before committing. Validates all skills in the skills/ folder
   for structural compliance, semantic disambiguation, broken references, and content quality. Use before
   submitting a PR to catch issues early. Triggers: "check my skills", "run quality check", "validate skills",
   "pre-commit check", "lint skills".
@@ -30,8 +30,8 @@ pip install PyYAML requests
 ### From Repository Root
 
 ```bash
-# Navigate to FabricSkills root
-cd /path/to/FabricSkills
+# Navigate to skills-for-fabric root
+cd /path/to/skills-for-fabric
 
 # Run quality checker
 python .github/workflows/quality_checker.py
@@ -40,7 +40,7 @@ python .github/workflows/quality_checker.py
 ### PowerShell (Windows)
 
 ```powershell
-cd C:\path\to\FabricSkills
+cd C:\path\to\skills-for-fabric
 python .github\workflows\quality_checker.py
 ```
 

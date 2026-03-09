@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Production-ready security scanner for FabricSkills
+Production-ready security scanner for skills-for-fabric
 Designed for CI/CD pipeline integration with proper exit codes and JSON reporting
 """
 import re
@@ -193,7 +193,7 @@ class SecurityScanner:
 
     def scan_repository(self) -> bool:
         """Scan entire repository for security risks"""
-        print("🛡️  FABRICSKILLS SECURITY AUDIT")
+        print("🛡️  skills-for-fabric SECURITY AUDIT")
         print("=" * 50)
         
         # Find all skill markdown files

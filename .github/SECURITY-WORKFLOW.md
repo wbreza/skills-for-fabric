@@ -1,4 +1,4 @@
-# Security Workflow for FabricSkills
+# Security Workflow for skills-for-fabric
 
 ## 🛡️ Automated Security Checks
 

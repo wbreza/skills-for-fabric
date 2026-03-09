@@ -1,6 +1,6 @@
 # Support
 
-## Getting Help with FabricSkills
+## Getting Help with skills-for-fabric
 
 ### Documentation
 
@@ -86,4 +86,4 @@ For Microsoft Fabric enterprise support:
 
 ---
 
-Thank you for using FabricSkills! 🚀
+Thank you for using skills-for-fabric! 🚀

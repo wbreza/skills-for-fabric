@@ -1,4 +1,4 @@
-# FabricSkills Evaluation — Executive Summary
+# skills-for-fabric Evaluation — Executive Summary
 
 **Date:** February 19, 2026  
 **Evaluator:** Copilot CLI Agent  
@@ -9,7 +9,7 @@
 
 ## Bottom Line
 
-**FabricSkills passed 94.7% of executed tests across all 8 skills**, with 100% data consistency on every write→read roundtrip. The 3 failures are all infrastructure-related — not skill logic bugs — and do not affect core functionality.
+**skills-for-fabric passed 94.7% of executed tests across all 8 skills**, with 100% data consistency on every write→read roundtrip. The 3 failures are all infrastructure-related — not skill logic bugs — and do not affect core functionality.
 
 ---
 
@@ -64,7 +64,7 @@ All 3 failures are **environment constraints**, not skill defects:
 | 2 | sqldw-authoring | DWA-10: Time Travel | `FOR TIMESTAMP AS OF` syntax requires literal timestamp | Low — time travel works with correct syntax | Use pre-computed timestamp string instead of `DATEADD()` |
 | 3 | sqldw-authoring | DWA-11: Transaction Rollback | Connection pool scope conflicts with `BEGIN/ROLLBACK` | Low — transactions work in single-connection mode | Use dedicated connection (not pooled) for transaction tests |
 
-**None of these failures indicate a bug in the FabricSkills code.** They are caused by Fabric capacity tier limitations (SA-04) or test harness driver behavior (DWA-10, DWA-11).
+**None of these failures indicate a bug in the skills-for-fabric code.** They are caused by Fabric capacity tier limitations (SA-04) or test harness driver behavior (DWA-10, DWA-11).
 
 ---
 
@@ -107,4 +107,3 @@ These tests require additional infrastructure setup or a more sophisticated test
 | Individual skill eval plans | [`plan/03-individual-skills/`](plan/03-individual-skills/) |
 | Combined skill eval plans | [`plan/04-combined-skills/`](plan/04-combined-skills/) |
 | Golden test data | [`evalsets/expected-results/`](evalsets/expected-results/) |
-| Repository | [github.com/gim-home/FabricSkillsEvals](https://github.com/gim-home/FabricSkillsEvals) |

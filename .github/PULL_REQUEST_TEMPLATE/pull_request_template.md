@@ -1,6 +1,6 @@
 ---
 name: Pull Request
-about: Submit changes to FabricSkills
+about: Submit changes to skills-for-fabric
 title: ''
 labels: ''
 assignees: ''

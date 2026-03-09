@@ -1,16 +1,16 @@
 ---
 name: skill-test
 description: >
-  Manage the FabricSkills evaluation framework: add eval plans for new or existing skills,
+  Manage the skills-for-fabric evaluation framework: add eval plans for new or existing skills,
   list available tests and their results, generate eval datasets, review metrics, and check
   test coverage. Directs test execution to the tests/ folder. Triggers: "add tests",
   "add evals", "list tests", "show eval results", "run tests", "generate eval data",
   "eval metrics", "test coverage", "missing tests". "show tests"
 ---
 
-# Skill Test — FabricSkills Evaluation Framework
+# Skill Test — skills-for-fabric Evaluation Framework
 
-Manage the end-to-end evaluation framework for FabricSkills. This skill routes requests to the correct workflow based on user intent — adding tests, listing tests, running tests, viewing results, generating data, or checking coverage.
+Manage the end-to-end evaluation framework for skills-for-fabric. This skill routes requests to the correct workflow based on user intent — adding tests, listing tests, running tests, viewing results, generating data, or checking coverage.
 
 ## When to Use
 

@@ -1,7 +1,7 @@
-# FabricSkills Evaluation Results
+# skills-for-fabric Evaluation Results
 
 **Date:** 2026-02-19  
-**Workspace:** FabricSkills (`c92c724b-cca6-4b91-b330-548b482c3800`)  
+**Workspace:** skills-for-fabric (`c92c724b-cca6-4b91-b330-548b482c3800`)  
 **Skills Version:** v0.2.1 (v0.2.3 available)  
 **Environment:** Microsoft Fabric (MSIT), Starter Pool capacity
 
@@ -176,7 +176,7 @@
 
 | Resource | Name | ID |
 |----------|------|-----|
-| Workspace | FabricSkills | `c92c724b-cca6-4b91-b330-548b482c3800` |
+| Workspace | skills-for-fabric | `c92c724b-cca6-4b91-b330-548b482c3800` |
 | Lakehouse | eval_sales_lh | `a0e5a3a4-5626-458e-9c18-23f8c0997846` |
 | Warehouse | EvalWarehouse | `197101ea-5480-4173-a974-b2f4cf0457f6` |
 | Eventhouse | EvalEventhouse | `7dad5ca8-4533-4432-becc-50ec0bc88db4` |

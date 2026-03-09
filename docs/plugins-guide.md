@@ -6,7 +6,7 @@ Plugins bundle multiple skills together for easy installation. This guide explai
 
 ## Overview
 
-FabricSkills offers two plugin bundles targeting different user personas:
+skills-for-fabric offers two plugin bundles targeting different user personas:
 
 | Plugin | Target User | Skills Included |
 |--------|-------------|-----------------|
@@ -41,7 +41,7 @@ plugins/
     "../../skills/spark-authoring-cli"
   ],
   "mcpServers": {},
-  "repository": "https://github.com/gim-home/FabricSkills",
+  "repository": "https://github.com/gim-home/skills-for-fabric",
   "keywords": ["fabric", "microsoft-fabric", "authoring"],
   "license": "MIT"
 }
@@ -82,16 +82,16 @@ Users can install the full bundle or individual plugins:
 
 ```bash
 # Full bundle (all skills)
-/plugin install gim-home/FabricSkills
+/plugin install gim-home/skills-for-fabric
 
 # Authoring plugin only
-/plugin install gim-home/FabricSkills/authoring
+/plugin install gim-home/skills-for-fabric/authoring
 
 # Consumption plugin only
-/plugin install gim-home/FabricSkills/consumption
+/plugin install gim-home/skills-for-fabric/consumption
 
 # Filter by endpoint
-/plugin install gim-home/FabricSkills --filter "sqldw-*"
+/plugin install gim-home/skills-for-fabric --filter "sqldw-*"
 ```
 
 ## Adding a Skill to a Plugin
@@ -165,7 +165,7 @@ The `mcpServers` field is reserved for MCP server configurations:
 }
 ```
 
-**Current state:** MCP servers are registered separately via `mcp-setup/` scripts. The `mcpServers` field is typically empty in FabricSkills plugins.
+**Current state:** MCP servers are registered separately via `mcp-setup/` scripts. The `mcpServers` field is typically empty in skills-for-fabric plugins.
 
 See: [MCP Servers Guide](mcp-servers-guide.md)
 

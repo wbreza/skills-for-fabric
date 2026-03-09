@@ -9,14 +9,14 @@ Instead, please report security vulnerabilities responsibly:
 ### For Microsoft Employees
 
 - Email: **Bogdan.Crivat@microsoft.com**, **Santhosh.Ravindran@microsoft.com**, **jewang@microsoft.com**, and **cristp@microsoft.com**
-- Internal Teams channel: FabricSkills Security
+- Internal Teams channel: skills-for-fabric Security
 - Incident Response: Follow Microsoft MSRC procedures
 
 ### For External Researchers
 
 - Microsoft Security Response Center (MSRC): https://msrc.microsoft.com/create-report
 - Email: secure@microsoft.com
-- Include "FabricSkills" in the subject line
+- Include "skills-for-fabric" in the subject line
 
 ### What to Include
 
@@ -33,7 +33,7 @@ When reporting a security vulnerability, please include:
 
 ### For Contributors
 
-When contributing to FabricSkills, follow these security practices:
+When contributing to skills-for-fabric, follow these security practices:
 
 #### No Secrets in Code
 - Never commit API keys, tokens, credentials, or secrets
@@ -69,7 +69,7 @@ When contributing to FabricSkills, follow these security practices:
 
 ## Threat Model
 
-FabricSkills is subject to unique AI/LLM security threats. See our comprehensive threat model:
+skills-for-fabric is subject to unique AI/LLM security threats. See our comprehensive threat model:
 
 📖 **[RAI Threat Model](docs/RAI_THREAT_MODEL.md)**
 
@@ -190,4 +190,4 @@ All break-glass actions must be:
 
 ---
 
-**Thank you for helping keep FabricSkills secure!** 🔒
+**Thank you for helping keep skills-for-fabric secure!** 🔒

@@ -1,4 +1,4 @@
-# Responsible AI Security Guidelines for FabricSkills
+# Responsible AI Security Guidelines for skills-for-fabric
 
 ## Content Security Standards
 

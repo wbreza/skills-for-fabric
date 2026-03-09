@@ -1,6 +1,6 @@
 # Testing Guide
 
-This guide explains how to test FabricSkills before submitting changes.
+This guide explains how to test skills-for-fabric before submitting changes.
 
 ## Test Suite Overview
 
@@ -53,7 +53,7 @@ python .github/workflows/quality_checker.py
 ### Sample Output
 
 ```
-📋 FABRICSKILLS QUALITY CHECK
+📋 skills-for-fabric QUALITY CHECK
 ==================================================
 
 📂 Scanning: check-updates

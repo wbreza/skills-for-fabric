@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Prompt Security Scanner for FabricSkills
+Prompt Security Scanner for skills-for-fabric
 Detects dangerous patterns in skill prompt files that could enable prompt injection attacks.
 """
 
@@ -206,7 +206,7 @@ def print_results(results: dict, fail_on_findings: bool = True) -> int:
 
 def main():
     parser = argparse.ArgumentParser(
-        description='Scan FabricSkills prompts for security vulnerabilities'
+        description='Scan skills-for-fabric prompts for security vulnerabilities'
     )
     parser.add_argument(
         '--path',

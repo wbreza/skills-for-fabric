@@ -21,7 +21,7 @@ views for consumption
 
 **ALWAYS START WITH THIS: connect to the Fabric Skills Marketplace:**
 ```bash
-/plugin marketplace add gim-home/FabricSkills
+/plugin marketplace add gim-home/skills-for-fabric
 ```
 
 **Full bundle (all skills):**
@@ -48,8 +48,8 @@ views for consumption
 ### npm (Alternative) _ NOT YET TESTED
 
 ```bash
-npm install -g @gim-home/fabric-skills
-cd $(npm root -g)/@gim-home/fabric-skills
+npm install -g @gim-home/skills-for-fabric
+cd $(npm root -g)/@gim-home/skills-for-fabric
 
 # Windows
 .\install.ps1
@@ -110,7 +110,7 @@ For interactive operations via MCP servers - no SDK/driver setup needed.
 
 ### Agents
 
-For cross-workload orchestration, FabricSkills now includes agent definitions:
+For cross-workload orchestration, skills-for-fabric now includes agent definitions:
 
 | Agent | Purpose |
 |-------|---------|
@@ -121,9 +121,9 @@ Agents and their resources live in `agents/`. See [Architecture Overview](docs/a
 
 ## Automatic Update Checking
 
-FabricSkills includes automatic update checking. At the start of each session, the first skill invoked will:
+skills-for-fabric includes automatic update checking. At the start of each session, the first skill invoked will:
 
-1. Check the [GitHub releases](https://github.com/gim-home/FabricSkills/releases) for the latest version
+1. Check the [GitHub releases](https://github.com/gim-home/skills-for-fabric/releases) for the latest version
 2. Compare against your installed version (from `package.json`)
 3. If an update is available, display the changelog and provide update commands
 
@@ -168,7 +168,7 @@ See [mcp-setup/README.md](mcp-setup/README.md) for details.
 
 ### Security
 
-FabricSkills implements focused security controls:
+skills-for-fabric implements focused security controls:
 
 - ✅ **Secret Scanning**: TruffleHog + Gitleaks detect credentials
 - ✅ **Prompt Injection Protection**: Automated scanning for dangerous patterns
@@ -205,7 +205,7 @@ Skills are designed to resist prompt injection and other AI-specific attacks:
 
 If you encounter errors, unexpected behavior, or failures while using Fabric Skills, please file a structured issue:
 
-**[Submit a Bug Report](https://github.com/gim-home/FabricSkills/issues/new?template=fabric_skills_bug.yml)**
+**[Submit a Bug Report](https://github.com/gim-home/skills-for-fabric/issues/new?template=fabric_skills_bug.yml)**
 
 When submitting, you will be required to provide:
 - Detailed problem description and reproduction steps

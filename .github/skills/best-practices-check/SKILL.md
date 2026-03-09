@@ -1,7 +1,7 @@
 ---
 name: best-practices-check
 description: >
-  Verify FabricSkills against Microsoft Fabric best practices from the internet. Searches for current
+  Verify skills-for-fabric against Microsoft Fabric best practices from the internet. Searches for current
   best practices, compares them against skill content, and identifies gaps or improvements. Use when
   the user wants to: (1) validate a skill covers industry best practices, (2) find missing guidance,
   (3) improve skill quality with current recommendations. Triggers: "check best practices",

@@ -1,6 +1,6 @@
 ---
 name: Bug Report
-about: Report a bug in FabricSkills
+about: Report a bug in skills-for-fabric
 title: '[BUG] '
 labels: bug
 assignees: ''
@@ -27,7 +27,7 @@ assignees: ''
 ## Environment
 
 - **Skill**: <!-- Which skill is affected? -->
-- **Version**: <!-- FabricSkills version or commit SHA -->
+- **Version**: <!-- skills-for-fabric version or commit SHA -->
 - **AI Tool**: <!-- GitHub Copilot CLI / Claude Code / Cursor / Codex/Jules / Windsurf / Other -->
 - **Tool Version**: <!-- e.g., `gh copilot --version` or Claude Desktop version -->
 - **Python version**: <!-- Run `python --version` -->

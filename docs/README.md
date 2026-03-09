@@ -1,10 +1,10 @@
 # Documentation
 
-This folder contains contributor guides, specifications, and planning documents for FabricSkills.
+This folder contains contributor guides, specifications, and planning documents for skills-for-fabric.
 
 ## Getting Started
 
-New to FabricSkills? Start here:
+New to skills-for-fabric? Start here:
 
 1. **[Architecture Overview](architecture-overview.md)** — Understand the repository structure
 2. **[Skill Authoring Guide](skill-authoring-guide.md)** — How to create a skill

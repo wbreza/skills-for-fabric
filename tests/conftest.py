@@ -1,5 +1,5 @@
 """
-Shared pytest fixtures for FabricSkills tests.
+Shared pytest fixtures for skills-for-fabric tests.
 """
 import pytest
 from pathlib import Path

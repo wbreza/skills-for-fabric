@@ -1,6 +1,6 @@
 # Skill Authoring Guide
 
-This guide explains how to create high-quality FabricSkills. Follow these patterns to ensure your skill is discoverable, focused, and maintainable.
+This guide explains how to create high-quality skills-for-fabric. Follow these patterns to ensure your skill is discoverable, focused, and maintainable.
 
 ## Skill Structure
 

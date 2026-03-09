@@ -1,6 +1,6 @@
 ---
 name: Feature Request
-about: Suggest an idea for FabricSkills
+about: Suggest an idea for skills-for-fabric
 title: '[FEATURE] '
 labels: enhancement
 assignees: ''

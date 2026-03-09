@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-PR-based Changelog Generator for FabricSkills
+PR-based Changelog Generator for skills-for-fabric
 Generates changelog entries from merged PRs since last release.
 
 Usage:
@@ -92,7 +92,7 @@ def get_merged_prs_from_github(owner: str, repo: str, since_tag: str = None) -> 
     headers = {
         'Authorization': f'token {token}',
         'Accept': 'application/vnd.github.v3+json',
-        'User-Agent': 'FabricSkills-Changelog'
+        'User-Agent': 'skills-for-fabric-Changelog'
     }
     
     try:

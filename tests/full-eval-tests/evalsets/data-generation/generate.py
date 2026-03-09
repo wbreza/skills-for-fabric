@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Generate evaluation datasets for FabricSkills.
+Generate evaluation datasets for skills-for-fabric.
 
 Sales datasets are sourced from the NYC TLC public feed (real data), then
 normalized into the eval schema used by existing plans.
@@ -53,7 +53,7 @@ def nyc_parquet_url(month: str) -> str:
 
 def download_file(url: str, destination: Path) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
-    req = Request(url, headers={"User-Agent": "FabricSkillsEvalDataGenerator/1.0"})
+    req = Request(url, headers={"User-Agent": "skills-for-fabricEvalDataGenerator/1.0"})
     try:
         with urlopen(req, timeout=300) as response, open(destination, "wb") as output_file:
             shutil.copyfileobj(response, output_file)
@@ -321,7 +321,7 @@ def write_json(data, path: Path) -> None:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Generate FabricSkills eval data")
+    parser = argparse.ArgumentParser(description="Generate skills-for-fabric eval data")
     parser.add_argument(
         "--month",
         type=str,

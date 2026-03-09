@@ -1,7 +1,7 @@
 # Combined Eval: Full Pipeline (All Skills)
 
 ## Purpose
-Stress-test the entire FabricSkills ecosystem in a single end-to-end scenario that exercises all 8 skills together. This is the most comprehensive eval and tests inter-skill coordination, medallion architecture with real infrastructure, and cross-engine agreement.
+Stress-test the entire skills-for-fabric ecosystem in a single end-to-end scenario that exercises all 8 skills together. This is the most comprehensive eval and tests inter-skill coordination, medallion architecture with real infrastructure, and cross-engine agreement.
 
 ## Flow
 ```

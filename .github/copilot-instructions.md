@@ -1,4 +1,4 @@
-# Copilot Instructions for FabricSkills Repository
+# Copilot Instructions for skills-for-fabric Repository
 
 This repository contains AI coding assistant skills for Microsoft Fabric. When working in this repository, follow these guidelines.
 

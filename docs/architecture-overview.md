@@ -1,10 +1,10 @@
 # Architecture Overview
 
-This document explains the FabricSkills repository structure and how all the pieces fit together.
+This document explains the skills-for-fabric repository structure and how all the pieces fit together.
 
 ## Why Hybrid: Agents + Skills
 
-FabricSkills uses a hybrid architecture:
+skills-for-fabric uses a hybrid architecture:
 
 - **Skills** = deep, focused, single-endpoint units (one endpoint, one persona, one access method)
 - **Agents** = orchestration layers for cross-endpoint and cross-cutting workflows
@@ -59,7 +59,7 @@ Do **not** count authentication and catalog/workspace discovery toward this thre
 ## Repository Structure
 
 ```text
-FabricSkills/
+skills-for-fabric/
 ├── agents/                    # Cross-workload orchestration definitions
 │   ├── FabricDataEngineer.agent.md
 │   └── FabricAdmin.agent.md

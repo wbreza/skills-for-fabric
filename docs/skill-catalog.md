@@ -13,7 +13,7 @@
 
 # Skill Catalog
 
-This catalog lists all available FabricSkills with their purpose and triggers.
+This catalog lists all available skills-for-fabric with their purpose and triggers.
 
 > ⚠️ **This file is auto-generated.** Do not edit manually.
 >
@@ -26,7 +26,7 @@ This catalog lists all available FabricSkills with their purpose and triggers.
 
 | Skill | Type | Purpose |
 |-------|------|---------|
-| [check-updates](#check-updates) | Utility | Check for FabricSkills marketplace updates at session start.... |
+| [check-updates](#check-updates) | Utility | Check for skills-for-fabric marketplace updates at session start.... |
 | [e2e-medallion-architecture](#e2e-medallion-architecture) | End-to-End | Implement end-to-end Medallion Architecture (Bronze/Silver/G... |
 | [eventhouse-authoring-cli](#eventhouse-authoring-cli) | Authoring | Execute KQL management commands (table management, ingestion... |
 | [eventhouse-consumption-cli](#eventhouse-consumption-cli) | Consumption | Run KQL queries against Fabric Eventhouse for real-time inte... |
@@ -43,7 +43,7 @@ This catalog lists all available FabricSkills with their purpose and triggers.
 
 **Type:** Utility
 
-**Purpose:** Check for FabricSkills marketplace updates at session start. Compares local version  against GitHub releases and shows changelog if updates are available.
+**Purpose:** Check for skills-for-fabric marketplace updates at session start. Compares local version  against GitHub releases and shows changelog if updates are available.
 
 **Location:** `skills/check-updates/`
 

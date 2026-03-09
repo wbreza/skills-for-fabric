@@ -1,6 +1,6 @@
 # Step by step SKILL creation
 
-This document describes the process of building a new skill in FabricSkills.  
+This document describes the process of building a new skill in skills-for-fabric.  
 It describes, step by step, how to apply the best practices.  
 For the purpose of this document, imagine you are building a consumption skill for an engine called YOURENGINE.  
 Therefore, respecting the convention, the skill will be named *yourengine-consumption-cli*. This name will be used as a placeholder in the rest of the document.

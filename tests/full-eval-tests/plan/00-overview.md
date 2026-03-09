@@ -2,7 +2,7 @@
 
 ## Objective
 
-Evaluate all 10 FabricSkills for correctness, efficiency, and data consistency. Each skill is tested individually, then in combination with other skills to verify end-to-end workflows.
+Evaluate all 10 skills-for-fabric for correctness, efficiency, and data consistency. Each skill is tested individually, then in combination with other skills to verify end-to-end workflows.
 
 ## Skills Under Test
 
@@ -196,7 +196,7 @@ After all individual result files are produced, a single merged summary MUST be 
 After the merged summary is produced, compare results against the checked-in baseline at:
 
 ```
-https://github.com/gim-home/FabricSkills/blob/main/tests/full-eval-tests/result/eval-results.md
+https://github.com/gim-home/skills-for-fabric/blob/main/tests/full-eval-tests/result/eval-results.md
 ```
 
 Write the comparison to `result/regression_analysis.md` with:

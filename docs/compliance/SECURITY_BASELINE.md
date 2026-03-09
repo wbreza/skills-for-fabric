@@ -1,8 +1,8 @@
-# Security Baseline for FabricSkills Supply Chain
+# Security Baseline for skills-for-fabric Supply Chain
 
 ## Overview
 
-This document defines supply chain security practices for the FabricSkills repository, following OpenSSF best practices and Microsoft Security Development Lifecycle (SDL).
+This document defines supply chain security practices for the skills-for-fabric repository, following OpenSSF best practices and Microsoft Security Development Lifecycle (SDL).
 
 ## Dependency Management
 

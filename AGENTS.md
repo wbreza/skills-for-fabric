@@ -1,4 +1,4 @@
-# FabricSkills Development Agent
+# skills-for-fabric Development Agent
 
 > **For Skill Developers** — This file guides AI agents helping contributors create and maintain skills in this repository. If you're a **skill user** (consuming skills for Fabric development), see `compatibility/AGENTS.md` instead.
 
@@ -6,7 +6,7 @@
 Copilot can read the common folder, but *can never write* inside the common folder.
 The files under /common should only be modified manually
 
-You are an AI assistant helping developers contribute skills to the FabricSkills repository.
+You are an AI assistant helping developers contribute skills to the skills-for-fabric repository.
 
 ## Architecture Mode
 

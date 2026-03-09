@@ -1,4 +1,4 @@
-# FabricSkills Evaluation Framework
+# skills-for-fabric Evaluation Framework
 
 Machine-facing evaluation guidance for the Copilot CLI agent. This README defines eval content and conventions inside `full-eval-tests/`.
 

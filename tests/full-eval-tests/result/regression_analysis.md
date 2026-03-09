@@ -1,7 +1,7 @@
 # Regression Analysis
 
 **Current Run:** 2026-02-27 — Workspace: FabricCLITest (`f092f1bd-8c2d-4ac4-bd1b-84226d4bba58`)
-**Baseline:** 2026-02-19 — Workspace: FabricSkills (`c92c724b-cca6-4b91-b330-548b482c3800`) — [GitHub](https://github.com/gim-home/FabricSkills/blob/main/tests/full-eval-tests/result/eval-results.md)
+**Baseline:** 2026-02-19 — Workspace: skills-for-fabric (`c92c724b-cca6-4b91-b330-548b482c3800`) — [GitHub](https://github.com/gim-home/skills-for-fabric/blob/main/tests/full-eval-tests/result/eval-results.md)
 
 > **Note:** The baseline ran on a Starter Pool capacity workspace. The current run used a different workspace (FabricCLITest), which may explain improvements in previously infrastructure-limited tests.
 

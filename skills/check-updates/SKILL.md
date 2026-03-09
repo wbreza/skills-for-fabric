@@ -1,20 +1,20 @@
 ---
 name: check-updates
 description: >
-  Check for FabricSkills marketplace updates at session start. Compares local version 
+  Check for skills-for-fabric marketplace updates at session start. Compares local version 
   against GitHub releases and shows changelog if updates are available. Use when the 
-  user wants to: (1) check for skill updates, (2) see what's new in FabricSkills, 
+  user wants to: (1) check for skill updates, (2) see what's new in skills-for-fabric, 
   (3) verify current version. Triggers: "check for updates", "am I up to date", 
   "what version", "update skills", "show changelog".
 ---
 
 # Check for Updates
 
-This skill checks for updates to the FabricSkills marketplace at the start of each session.
+This skill checks for updates to the skills-for-fabric marketplace at the start of each session.
 
 ## When to Run
 
-Run this check **once per week** when any FabricSkills skill is first invoked. Skip if already checked within the last 7 days.
+Run this check **once per week** when any skills-for-fabric skill is first invoked. Skip if already checked within the last 7 days.
 
 ## Session State
 
@@ -45,7 +45,7 @@ Before checking, read `~/.config/fabric-marketplace-skills/last-update-check.jso
 
 ### Step 1: Get Local Version
 
-Read the `version` field from the local `package.json` file in the FabricSkills installation directory.
+Read the `version` field from the local `package.json` file in the skills-for-fabric installation directory.
 
 ### Step 2: Determine Repository Owner and Name
 
@@ -66,7 +66,7 @@ Use the available tools in your environment to get the latest version. **Try met
 
 **Method A — Git CLI (preferred)**
 
-If the FabricSkills directory is a Git clone, fetch the remote `package.json` without pulling:
+If the skills-for-fabric directory is a Git clone, fetch the remote `package.json` without pulling:
 
 ```bash
 git fetch origin main --quiet
@@ -85,7 +85,7 @@ get_file_contents(owner: "<owner>", repo: "<repo>", path: "package.json")
 
 For this repository, the correct call is:
 ```text
-get_file_contents(owner: "bocrivat_microsoft", repo: "FabricSkills", path: "package.json")
+get_file_contents(owner: "bocrivat_microsoft", repo: "skills-for-fabric", path: "package.json")
 ```
 
 Extract the `version` field from the response. This method works with private repositories because MCP tools use authenticated GitHub access.
@@ -116,7 +116,7 @@ Compare the local version with the remote version using semantic versioning:
 
 Show a brief confirmation and proceed:
 ```text
-✅ FabricSkills v0.1.0 is up to date.
+✅ skills-for-fabric v0.1.0 is up to date.
 ```
 
 #### If Update Available
@@ -125,7 +125,7 @@ Show detailed information:
 
 ```text
 ╔══════════════════════════════════════════════════════════════════╗
-║  🔄 FabricSkills Update Available                                ║
+║  🔄 skills-for-fabric Update Available                                ║
 ║                                                                  ║
 ║  Current: v0.1.0  →  Latest: v0.2.0                             ║
 ╚══════════════════════════════════════════════════════════════════╝
@@ -136,16 +136,16 @@ Show detailed information:
 
 ## Update Commands
 
-Choose the update method based on how you installed FabricSkills:
+Choose the update method based on how you installed skills-for-fabric:
 
 ### GitHub Copilot CLI
 /plugin update fabric-skills@fabric-skills-marketplace
 
 ### npm
-npm update -g @gim-home/fabric-skills
+npm update -g @gim-home/skills-for-fabric
 
 ### Manual (Git clone)
-cd /path/to/FabricSkills
+cd /path/to/skills-for-fabric
 git pull
 ./install.ps1   # Windows
 ./install.sh    # macOS/Linux
@@ -186,7 +186,7 @@ After completing the check (regardless of result), update `~/.config/fabric-mark
 If the update check fails (network error, API rate limit, etc.):
 
 ```text
-⚠️ Could not check for FabricSkills updates (network error).
+⚠️ Could not check for skills-for-fabric updates (network error).
    Continuing with current version (v0.1.0).
    Run '/skill check-updates' manually to retry.
 ```
@@ -199,6 +199,6 @@ Users can manually check for updates at any time:
 
 ## Reference
 
-- **GitHub Repository**: https://github.com/gim-home/FabricSkills
-- **Releases**: https://github.com/gim-home/FabricSkills/releases
+- **GitHub Repository**: https://github.com/gim-home/skills-for-fabric
+- **Releases**: https://github.com/gim-home/skills-for-fabric/releases
 - **CHANGELOG**: See `CHANGELOG.md` in repository root

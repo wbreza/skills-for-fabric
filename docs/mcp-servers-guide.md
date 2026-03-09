@@ -1,6 +1,6 @@
 # MCP Servers Guide
 
-Model Context Protocol (MCP) servers provide live data connections to AI assistants. This guide explains how MCP servers fit into FabricSkills and how to register them.
+Model Context Protocol (MCP) servers provide live data connections to AI assistants. This guide explains how MCP servers fit into skills-for-fabric and how to register them.
 
 ## What is MCP?
 

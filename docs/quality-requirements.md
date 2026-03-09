@@ -1,6 +1,6 @@
 # Quality Requirements
 
-This document explains the quality standards for FabricSkills and what the automated checks validate.
+This document explains the quality standards for skills-for-fabric and what the automated checks validate.
 
 Scope note: this checker currently validates content under `skills/`. Agent quality should follow the same core standards (clear purpose, no overlap, valid references, token discipline) while agent-specific automation evolves.
 
@@ -223,7 +223,7 @@ python .github/workflows/quality_checker.py
 ### Output
 
 ```
-📋 FABRICSKILLS QUALITY CHECK
+📋 skills-for-fabric QUALITY CHECK
 ==================================================
 
 📂 Scanning: sqldw-authoring-cli

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Skill Quality Checker for FabricSkills
+Skill Quality Checker for skills-for-fabric
 Validates skill files for semantic disambiguation, structural compliance, and content quality.
 """
 import re
@@ -680,7 +680,7 @@ class QualityChecker:
     
     def scan_repository(self) -> bool:
         """Scan all skill files in the repository."""
-        print("🔍 FABRICSKILLS QUALITY CHECK")
+        print("🔍 skills-for-fabric QUALITY CHECK")
         print("=" * 50)
         
         # Find skill files (only in skills/, exclude graveyard)

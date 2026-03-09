@@ -1,7 +1,7 @@
 # Gitleaks configuration
 # https://github.com/gitleaks/gitleaks#configuration
 
-title = "FabricSkills Gitleaks Config"
+title = "skills-for-fabric Gitleaks Config"
 
 # Allowlist paths containing test fixtures with fake secrets
 [allowlist]

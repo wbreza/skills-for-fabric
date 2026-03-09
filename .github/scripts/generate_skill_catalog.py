@@ -35,7 +35,7 @@ CATALOG_HEADER = """<!--
 
 # Skill Catalog
 
-This catalog lists all available FabricSkills with their purpose and triggers.
+This catalog lists all available skills-for-fabric with their purpose and triggers.
 
 > ⚠️ **This file is auto-generated.** Do not edit manually.
 >

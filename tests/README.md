@@ -1,6 +1,6 @@
-# FabricSkills Tests
+# skills-for-fabric Tests
 
-This folder contains tests for validating FabricSkills.
+This folder contains tests for validating skills-for-fabric.
 
 ## Test Categories
 
