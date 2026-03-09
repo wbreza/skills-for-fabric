@@ -26,36 +26,23 @@ views for consumption
 
 **Full bundle (all skills):**
 ```bash
-/plugin install fabric-skills@fabric-skills-marketplace 
+/plugin install fabric-skills@fabric-collection 
 ```
 
 **Install by persona:**
 ```bash
 # Developers only - SDKs, APIs, automation, CI/CD
-/plugin install fabric-authoring@fabric-skills-marketplace 
+/plugin install fabric-authoring@fabric-collection 
 
 # Consumers only - interactive queries, exploration, monitoring
-/plugin install fabric-consumption@fabric-skills-marketplace 
+/plugin install fabric-consumption@fabric-collection 
 ```
 
 **Filter by endpoint/engine (within any plugin):**
 ```bash
-/plugin install fabric-skills@fabric-skills-marketplace  --filter "sqldw-*"
-/plugin install fabric-skills@fabric-skills-marketplace  --filter "spark-*"
-/plugin install fabric-skills@fabric-skills-marketplace  --filter "eventhouse-*"
-```
-
-### npm (Alternative) _ NOT YET TESTED
-
-```bash
-npm install -g @gim-home/skills-for-fabric
-cd $(npm root -g)/@gim-home/skills-for-fabric
-
-# Windows
-.\install.ps1
-
-# macOS/Linux
-./install.sh
+/plugin install fabric-skills@fabric-collection  --filter "sqldw-*"
+/plugin install fabric-skills@fabric-collection  --filter "spark-*"
+/plugin install fabric-skills@fabric-collection  --filter "eventhouse-*"
 ```
 
 ### Manual Installation
