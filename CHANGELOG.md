@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- New `skills/synapse-migration/` — Migration skill for Azure Synapse Analytics → Microsoft Fabric. Covers `mssparkutils` → `notebookutils` API mapping, Linked Services → Data Connections/OneLake Shortcuts, Dedicated SQL Pool → Fabric Warehouse (T-SQL gaps, COPY INTO), Synapse Pipelines → Fabric Pipelines, and Spark pool configuration differences.
+- New `skills/hdinsight-migration/` — Migration skill for Azure HDInsight → Microsoft Fabric. Covers `HiveContext`/`SparkContext` → `SparkSession`, WASB/ABFS → OneLake path conversion, Hive DDL → Delta Lake / Lakehouse schemas, Oozie → Fabric Pipelines, and introducing `notebookutils` as net-new capability.
+- New `skills/databricks-migration/` — Migration skill for Databricks → Microsoft Fabric. Covers exhaustive `dbutils` → `notebookutils` API mapping (`fs`, `secrets`, `notebook`), widget → parameter cell replacement, `dbutils.library` → Fabric Environments, Unity Catalog → Lakehouse schema migration, Databricks Jobs → SJD, MLflow → Fabric ML Experiments, and Delta Sharing → OneLake Shortcuts.
+- New `agents/FabricMigrationEngineer.agent.md` — Migration orchestration agent for cross-platform workload migrations (Synapse/HDInsight/Databricks → Fabric). Defines 6-phase migration framework (Assessment → Architecture Mapping → Environment Setup → Code Migration → Validation → Cutover) and delegates to migration skills + authoring skills.
+- Updated `agents/FabricDataEngineer.agent.md` with delegation to `FabricMigrationEngineer` for all workload migration requests.
+
 - New `skills/eventhouse-consumption-cli/` — Read-only KQL queries against Fabric Eventhouse and KQL Databases via `az rest`
 - New `skills/eventhouse-authoring-cli/` — KQL management commands (table management, ingestion, policies, materialized views, functions) via `az rest`
 - New `common/EVENTHOUSE-CONSUMPTION-CORE.md` — KQL query patterns, operators, data types, performance best practices

@@ -23,6 +23,9 @@ full-eval-tests/
 |   |   +-- eval-powerbi-authoring.md
 |   |   +-- eval-powerbi-consumption.md
 |   |   +-- eval-medallion.md
+|   |   +-- eval-synapse-migration.md
+|   |   +-- eval-hdinsight-migration.md
+|   |   +-- eval-databricks-migration.md
 |   +-- 04-combined-skills/            # Multi-skill eval plans
 |       +-- eval-spark-authoring-plus-consumption.md
 |       +-- eval-sqldw-authoring-plus-consumption.md

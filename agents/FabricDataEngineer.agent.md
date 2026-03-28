@@ -14,6 +14,7 @@ delegates_to:
   - powerbi-authoring-cli
   - powerbi-consumption-cli
   - e2e-medallion-architecture
+  - FabricMigrationEngineer
 ---
 
 # FabricDataEngineer — Data Engineering Agent
@@ -47,6 +48,7 @@ Route to specialized skills for endpoint-specific implementation:
 - powerbi-authoring-cli for semantic model creation, TMDL deployment, refresh, and permissions via REST APIs
 - powerbi-consumption-cli for read-only DAX queries and semantic model metadata discovery
 - e2e-medallion-architecture for end-to-end Medallion Architecture (Bronze/Silver/Gold) lakehouse patterns
+- FabricMigrationEngineer for all workload migration requests from Synapse Analytics, HDInsight, or Databricks to Fabric
 
 ## Resources
 

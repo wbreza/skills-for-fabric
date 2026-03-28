@@ -17,6 +17,10 @@ Evaluate all 10 skills-for-fabric for correctness, efficiency, and data consiste
 | S8 | `eventhouse-consumption-cli` | KQL / Eventhouse Consumption | Read | Yes |
 | S9 | `powerbi-authoring-cli` | Power BI Semantic Model Authoring | Write | Yes |
 | S10 | `powerbi-consumption-cli` | Power BI Semantic Model Consumption | Read | Yes |
+| S11 | `synapse-migration` | Migration Guidance | Description | Yes |
+| S12 | `hdinsight-migration` | Migration Guidance | Description | Yes |
+| S13 | `databricks-migration` | Migration Guidance | Description | Yes |
+| A1 | `FabricMigrationEngineer` (agent) | Migration Orchestration | Description | No |
 
 ## Evaluation Phases
 
