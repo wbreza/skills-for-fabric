@@ -20,6 +20,8 @@ configuration:
     role: Pull
   - team: fabricskillsdev
     role: Write
+  - team: FabSkillsOwners
+    role: Maintain
   - member: alihamud
     role: Write
   - team: gbodegasdirects
