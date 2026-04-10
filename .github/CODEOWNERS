@@ -3,7 +3,7 @@
 # See docs/compliance/REPO_GUARDRAILS.md for enforcement details
 
 # Default owners for everything in the repo
-* @bocrivat_microsoft @saravi_microsoft @jewang_microsoft @cristp_microsoft
+* @bocrivat_microsoft @saravi_microsoft @jewang_microsoft @cristp_microsoft @asander_microsoft @idgoldfa_microsoft
 
 # Critical security and governance files require extra scrutiny
 /.github/ @bocrivat_microsoft @saravi_microsoft @jewang_microsoft @cristp_microsoft
