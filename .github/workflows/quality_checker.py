@@ -7,11 +7,8 @@ import re
 import json
 import sys
 import io
-import os
 from pathlib import Path
-from typing import List, Dict, Any, Set, Tuple
-from urllib.parse import urlparse
-import yaml
+from typing import Dict, Any
 
 # Fix Unicode output on Windows (cp1252 can't handle emoji)
 if sys.platform == 'win32':
@@ -31,6 +28,21 @@ try:
     TIKTOKEN_AVAILABLE = True
 except ImportError:
     TIKTOKEN_AVAILABLE = False
+
+# quality_checker.py lives under .github/workflows/, so parents[2] is the repo root.
+REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from skill_validation import (
+    analyze_naming_convention,
+    analyze_structural_compliance,
+    build_similarity_matrix as build_shared_similarity_matrix,
+    find_ambiguous_triggers,
+    find_duplicate_triggers,
+    find_semantic_conflicts,
+    load_skill_document,
+)
 
 
 class QualityChecker:
@@ -72,197 +84,30 @@ class QualityChecker:
         else:
             # Fallback: estimate ~4 chars per token
             return len(content) // 4
-        
-    def extract_frontmatter(self, content: str) -> Tuple[Dict, str]:
-        """Extract YAML frontmatter from markdown content."""
-        if not content.startswith('---'):
-            return {}, content
-        
-        parts = content.split('---', 2)
-        if len(parts) < 3:
-            return {}, content
-        
-        try:
-            frontmatter = yaml.safe_load(parts[1])
-            body = parts[2]
-            return frontmatter if frontmatter else {}, body
-        except yaml.YAMLError:
-            return {}, content
-    
-    def extract_triggers(self, description: str) -> Set[str]:
-        """Extract trigger phrases from skill description."""
-        triggers = set()
-        
-        # Extract quoted phrases
-        quoted = re.findall(r'"([^"]+)"', description)
-        triggers.update(quoted)
-        
-        # Extract phrases after "Triggers:" 
-        trigger_match = re.search(r'Triggers?:\s*(.+?)(?:\.|$)', description, re.IGNORECASE)
-        if trigger_match:
-            trigger_text = trigger_match.group(1)
-            # Split by comma and clean up
-            for phrase in trigger_text.split(','):
-                phrase = phrase.strip().strip('"\'')
-                if phrase and len(phrase) > 3:
-                    triggers.add(phrase.lower())
-        
-        # Extract "when user wants to" items
-        wants_match = re.search(r'when the user wants to[:\s]+(.+?)(?:Triggers|$)', description, re.IGNORECASE | re.DOTALL)
-        if wants_match:
-            items = re.findall(r'\((\d+)\)\s*([^(]+)', wants_match.group(1))
-            for _, item in items:
-                item = item.strip().rstrip(',.')
-                if item and len(item) > 3:
-                    triggers.add(item.lower())
-        
-        return triggers
-    
-    def calculate_similarity(self, desc1: str, desc2: str) -> float:
-        """Calculate Jaccard similarity between two descriptions."""
-        # Tokenize to words, lowercase
-        words1 = set(re.findall(r'\b\w{3,}\b', desc1.lower()))
-        words2 = set(re.findall(r'\b\w{3,}\b', desc2.lower()))
-        
-        # Remove common stop words
-        stop_words = {'the', 'and', 'for', 'from', 'with', 'this', 'that', 'when', 'user', 'use', 'using'}
-        words1 -= stop_words
-        words2 -= stop_words
-        
-        if not words1 or not words2:
-            return 0.0
-        
-        intersection = words1 & words2
-        union = words1 | words2
-        
-        return len(intersection) / len(union) if union else 0.0
     
     def check_semantic_disambiguation(self):
         """Check for overlapping or conflicting skill descriptions."""
-        skill_names = list(self.all_skills.keys())
-        
-        for i, skill1 in enumerate(skill_names):
-            for skill2 in skill_names[i+1:]:
-                if skill1 == 'check-updates' or skill2 == 'check-updates':
-                    continue  # Skip utility skill
-                
-                desc1 = self.all_skills[skill1].get('description', '')
-                desc2 = self.all_skills[skill2].get('description', '')
-                
-                similarity = self.calculate_similarity(desc1, desc2)
-                
-                if similarity >= 0.3:
-                    self.results['semantic_conflicts'].append({
-                        'skill1': skill1,
-                        'skill2': skill2,
-                        'similarity': round(similarity, 2),
-                        'reason': f'{int(similarity*100)}% description overlap - may cause ambiguous skill routing'
-                    })
-                    self.results['critical_count'] += 1
+        conflicts = find_semantic_conflicts(self.all_skills)
+        self.results['semantic_conflicts'].extend(conflicts)
+        self.results['critical_count'] += len(conflicts)
     
     def build_similarity_matrix(self):
         """Build a Jaccard similarity matrix between all skill descriptions."""
-        skill_names = [s for s in self.all_skills.keys() if s != 'check-updates']
-        n = len(skill_names)
-        
-        if n < 2:
-            return
-        
-        # Build matrix
-        matrix = []
-        for i, skill1 in enumerate(skill_names):
-            row = []
-            desc1 = self.all_skills[skill1].get('description', '')
-            for j, skill2 in enumerate(skill_names):
-                if i == j:
-                    row.append(1.0)
-                elif j < i:
-                    # Use already computed value (symmetric)
-                    row.append(matrix[j][i])
-                else:
-                    desc2 = self.all_skills[skill2].get('description', '')
-                    similarity = self.calculate_similarity(desc1, desc2)
-                    row.append(round(similarity, 2))
-            matrix.append(row)
-        
-        self.results['similarity_matrix'] = {
-            'skills': skill_names,
-            'matrix': matrix
-        }
+        matrix = build_shared_similarity_matrix(self.all_skills)
+        if matrix:
+            self.results['similarity_matrix'] = matrix
     
     def check_trigger_uniqueness(self):
         """Check for duplicate trigger phrases across skills."""
-        trigger_to_skills: Dict[str, Set[str]] = {}
-        
-        for skill_name, skill_data in self.all_skills.items():
-            if skill_name == 'check-updates':
-                continue
-            
-            for trigger in skill_data.get('triggers', set()):
-                trigger_lower = trigger.lower().strip()
-                if len(trigger_lower) > 5:  # Skip very short triggers
-                    if trigger_lower not in trigger_to_skills:
-                        trigger_to_skills[trigger_lower] = set()
-                    trigger_to_skills[trigger_lower].add(skill_name)
-        
-        for trigger, skills in trigger_to_skills.items():
-            if len(skills) > 1:
-                self.results['duplicate_triggers'].append({
-                    'trigger': trigger,
-                    'skills': list(skills)
-                })
-                self.results['critical_count'] += 1
+        duplicates = find_duplicate_triggers(self.all_skills)
+        self.results['duplicate_triggers'].extend(duplicates)
+        self.results['critical_count'] += len(duplicates)
     
     def check_semantic_trigger_ambiguity(self):
         """Check for semantically similar triggers that could cause routing confusion."""
-        # Common action phrases that could match multiple skills
-        ambiguous_patterns = [
-            ('run sql', ['run sql', 'execute sql', 'sql query', 'query']),
-            ('show tables', ['show tables', 'list tables', 'show me the tables', 'what tables']),
-            ('explore data', ['explore data', 'explore', 'query the data', 'query data']),
-            ('describe schema', ['describe schema', 'describe', 'schema', 'describe columns']),
-            ('query', ['query', 'run query', 'execute query']),
-        ]
-        
-        # Build a map of which skills match which patterns
-        pattern_matches: Dict[str, List[Tuple[str, str]]] = {}  # pattern -> [(skill, matching_trigger)]
-        
-        for skill_name, skill_data in self.all_skills.items():
-            if skill_name == 'check-updates':
-                continue
-            
-            desc_lower = skill_data.get('description', '').lower()
-            triggers = skill_data.get('triggers', set())
-            
-            for pattern_name, pattern_variants in ambiguous_patterns:
-                for variant in pattern_variants:
-                    # Check if variant appears in description or triggers
-                    found_in = None
-                    if variant in desc_lower:
-                        found_in = f'description contains "{variant}"'
-                    else:
-                        for trigger in triggers:
-                            if variant in trigger.lower():
-                                found_in = f'trigger "{trigger}"'
-                                break
-                    
-                    if found_in:
-                        if pattern_name not in pattern_matches:
-                            pattern_matches[pattern_name] = []
-                        # Avoid duplicates for same skill
-                        if not any(s == skill_name for s, _ in pattern_matches[pattern_name]):
-                            pattern_matches[pattern_name].append((skill_name, found_in))
-                        break  # Only count once per pattern per skill
-        
-        # Report patterns that match multiple skills
-        for pattern, matches in pattern_matches.items():
-            if len(matches) > 1:
-                self.results['ambiguous_triggers'].append({
-                    'trigger_phrase': pattern,
-                    'skills': [{'skill': s, 'match': m} for s, m in matches],
-                    'ambiguity': f'Could match {len(matches)} skills'
-                })
-                self.results['warning_count'] += 1
+        ambiguous = find_ambiguous_triggers(self.all_skills)
+        self.results['ambiguous_triggers'].extend(ambiguous)
+        self.results['warning_count'] += len(ambiguous)
     
     def check_cross_references(self, content: str, skill_path: Path, skill_name: str):
         """Check that relative paths in markdown links exist."""
@@ -304,62 +149,8 @@ class QualityChecker:
     
     def check_structural_compliance(self, content: str, frontmatter: Dict, skill_name: str) -> Dict:
         """Check structural requirements for skill files."""
-        checks = {
-            'has_frontmatter': bool(frontmatter),
-            'has_name': 'name' in frontmatter,
-            'has_description': 'description' in frontmatter,
-            'has_update_notice': False,
-            'has_must_prefer_avoid': False,
-            'has_examples': False,
-            'code_blocks_tagged': True,
-            'untagged_code_blocks': 0
-        }
-        
-        # Skip update notice check for check-updates skill
-        if skill_name == 'check-updates':
-            checks['has_update_notice'] = True  # N/A
-        else:
-            # Check for update notice blockquote
-            update_patterns = [
-                r'>\s*\*\*Update Check',
-                r'>\s*Update Check',
-                r'check-updates'
-            ]
-            for pattern in update_patterns:
-                if re.search(pattern, content, re.IGNORECASE):
-                    checks['has_update_notice'] = True
-                    break
-        
-        # Check for Must/Prefer/Avoid sections
-        mpa_patterns = [
-            r'###?\s*(MUST|Must)\s*(DO)?',
-            r'###?\s*(PREFER|Prefer)',
-            r'###?\s*(AVOID|Avoid)',
-            r'###?\s*Gotchas',
-            r'###?\s*Rules'
-        ]
-        mpa_count = sum(1 for p in mpa_patterns if re.search(p, content))
-        checks['has_must_prefer_avoid'] = mpa_count >= 2
-        
-        # Check for examples
-        example_patterns = [
-            r'###?\s*Example',
-            r'```\w+\n[^`]+\n```',  # Code blocks
-            r'User:\s*"',  # Prompt examples
-        ]
-        checks['has_examples'] = any(re.search(p, content) for p in example_patterns)
-        
-        # Check code block language tags (only opening fences, not closing)
-        # Match ``` at start of line, optionally followed by language, then newline
-        # Exclude closing fences by requiring they not be preceded by content on same line
-        code_blocks = re.findall(r'^```(\w*)\s*$', content, re.MULTILINE)
-        # Filter: only count as untagged if it's an opening fence (odd positions are opens, even are closes)
-        # Actually simpler: opening fences can have language, closing never do
-        # Count pairs - every 2nd match is a closing fence
-        opening_fences = code_blocks[::2]  # Every other match starting from 0
-        untagged = sum(1 for lang in opening_fences if not lang)
-        checks['untagged_code_blocks'] = untagged
-        checks['code_blocks_tagged'] = untagged == 0
+        checks = analyze_structural_compliance(content, frontmatter, skill_name)
+        untagged = checks['untagged_code_blocks']
         
         # Report issues
         if not checks['has_frontmatter']:
@@ -465,26 +256,8 @@ class QualityChecker:
     
     def check_naming_convention(self, skill_name: str):
         """Check skill naming follows conventions."""
-        if skill_name == 'check-updates':
-            return  # Utility skill, skip
-        
-        valid_patterns = [
-            r'^[a-z]+-authoring-[a-z]+$',   # Developer skills
-            r'^[a-z]+-consumption-[a-z]+$', # Consumer skills  
-            r'^e2e-[a-z-]+$',               # Cross-artifact skills
-            r'^[a-z-]+$'                    # General pattern (flexible)
-        ]
-        
-        # Check for recommended patterns
-        recommended = [
-            r'^[a-z]+-authoring-[a-z]+$',
-            r'^[a-z]+-consumption-[a-z]+$',
-            r'^e2e-[a-z-]+$'
-        ]
-        
-        matches_recommended = any(re.match(p, skill_name) for p in recommended)
-        
-        if not matches_recommended:
+        naming = analyze_naming_convention(skill_name)
+        if not naming['matches_recommended_pattern']:
             self.results['content_warnings'].append({
                 'skill': skill_name,
                 'message': f'Consider naming pattern: {{endpoint}}-authoring-{{access}} or {{endpoint}}-consumption-{{access}}'
@@ -537,25 +310,20 @@ class QualityChecker:
         skill_name = skill_path.parent.name
         
         try:
-            with open(skill_path, 'r', encoding='utf-8') as f:
-                content = f.read()
+            skill_document = load_skill_document(skill_path)
         except Exception as e:
             return {'error': f'Could not read file: {e}'}
         
-        frontmatter, body = self.extract_frontmatter(content)
+        content = skill_document['content']
+        frontmatter = skill_document['frontmatter']
         
         # Store skill metadata for cross-skill checks
-        description = frontmatter.get('description', '')
-        if isinstance(description, str):
-            description = description.strip()
-        else:
-            description = str(description) if description else ''
-        
         self.all_skills[skill_name] = {
-            'description': description,
-            'triggers': self.extract_triggers(description),
+            'description': skill_document['description'],
+            'triggers': skill_document['triggers'],
             'path': str(skill_path)
         }
+        description = self.all_skills[skill_name]['description']
         
         # Run structural checks
         checks = self.check_structural_compliance(content, frontmatter, skill_name)

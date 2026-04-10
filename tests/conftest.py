@@ -4,6 +4,7 @@ Shared pytest fixtures for skills-for-fabric tests.
 import pytest
 from pathlib import Path
 
+from skill_validation import load_skill_document
 
 
 # =============================================================================
@@ -35,8 +36,6 @@ def common_dir(repo_root) -> Path:
 @pytest.fixture(scope="session")
 def all_skills(skills_dir) -> dict:
     """Load all skills with their frontmatter and content."""
-    import yaml
-    
     skills = {}
     for skill_folder in skills_dir.iterdir():
         if not skill_folder.is_dir():
@@ -44,32 +43,33 @@ def all_skills(skills_dir) -> dict:
         skill_md = skill_folder / "SKILL.md"
         if not skill_md.exists():
             continue
-        
-        content = skill_md.read_text(encoding="utf-8")
-        
-        # Parse YAML frontmatter
-        frontmatter = {}
-        if content.startswith("---"):
-            parts = content.split("---", 2)
-            if len(parts) >= 3:
-                try:
-                    frontmatter = yaml.safe_load(parts[1]) or {}
-                except yaml.YAMLError:
-                    pass
-                content_body = parts[2]
-            else:
-                content_body = content
-        else:
-            content_body = content
-        
+
+        skill_document = load_skill_document(skill_md)
+        frontmatter = skill_document["frontmatter"]
         skills[skill_folder.name] = {
             "name": frontmatter.get("name", skill_folder.name),
-            "description": frontmatter.get("description", ""),
-            "content": content_body,
+            "description": skill_document["description"],
+            "content": skill_document["content"],
+            "body": skill_document["body"],
             "path": skill_md,
+            "frontmatter": frontmatter,
+            "triggers": skill_document["triggers"],
         }
     
     return skills
+
+
+@pytest.fixture(scope="session")
+def skill_index(all_skills) -> dict:
+    """Expose skills in the shared analyzer input shape."""
+    return {
+        skill_name: {
+            "description": skill_data["description"],
+            "triggers": skill_data["triggers"],
+            "path": str(skill_data["path"]),
+        }
+        for skill_name, skill_data in all_skills.items()
+    }
 
 
 # =============================================================================
