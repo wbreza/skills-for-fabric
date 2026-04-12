@@ -37,8 +37,10 @@ success_rate = (passed_test_cases / total_test_cases) * 100
 **Definition:** Total input + output tokens consumed by the agent to complete one eval prompt.
 
 **Measurement:**
-- Record token counts from the agent response metadata
-- If not directly available, estimate from character counts (1 token ≈ 4 chars English)
+- Record token counts from the Copilot CLI session shutdown metrics in
+  `~/.copilot/session-state/<session-id>/events.jsonl` when available
+- If a run ends before shutdown metrics are written, leave token fields null
+  instead of silently estimating them
 
 **Collection:**
 ```json
@@ -56,6 +58,10 @@ success_rate = (passed_test_cases / total_test_cases) * 100
 - Compute mean, median, p95 token usage per skill
 - Flag outliers (>2x median) for investigation
 - Compare across skills to identify expensive operations
+
+**Follow-up metric:** v1 telemetry does not yet derive first-correct-route
+timing from session events. Add that later when efficiency budgets are layered
+on top of the current telemetry artifact.
 
 ### 3. Read/Write Consistency
 

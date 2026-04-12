@@ -87,6 +87,11 @@ Optional custom working folder:
 .\run-full-tests.ps1 -TestFolder C:\temp\eval-run-01
 ```
 
+Each full run also writes `tests\full-eval-tests\result\eval-run-telemetry.json`.
+That JSON captures per-phase duration, exact Copilot session IDs, skills used,
+assistant turns, tool calls, token usage from session logs, and best-effort
+retry signals parsed from the generated result markdown files.
+
 ### Coverage Gap Report
 ```bash
 python tests/coverage_gap_report.py
@@ -111,12 +116,19 @@ python -m pytest -m "not integration"
 
 ```
 tests/
+├── copilot-session-telemetry.ps1 # Shared Copilot session log parsing for eval telemetry
 ├── coverage_gap_report.py       # Advisory smoke/eval coverage audit
+├── copilot-session-telemetry.ps1 # Shared Copilot session log parsing for eval telemetry
 ├── conftest.py                  # Shared fixtures, helpers
 ├── requirements-dev.txt         # Test dependencies
 ├── test_coverage_gap_report.py  # Coverage report unit tests
 ├── test_semantic.py             # Skill semantic validation
-└── run-full-tests.ps1           # Full eval runner
+├── run-full-tests.ps1           # Full eval runner
+├── test_sqldw_consumption.py    # SQL endpoint read tests
+├── test_sqldw_authoring.py      # SQL endpoint write tests
+├── test_spark_consumption.py    # Livy session tests
+├── test_spark_authoring.py      # Lakehouse/notebook tests
+└── full-eval-tests/             # Full eval plans, fixtures, and results
 ```
 
 ## Writing New Tests

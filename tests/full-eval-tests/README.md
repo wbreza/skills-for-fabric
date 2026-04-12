@@ -51,6 +51,7 @@ full-eval-tests/
 +-- result/                            # Checked-in eval result markdown files
     +-- eval-results.md                # Merged summary from individual results
     +-- regression_analysis.md         # Baseline vs current comparison
+    +-- eval-run-telemetry.json        # Generated runner telemetry (gitignored)
 ```
 
 ## Execution Context
@@ -67,6 +68,12 @@ full-eval-tests/
 | **Success Rate** | Whether the skill executed correctly (pass/fail per test case) |
 | **Token Usage** | Input + output tokens consumed per eval run |
 | **Read/Write Consistency** | Data written via one skill must be exactly retrievable via read skills |
+
+The runner also emits `result/eval-run-telemetry.json`, a machine-readable
+artifact built from the Copilot CLI session logs under
+`~/.copilot/session-state/<session-id>/events.jsonl`. It records cleanup,
+per-plan, and post-processing durations plus exact skills used, tool and turn
+counts, token usage, and best-effort retry signals.
 
 ## Eval Flow
 

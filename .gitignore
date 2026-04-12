@@ -27,5 +27,6 @@ __pycache__/
 # Eval test results — individual per-skill detail files
 # Only the merged summary (eval-results.md) and regression_analysis.md are tracked
 tests/full-eval-tests/result/eval-*-results.md
+tests/full-eval-tests/result/eval-run-telemetry.json
 coverage-gap-report.json
 

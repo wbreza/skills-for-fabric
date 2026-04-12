@@ -12,6 +12,31 @@ $ErrorActionPreference = "Stop"
 $evalSource = Join-Path $PSScriptRoot "full-eval-tests"
 $repoRoot   = Split-Path -Parent $PSScriptRoot
 
+. (Join-Path $PSScriptRoot "copilot-session-telemetry.ps1")
+
+function Get-RunStatus {
+    param(
+        [Parameter(Mandatory = $false)]
+        [psobject]$Run,
+        [Parameter(Mandatory = $false)]
+        [string]$ErrorMessage
+    )
+
+    if ($Run -and $Run.BailedOut) {
+        return "bailed_out"
+    }
+
+    if ($ErrorMessage) {
+        return "error"
+    }
+
+    if ($Run -and $Run.ExitCode -ne 0) {
+        return "error"
+    }
+
+    return "completed"
+}
+
 function Invoke-CopilotMonitored {
     param(
         [Parameter(Mandatory = $true)]
@@ -27,20 +52,26 @@ function Invoke-CopilotMonitored {
         [int]$UnknownOptionThreshold = 3
     )
 
+    $sessionId = [System.Guid]::NewGuid().ToString()
+    $sessionPath = Join-Path (Get-CopilotSessionStateRoot) $sessionId
+
     if (Test-Path $LogPath) {
         Remove-Item -Path $LogPath -Force
     }
 
     $job = Start-Job -ScriptBlock {
-        param($PromptArg, $WorkingDirectoryArg, $LogPathArg)
+        param($PromptArg, $WorkingDirectoryArg, $LogPathArg, $SessionIdArg)
 
         Set-Location $WorkingDirectoryArg
-        & copilot --yolo -p $PromptArg 2>&1 | Tee-Object -FilePath $LogPathArg -Append
+        # Use an explicit session ID so the runner can read the exact Copilot
+        # session log afterward. The CLI creates or resumes the session with
+        # this ID, which makes telemetry lookup deterministic.
+        & copilot --yolo --resume=$SessionIdArg -p $PromptArg 2>&1 | Tee-Object -FilePath $LogPathArg -Append
 
         [PSCustomObject]@{
             __copilot_exit_code = if ($LASTEXITCODE -ne $null) { [int]$LASTEXITCODE } else { 0 }
         }
-    } -ArgumentList $Prompt, $WorkingDirectory, $LogPath
+    } -ArgumentList $Prompt, $WorkingDirectory, $LogPath, $sessionId
 
     $unsupportedCount = 0
     while ((Get-Job -Id $job.Id).State -eq 'Running') {
@@ -57,12 +88,16 @@ function Invoke-CopilotMonitored {
                 $detectedCode = if ($agentBail.Line -match "(EVAL-BAIL-00[13])") { $matches[1] } else { "EVAL-BAIL-00x" }
                 Stop-Job -Id $job.Id -ErrorAction SilentlyContinue
                 Remove-Job -Id $job.Id -Force -ErrorAction SilentlyContinue
+                $sessionTelemetry = Get-CopilotSessionTelemetry -SessionId $sessionId -MaxWaitSeconds 5
                 return [PSCustomObject]@{
                     ExitCode              = 998
                     UnsupportedOptionHits = $unsupportedCount
                     BailedOut             = $true
                     BailOutCode           = $detectedCode
                     Context               = $Context
+                    SessionId             = $sessionId
+                    SessionPath           = $sessionPath
+                    SessionTelemetry      = $sessionTelemetry
                 }
             }
         }
@@ -86,12 +121,17 @@ function Invoke-CopilotMonitored {
         $unsupportedCount = (Select-String -Path $LogPath -SimpleMatch "unknown option '--no-warnings'" 2>$null).Count
     }
 
+    $sessionTelemetry = Get-CopilotSessionTelemetry -SessionId $sessionId -MaxWaitSeconds 10
+
     return [PSCustomObject]@{
         ExitCode              = $jobExitCode
         UnsupportedOptionHits = $unsupportedCount
         BailedOut             = $false
         BailOutCode           = $null
         Context               = $Context
+        SessionId             = $sessionId
+        SessionPath           = $sessionPath
+        SessionTelemetry      = $sessionTelemetry
     }
 }
 
@@ -140,37 +180,66 @@ $evalPlans | ForEach-Object { Write-Host "  - $($_.Name)" }
 # ---------------------------------------------------------------------------
 # Run workspace cleanup (Phase 0)
 # ---------------------------------------------------------------------------
+$cleanupTelemetry = $null
 if ($SkipCleanup) {
     Write-Host "`n--- Phase 0: Workspace Cleanup (SKIPPED via -SkipCleanup) ---"
-}
-else {
-Write-Host "`n--- Phase 0: Workspace Cleanup ---"
-$cleanupPrompt = @"
-Follow plan/00-overview.md and execute Phase 0.
-"@
-$cleanupLog = Join-Path $TestFolder "phase0-cleanup.log"
-try {
-
-    Write-Host "========================================="
-    Write-Host "  INVOCATION:"
-    Write-Host $cleanupPrompt
-    Write-Host "========================================="        
-
-    $cleanupRun = Invoke-CopilotMonitored `
-        -Prompt $cleanupPrompt `
-        -WorkingDirectory $TestFolder `
-        -LogPath $cleanupLog `
-        -BailOutCode "EVAL-SUITE-021" `
-        -Context "Phase 0 cleanup"
-
-
-    if ($cleanupRun.ExitCode -ne 0) {
-        Write-Warning "Cleanup exited with code $($cleanupRun.ExitCode)."
+    $cleanupTelemetry = [PSCustomObject]@{
+        phase                = "cleanup"
+        status               = "skipped"
+        durationSeconds      = 0
+        error                = $null
+        exitCode             = $null
+        bailOutCode          = $null
+        unsupportedOptionHits = 0
+        logPath              = $null
+        session              = $null
     }
 }
-catch {
-    Write-Warning "Cleanup error: $_"
-}
+else {
+    Write-Host "`n--- Phase 0: Workspace Cleanup ---"
+    $cleanupPrompt = @"
+Follow plan/00-overview.md and execute Phase 0.
+"@
+    $cleanupLog = Join-Path $TestFolder "phase0-cleanup.log"
+    $cleanupRun = $null
+    $cleanupError = $null
+    $cleanupStart = Get-Date
+    try {
+
+        Write-Host "========================================="
+        Write-Host "  INVOCATION:"
+        Write-Host $cleanupPrompt
+        Write-Host "========================================="
+
+        $cleanupRun = Invoke-CopilotMonitored `
+            -Prompt $cleanupPrompt `
+            -WorkingDirectory $TestFolder `
+            -LogPath $cleanupLog `
+            -BailOutCode "EVAL-SUITE-021" `
+            -Context "Phase 0 cleanup"
+
+
+        if ($cleanupRun.ExitCode -ne 0) {
+            Write-Warning "Cleanup exited with code $($cleanupRun.ExitCode)."
+        }
+    }
+    catch {
+        $cleanupError = $_.ToString()
+        Write-Warning "Cleanup error: $cleanupError"
+    }
+
+    $cleanupDuration = [math]::Round(((Get-Date) - $cleanupStart).TotalSeconds, 1)
+    $cleanupTelemetry = [PSCustomObject]@{
+        phase                = "cleanup"
+        status               = (Get-RunStatus -Run $cleanupRun -ErrorMessage $cleanupError)
+        durationSeconds      = $cleanupDuration
+        error                = $cleanupError
+        exitCode             = if ($cleanupRun) { $cleanupRun.ExitCode } else { $null }
+        bailOutCode          = if ($cleanupRun) { $cleanupRun.BailOutCode } else { $null }
+        unsupportedOptionHits = if ($cleanupRun) { $cleanupRun.UnsupportedOptionHits } else { 0 }
+        logPath              = $cleanupLog
+        session              = if ($cleanupRun) { $cleanupRun.SessionTelemetry } else { $null }
+    }
 
 } # end -not SkipCleanup
 
@@ -180,6 +249,24 @@ catch {
 $resultDest = Join-Path $evalSource "result"
 if (-not (Test-Path $resultDest)) {
     New-Item -ItemType Directory -Path $resultDest -Force | Out-Null
+}
+
+$telemetryPath = Join-Path $resultDest "eval-run-telemetry.json"
+$runnerTelemetry = [ordered]@{
+    schemaVersion = 1
+    generatedAt   = (Get-Date).ToString("o")
+    runner        = [ordered]@{
+        script            = "tests/run-full-tests.ps1"
+        repoRoot          = $repoRoot
+        evalSource        = $evalSource
+        testFolder        = $TestFolder
+        resultDestination = $resultDest
+        skipCleanup       = [bool]$SkipCleanup
+    }
+    cleanup       = $cleanupTelemetry
+    plans         = @()
+    postProcessing = @()
+    suite         = $null
 }
 
 # ---------------------------------------------------------------------------
@@ -209,6 +296,7 @@ Enforce Bailout Conditions exactly as defined in plan/00-overview.md.
     $errorMsg  = $null
     $planRunLog = Join-Path $TestFolder "$planName-run.log"
     $cliUnsupportedOptionCount = 0
+    $planRun = $null
 
     try {
 
@@ -268,8 +356,14 @@ Enforce Bailout Conditions exactly as defined in plan/00-overview.md.
     $planResult = Get-ChildItem -Path $TestFolder -Filter "$planName-results.md" -File -Recurse 2>$null |
         Sort-Object LastWriteTime -Descending |
         Select-Object -First 1
+    $planResultTelemetry = $null
 
     if ($planResult) {
+        $copiedPlanResultPath = Join-Path $resultDest $planResult.Name
+        if (Test-Path $copiedPlanResultPath) {
+            $planResultTelemetry = Get-EvalResultTelemetry -ResultPath $copiedPlanResultPath
+        }
+
         $planText = Get-Content -Path $planResult.FullName -Raw
         if ($planText -match '(?im)^\|[^\r\n]*\|\s*SKIP(?:PED)?\s*\|') {
             $suiteBailOut = $true
@@ -279,6 +373,20 @@ Enforce Bailout Conditions exactly as defined in plan/00-overview.md.
             Write-Error "${suiteBailOutCode}: $suiteBailOutReason Suite aborted to avoid invalid downstream dependency assumptions."
             break
         }
+    }
+
+    $runnerTelemetry.plans += [PSCustomObject]@{
+        plan                = $planName
+        planPath            = $planRelPath
+        status              = (Get-RunStatus -Run $planRun -ErrorMessage $errorMsg)
+        durationSeconds     = [math]::Round($testDuration, 1)
+        error               = $errorMsg
+        exitCode            = if ($planRun) { $planRun.ExitCode } else { $null }
+        bailOutCode         = if ($planRun) { $planRun.BailOutCode } else { $null }
+        unsupportedOptionHits = if ($planRun) { $planRun.UnsupportedOptionHits } else { $cliUnsupportedOptionCount }
+        logPath             = $planRunLog
+        session             = if ($planRun) { $planRun.SessionTelemetry } else { $null }
+        result              = $planResultTelemetry
     }
 
     if ($suiteBailOut) {
@@ -296,74 +404,160 @@ $summary | Format-Table -AutoSize
 Write-Host "Total plans executed: $($summary.Count)"
 Write-Host "Results copied to: $resultDest"
 
-if ($suiteBailOut) {
-    Write-Error "${suiteBailOutCode}: $suiteBailOutReason"
-    exit 10
-}
-
 # ---------------------------------------------------------------------------
 # Generate merged eval-results.md summary
 # ---------------------------------------------------------------------------
-Write-Host "`n--- Generating merged summary ---"
+if (-not $suiteBailOut) {
+    Write-Host "`n--- Generating merged summary ---"
 
-# Build the list of individual result files that were produced
-$resultFiles = Get-ChildItem -Path $resultDest -Filter "eval-*-results.md" -File `
-    | Where-Object { $_.Name -ne "eval-results.md" }
+    # Build the list of individual result files that were produced
+    $resultFiles = Get-ChildItem -Path $resultDest -Filter "eval-*-results.md" -File `
+        | Where-Object { $_.Name -ne "eval-results.md" }
 
-if ($resultFiles.Count -gt 0) {
-    $summaryPrompt = @"
+    if ($resultFiles.Count -gt 0) {
+        $summaryPrompt = @"
 Follow plan/00-overview.md and generate the merged summary in full-eval-tests/result/eval-results.md.
 "@
+        $summaryLog = Join-Path $TestFolder "merged-summary.log"
+        $summaryRun = $null
+        $summaryError = $null
+        $summaryStart = Get-Date
 
-    Push-Location $TestFolder
-    try {
-        & copilot --yolo -p $summaryPrompt
+        try {
+            $summaryRun = Invoke-CopilotMonitored `
+                -Prompt $summaryPrompt `
+                -WorkingDirectory $TestFolder `
+                -LogPath $summaryLog `
+                -BailOutCode "EVAL-SUITE-030" `
+                -Context "Merged summary generation" `
+                -UnknownOptionThreshold ([int]::MaxValue)
+
+            if ($summaryRun.ExitCode -ne 0 -and -not $summaryRun.BailedOut) {
+                $summaryError = "copilot exited with code $($summaryRun.ExitCode)"
+            }
+        }
+        catch {
+            $summaryError = $_.ToString()
+            Write-Warning "Summary generation error: $summaryError"
+        }
+
+        $summaryDuration = [math]::Round(((Get-Date) - $summaryStart).TotalSeconds, 1)
+        $summaryResultPath = $null
+
+        # Copy the generated summary back (copilot writes into $TestFolder's copy)
+        $summaryFile = Join-Path $TestFolder "full-eval-tests" "result" "eval-results.md"
+        if (Test-Path $summaryFile) {
+            Copy-Item -Path $summaryFile -Destination $resultDest -Force
+            $summaryResultPath = Join-Path $resultDest "eval-results.md"
+            Write-Host "Merged summary: $summaryResultPath"
+        }
+        # Also check if copilot wrote it directly in the TestFolder root
+        $summaryFileAlt = Get-ChildItem -Path $TestFolder -Filter "eval-results.md" -File 2>$null | Select-Object -First 1
+        if ($summaryFileAlt -and $summaryFileAlt.FullName -ne $summaryFile) {
+            Copy-Item -Path $summaryFileAlt.FullName -Destination $resultDest -Force
+            $summaryResultPath = Join-Path $resultDest "eval-results.md"
+            Write-Host "Merged summary (alt): $summaryResultPath"
+        }
+
+        $runnerTelemetry.postProcessing += [PSCustomObject]@{
+            phase                = "merged-summary"
+            status               = (Get-RunStatus -Run $summaryRun -ErrorMessage $summaryError)
+            durationSeconds      = $summaryDuration
+            error                = $summaryError
+            exitCode             = if ($summaryRun) { $summaryRun.ExitCode } else { $null }
+            bailOutCode          = if ($summaryRun) { $summaryRun.BailOutCode } else { $null }
+            unsupportedOptionHits = if ($summaryRun) { $summaryRun.UnsupportedOptionHits } else { 0 }
+            logPath              = $summaryLog
+            session              = if ($summaryRun) { $summaryRun.SessionTelemetry } else { $null }
+            resultPath           = $summaryResultPath
+        }
     }
-    catch {
-        Write-Warning "Summary generation error: $_"
-    }
-    finally {
-        Pop-Location
+    else {
+        Write-Warning "No individual result files found to summarize."
+        $runnerTelemetry.postProcessing += [PSCustomObject]@{
+            phase                = "merged-summary"
+            status               = "skipped"
+            durationSeconds      = 0
+            error                = "No individual result files found to summarize."
+            exitCode             = $null
+            bailOutCode          = $null
+            unsupportedOptionHits = 0
+            logPath              = $null
+            session              = $null
+            resultPath           = $null
+        }
     }
 
-    # Copy the generated summary back (copilot writes into $TestFolder's copy)
-    $summaryFile = Join-Path $TestFolder "full-eval-tests" "result" "eval-results.md"
-    if (Test-Path $summaryFile) {
-        Copy-Item -Path $summaryFile -Destination $resultDest -Force
-        Write-Host "Merged summary: $resultDest\eval-results.md"
-    }
-    # Also check if copilot wrote it directly in the TestFolder root
-    $summaryFileAlt = Get-ChildItem -Path $TestFolder -Filter "eval-results.md" -File 2>$null | Select-Object -First 1
-    if ($summaryFileAlt -and $summaryFileAlt.FullName -ne $summaryFile) {
-        Copy-Item -Path $summaryFileAlt.FullName -Destination $resultDest -Force
-        Write-Host "Merged summary (alt): $resultDest\eval-results.md"
-    }
-}
-else {
-    Write-Warning "No individual result files found to summarize."
-}
-
-# ---------------------------------------------------------------------------
-# Regression analysis
-# ---------------------------------------------------------------------------
-Write-Host "`n--- Regression Analysis ---"
-$regressionsPrompt = @"
+    # ---------------------------------------------------------------------------
+    # Regression analysis
+    # ---------------------------------------------------------------------------
+    Write-Host "`n--- Regression Analysis ---"
+    $regressionsPrompt = @"
 Follow plan/00-overview.md and generate full-eval-tests/result/regression_analysis.md.
 "@
-Push-Location $TestFolder
-try {
-    & copilot --yolo -p $regressionsPrompt
-}
-catch {
-    Write-Warning "Regression analysis error: $_"
-}
-finally {
-    Pop-Location
+    $regressionLog = Join-Path $TestFolder "regression-analysis.log"
+    $regressionRun = $null
+    $regressionError = $null
+    $regressionStart = Get-Date
+
+    try {
+        $regressionRun = Invoke-CopilotMonitored `
+            -Prompt $regressionsPrompt `
+            -WorkingDirectory $TestFolder `
+            -LogPath $regressionLog `
+            -BailOutCode "EVAL-SUITE-031" `
+            -Context "Regression analysis generation" `
+            -UnknownOptionThreshold ([int]::MaxValue)
+
+        if ($regressionRun.ExitCode -ne 0 -and -not $regressionRun.BailedOut) {
+            $regressionError = "copilot exited with code $($regressionRun.ExitCode)"
+        }
+    }
+    catch {
+        $regressionError = $_.ToString()
+        Write-Warning "Regression analysis error: $regressionError"
+    }
+
+    $regressionDuration = [math]::Round(((Get-Date) - $regressionStart).TotalSeconds, 1)
+    $regressionResultPath = $null
+
+    # Copy regression analysis back
+    $regressionFile = Get-ChildItem -Path $TestFolder -Filter "regression_analysis.md" -Recurse -File 2>$null |
+        Sort-Object LastWriteTime -Descending |
+        Select-Object -First 1
+    if ($regressionFile) {
+        Copy-Item -Path $regressionFile.FullName -Destination $resultDest -Force
+        $regressionResultPath = Join-Path $resultDest "regression_analysis.md"
+        Write-Host "Regression analysis: $regressionResultPath"
+    }
+
+    $runnerTelemetry.postProcessing += [PSCustomObject]@{
+        phase                = "regression-analysis"
+        status               = (Get-RunStatus -Run $regressionRun -ErrorMessage $regressionError)
+        durationSeconds      = $regressionDuration
+        error                = $regressionError
+        exitCode             = if ($regressionRun) { $regressionRun.ExitCode } else { $null }
+        bailOutCode          = if ($regressionRun) { $regressionRun.BailOutCode } else { $null }
+        unsupportedOptionHits = if ($regressionRun) { $regressionRun.UnsupportedOptionHits } else { 0 }
+        logPath              = $regressionLog
+        session              = if ($regressionRun) { $regressionRun.SessionTelemetry } else { $null }
+        resultPath           = $regressionResultPath
+    }
 }
 
-# Copy regression analysis back
-$regressionFile = Get-ChildItem -Path $TestFolder -Filter "regression_analysis.md" -Recurse -File 2>$null | Select-Object -First 1
-if ($regressionFile) {
-    Copy-Item -Path $regressionFile.FullName -Destination $resultDest -Force
-    Write-Host "Regression analysis: $resultDest\regression_analysis.md"
+$runnerTelemetry.suite = [ordered]@{
+    totalPlansDiscovered = $evalPlans.Count
+    executedPlans        = $summary.Count
+    suiteBailOut         = $suiteBailOut
+    suiteBailOutCode     = $suiteBailOutCode
+    suiteBailOutReason   = $suiteBailOutReason
+    resultDestination    = $resultDest
+}
+$runnerTelemetry.generatedAt = (Get-Date).ToString("o")
+$runnerTelemetry | ConvertTo-Json -Depth 20 | Set-Content -Path $telemetryPath -Encoding UTF8
+Write-Host "Telemetry written to: $telemetryPath"
+
+if ($suiteBailOut) {
+    Write-Error "${suiteBailOutCode}: $suiteBailOutReason"
+    exit 10
 }

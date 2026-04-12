@@ -105,6 +105,23 @@ The summary must also include:
 
 This summary is operational logging only. It does not replace the required markdown result files.
 
+### Phase 4b: Runner Telemetry Artifact
+
+In addition to the console summary, the runner must emit
+`result/eval-run-telemetry.json`.
+
+The JSON artifact should include:
+
+1. Cleanup, per-plan, and post-processing phase records
+2. Duration, status, error, bailout code, log path, and copied result path
+3. Exact Copilot session IDs for each invocation
+4. Skills used, tool-call count, and assistant-turn count from the session log
+5. Token usage from the Copilot session shutdown metrics when available
+6. Best-effort retry signals parsed from generated result markdown files
+
+This file is operational telemetry for analysis and automation. It does not
+replace the required markdown result files.
+
 ## Execution Rules (MANDATORY)
 
 > **These rules are non-negotiable. The eval runner MUST follow them exactly for every eval plan.**
