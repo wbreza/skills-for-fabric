@@ -30,6 +30,10 @@ assignees: ''
 - [ ] I have added tests for my changes
 - [ ] All tests pass locally
 - [ ] I have updated CHANGELOG.md
+- [ ] I updated `.github/skill-ownership.yml` for any added, renamed, or moved skill
+- [ ] I added or updated smoke coverage when a fast sanity check is appropriate
+- [ ] I added or updated individual eval coverage for new or changed skill behavior
+- [ ] I evaluated whether combined eval coverage is needed for paired or handoff workflows
 
 ### Security (Required)
 - [ ] No hardcoded secrets, API keys, or credentials

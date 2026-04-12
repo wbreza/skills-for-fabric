@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- New `.github/skill-ownership.yml` manifest for repo ownership buckets across checked-in skills
+- New `docs/contributor-kit.md` contributor guide for ownership and coverage expectations
+- New `tests/test_skill_ownership_manifest.py` validation for keeping the ownership manifest in sync with checked-in skills
 - New `skills/synapse-migration/` — Migration skill for Azure Synapse Analytics → Microsoft Fabric. Covers `mssparkutils` → `notebookutils` API mapping, Linked Services → Data Connections/OneLake Shortcuts, Dedicated SQL Pool → Fabric Warehouse (T-SQL gaps, COPY INTO), Synapse Pipelines → Fabric Pipelines, and Spark pool configuration differences.
 - New `skills/hdinsight-migration/` — Migration skill for Azure HDInsight → Microsoft Fabric. Covers `HiveContext`/`SparkContext` → `SparkSession`, WASB/ABFS → OneLake path conversion, Hive DDL → Delta Lake / Lakehouse schemas, Oozie → Fabric Pipelines, and introducing `notebookutils` as net-new capability.
 - New `skills/databricks-migration/` — Migration skill for Databricks → Microsoft Fabric. Covers exhaustive `dbutils` → `notebookutils` API mapping (`fs`, `secrets`, `notebook`), widget → parameter cell replacement, `dbutils.library` → Fabric Environments, Unity Catalog → Lakehouse schema migration, Databricks Jobs → SJD, MLflow → Fabric ML Experiments, and Delta Sharing → OneLake Shortcuts.

@@ -1,0 +1,63 @@
+schemaVersion: 1
+description: Repository ownership buckets for checked-in skills.
+
+teams:
+  platform:
+    displayName: Platform / repo maintainers
+    scope: Shared repo workflow, utility skills, contributor tooling
+  migration:
+    displayName: Migration guidance
+    scope: Cross-platform migration skills and migration playbooks
+  data-engineering:
+    displayName: Data engineering
+    scope: Spark-oriented skills and end-to-end data engineering patterns
+  sqldw:
+    displayName: SQL Data Warehouse
+    scope: Warehouse and SQL endpoint authoring/consumption skills
+  eventhouse:
+    displayName: Eventhouse / KQL
+    scope: Eventhouse and KQL authoring/consumption skills
+  powerbi:
+    displayName: Power BI semantic models
+    scope: Power BI authoring/consumption skills
+
+skills:
+  check-updates:
+    owningTeam: platform
+    area: utility
+  databricks-migration:
+    owningTeam: migration
+    area: migration
+  e2e-medallion-architecture:
+    owningTeam: data-engineering
+    area: end-to-end-patterns
+  eventhouse-authoring-cli:
+    owningTeam: eventhouse
+    area: authoring
+  eventhouse-consumption-cli:
+    owningTeam: eventhouse
+    area: consumption
+  hdinsight-migration:
+    owningTeam: migration
+    area: migration
+  powerbi-authoring-cli:
+    owningTeam: powerbi
+    area: authoring
+  powerbi-consumption-cli:
+    owningTeam: powerbi
+    area: consumption
+  spark-authoring-cli:
+    owningTeam: data-engineering
+    area: spark-authoring
+  spark-consumption-cli:
+    owningTeam: data-engineering
+    area: spark-consumption
+  sqldw-authoring-cli:
+    owningTeam: sqldw
+    area: authoring
+  sqldw-consumption-cli:
+    owningTeam: sqldw
+    area: consumption
+  synapse-migration:
+    owningTeam: migration
+    area: migration

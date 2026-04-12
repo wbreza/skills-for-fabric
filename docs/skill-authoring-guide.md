@@ -7,6 +7,22 @@ This guide explains how to create high-quality skills-for-fabric. Follow these p
 Every skill lives in its own folder under `skills/` with a `SKILL.md` file:
 
 ```
+
+## Ownership and contribution metadata
+
+Every checked-in skill must also have a matching entry in:
+
+```text
+.github/skill-ownership.yml
+```
+
+When adding or restructuring a skill:
+
+1. add or update the skill entry in the ownership manifest
+2. confirm the owning team bucket is still correct
+3. update smoke/eval coverage as needed for the changed behavior
+
+See [Contributor Kit](contributor-kit.md) for the practical checklist.
 skills/
 └── my-new-skill/
     ├── SKILL.md              # Required: main skill definition

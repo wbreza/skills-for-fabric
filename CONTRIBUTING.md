@@ -6,8 +6,9 @@ Thank you for your interest in contributing to Microsoft Fabric Skills!
 
 
 1. Read the **[Skill Authoring Guide](docs/skill-authoring-guide.md)** — comprehensive how-to
-2. Review the **[Quality Requirements](docs/quality-requirements.md)** — what makes a good skill
-3. Check the **[Skill Catalog](docs/skill-catalog.md)** — see existing skills as examples
+2. Read the **[Contributor Kit](docs/contributor-kit.md)** — ownership + coverage expectations
+3. Review the **[Quality Requirements](docs/quality-requirements.md)** — what makes a good skill
+4. Check the **[Skill Catalog](docs/skill-catalog.md)** — see existing skills as examples
 
 ### EXAMPLE:  **[Create a new skill](prompt_examples/skills-creator/CreateAFabricSkill.txt)** — see how to use CLI to create a skill
 
@@ -102,11 +103,15 @@ When adding a new skill or agent, update these compatibility files if needed:
 ## Pull Request Checklist
 
 - [ ] Skill folder and `SKILL.md` created
+- [ ] `.github/skill-ownership.yml` updated for every added/renamed/moved skill
 - [ ] Agent file `{persona}.agent.md` created in `agents/` (if introducing cross-endpoint orchestration)
 - [ ] Description is clear and discoverable
 - [ ] Reference documentation links are valid
 - [ ] At least one example provided
 - [ ] Tested locally with Copilot CLI
+- [ ] Smoke coverage added/updated when a fast sanity check is appropriate
+- [ ] Individual eval coverage added/updated for new or changed skill behavior
+- [ ] Combined eval considered for paired or handoff workflows
 - [ ] Updated compatibility files (if applicable)
 - [ ] Updated `CHANGELOG.md` with your changes (see below)
 - [ ] Updated relevant specs/docs if behavior changed (see `docs/`)
@@ -152,6 +157,9 @@ pip install PyYAML requests
 
 # Run quality check
 python .github/workflows/quality_checker.py
+
+# Validate ownership manifest coverage
+python -m unittest tests/test_skill_ownership_manifest.py -v
 ```
 
 ### Fixing Common Issues
