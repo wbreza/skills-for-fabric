@@ -7,6 +7,7 @@ This guide explains how to test skills-for-fabric before submitting changes.
 | Test | File | Purpose |
 |------|------|---------|
 | Quality Checker | `.github/workflows/quality_checker.py` | Structural and semantic validation |
+| Coverage Gap Report | `tests/coverage_gap_report.py` | Advisory audit of smoke / individual / combined eval coverage |
 | Semantic Tests | `tests/test_semantic.py` | Naming, similarity, description quality |
 | Routing Tests | `tests/test_skill_routing.py` | Prompts route to correct skills |
 
@@ -26,9 +27,16 @@ pip install PyYAML requests pytest
 # Quality checker
 python .github/workflows/quality_checker.py
 
+# Coverage gap report
+python tests/coverage_gap_report.py
+
 # Pytest tests
 pytest tests/ -v
 ```
+
+The coverage-gap report is advisory for now: it highlights missing smoke coverage,
+missing individual eval plans, and inventories current combined-eval participation
+without blocking the build.
 
 ## Quality Checker
 
@@ -195,6 +203,11 @@ When you push changes to a PR that modifies `skills/**/*.md`:
    - Scans for secrets and sensitive data
    - Validates security guidelines
 
+3. **Daily Coverage Gap Report** (`daily-coverage-gap-report.yml`)
+   - Runs `tests/coverage_gap_report.py` on a daily schedule
+   - Uploads `coverage-gap-report.json` as a workflow artifact
+   - Can also be triggered manually with `workflow_dispatch`
+
 ### Workflow Triggers
 
 ```yaml
@@ -207,6 +220,15 @@ on:
     branches: [ main, master ]
     paths:
       - 'skills/**/*.md'
+```
+
+Scheduled coverage reporting is separate:
+
+```yaml
+on:
+  schedule:
+    - cron: '0 12 * * *'
+  workflow_dispatch:
 ```
 
 ## Testing Locally with Copilot CLI

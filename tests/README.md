@@ -87,6 +87,16 @@ Optional custom working folder:
 .\run-full-tests.ps1 -TestFolder C:\temp\eval-run-01
 ```
 
+### Coverage Gap Report
+```bash
+python tests/coverage_gap_report.py
+```
+
+- Prints a markdown summary of smoke gaps, individual-eval gaps, and current combined-eval participation
+- Writes `coverage-gap-report.json` at the repo root
+- Advisory only for now; it does **not** fail on existing gaps
+- After merge, `.github/workflows/daily-coverage-gap-report.yml` runs it daily and uploads `coverage-gap-report.json` as a workflow artifact
+
 ### Specific Test File
 ```bash
 python -m pytest tests/test_sqldw_consumption.py -v
@@ -101,13 +111,12 @@ python -m pytest -m "not integration"
 
 ```
 tests/
+├── coverage_gap_report.py       # Advisory smoke/eval coverage audit
 ├── conftest.py                  # Shared fixtures, helpers
 ├── requirements-dev.txt         # Test dependencies
+├── test_coverage_gap_report.py  # Coverage report unit tests
 ├── test_semantic.py             # Skill semantic validation
-├── test_sqldw_consumption.py    # SQL endpoint read tests
-├── test_sqldw_authoring.py      # SQL endpoint write tests
-├── test_spark_consumption.py    # Livy session tests
-└── test_spark_authoring.py      # Lakehouse/notebook tests
+└── run-full-tests.ps1           # Full eval runner
 ```
 
 ## Writing New Tests
