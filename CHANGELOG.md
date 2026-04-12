@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Updated contributor and compatibility documentation to reflect agent-based orchestration in addition to skills.
+- Clarified the contributor validation workflow with explicit pre-merge commands, a structured `Validation Results` format for PRs, and guidance on when to use the coverage gap report versus the smoke / full-eval runners.
 
 ## [0.1.6] - 2026-02-10
 

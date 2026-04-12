@@ -34,6 +34,10 @@ assignees: ''
 - [ ] I added or updated smoke coverage when a fast sanity check is appropriate
 - [ ] I added or updated individual eval coverage for new or changed skill behavior
 - [ ] I evaluated whether combined eval coverage is needed for paired or handoff workflows
+- [ ] I filled in the `Validation Results` section below
+- [ ] I recorded manual smoke results there when smoke coverage is appropriate
+- [ ] I recorded manual individual-eval results there for new or changed skill behavior
+- [ ] I recorded manual combined-eval results there for paired or handoff workflows (if applicable)
 
 ### Security (Required)
 - [ ] No hardcoded secrets, API keys, or credentials
@@ -67,8 +71,24 @@ assignees: ''
 
 <!-- Describe testing performed -->
 
-### Manual Testing
-<!-- Describe manual testing steps and results -->
+### Validation Results
+<!-- Fill this in with the exact commands or eval plans you used and a short result summary.
+For manual runs, name the exact smoke test or eval plan you used.
+Logs / pasted output are preferred; screenshots are optional supporting artifacts. -->
+
+| Check | Command / Plan | Result | Notes / Artifact |
+|---|---|---|---|
+| Quality checker | `python .github/workflows/quality_checker.py` | PASS / FAIL / N/A | |
+| Coverage asset audit | `python tests/coverage_gap_report.py` | PASS / FAIL / N/A | |
+| Ownership manifest | `python -m unittest tests/test_skill_ownership_manifest.py -v` | PASS / FAIL / N/A | Only if `.github/skill-ownership.yml` changed |
+| Pytest | `pytest tests/ -v` or targeted test files | PASS / FAIL / N/A | |
+| Smoke | `powershell -File tests\testFabricSkills.ps1 ...` | PASS / FAIL / N/A | Include smoke test name |
+| Individual eval | `tests/full-eval-tests/plan/03-individual-skills/eval-*.md` | PASS / FAIL / N/A | Include plan path and summary |
+| Combined eval | `tests/full-eval-tests/plan/04-combined-skills/...` | PASS / FAIL / N/A | If applicable |
+
+### Manual Testing Details
+<!-- Paste the key commands, prompts, and outputs that support the rows above.
+If the output is long, link to the artifact and include the short summary here. -->
 
 ### Automated Testing
 <!-- List new tests added -->
@@ -86,7 +106,8 @@ assignees: ''
 
 ## Screenshots/Examples
 
-<!-- If applicable, add screenshots or example outputs -->
+<!-- Optional supporting screenshots or example outputs for items already listed in
+the Validation Results section. Do not use this section as the only validation record. -->
 
 ## Additional Context
 

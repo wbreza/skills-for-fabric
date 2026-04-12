@@ -38,6 +38,36 @@ The coverage-gap report is advisory for now: it highlights missing smoke coverag
 missing individual eval plans, and inventories current combined-eval participation
 without blocking the build.
 
+## Contributor pre-merge validation
+
+For a skill PR, these are the current checks contributors should understand before merge:
+
+| Validation | Command / Entry Point | What it tells you | When to use it |
+|------------|------------------------|-------------------|----------------|
+| Quality checker | `python .github/workflows/quality_checker.py` | Structural, semantic, and reference validation | Every skill PR |
+| Coverage asset audit | `python tests/coverage_gap_report.py` | Whether the repo still sees your skill as missing smoke / individual eval assets | Every skill PR |
+| Ownership manifest validation | `python -m unittest tests/test_skill_ownership_manifest.py -v` | Whether `.github/skill-ownership.yml` is in sync | When ownership manifest changes |
+| Python tests | `pytest tests/ -v` or targeted test files | Repo test coverage for changed tests / helpers | When tests change |
+| Smoke harness | `powershell -File tests\testFabricSkills.ps1 -testName "<smoke-test-name>" -directoryPath C:\temp\fabric-smoke` | Executes a specific smoke scenario from `tests/tests.json` | When smoke coverage is present / updated |
+| Full eval suite runner | `powershell -File tests\run-full-tests.ps1 -TestFolder C:\temp\fabric-full-eval` | Runs the current full eval suite and produces result files | When a dedicated eval environment is available or full-suite validation is requested |
+
+Important distinctions:
+
+- `tests/coverage_gap_report.py` is a **report script**, not a behavioral test runner.
+- `tests/testFabricSkills.ps1` is the current **manual smoke entry point**.
+- `tests/run-full-tests.ps1` is the current **manual full-eval suite runner**.
+
+Until automated merge validations land for smoke / eval requirements, contributors should
+record validation results in the PR using a text-first `Validation Results` section:
+
+- manual smoke results when smoke coverage is appropriate
+- manual individual-eval results for new skills or material behavior changes
+- manual combined-eval results only for paired / handoff workflows
+
+For each row, include the exact command or eval plan used, `PASS` / `FAIL` / `N/A`,
+and a short summary. Logs / pasted output are preferred; screenshots are optional
+supporting artifacts.
+
 ## Quality Checker
 
 The quality checker (`quality_checker.py`) validates every skill in `skills/`:
@@ -207,6 +237,10 @@ When you push changes to a PR that modifies `skills/**/*.md`:
    - Runs `tests/coverage_gap_report.py` on a daily schedule
    - Uploads `coverage-gap-report.json` as a workflow artifact
    - Can also be triggered manually with `workflow_dispatch`
+
+> The current merge automation does **not** yet enforce manual smoke / eval result
+> recording. Until that lands, contributors must follow the contributor process and
+> record the relevant validation results in the PR itself.
 
 ### Workflow Triggers
 

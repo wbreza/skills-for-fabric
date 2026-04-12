@@ -75,8 +75,80 @@ Add or update combined eval only when the skill participates in a real multi-ski
 
 ```bash
 python .github/workflows/quality_checker.py
+python tests/coverage_gap_report.py
 python -m unittest tests/test_skill_ownership_manifest.py -v
+pytest tests/ -v
 ```
+
+## Temporary merge validation results until automated validations land
+
+The current contributor process is stricter than the current merge automation.
+
+Until the automated merge checks cover smoke / eval requirements directly, record
+validation results in the PR for new skills and material skill behavior changes.
+Use a text-first `Validation Results` section in the PR body or one dedicated PR
+comment so humans and LLMs can review it easily later.
+
+### Required PR results
+
+1. **Structural / semantic validation**
+   - `python .github/workflows/quality_checker.py`
+
+2. **Coverage asset audit**
+   - `python tests/coverage_gap_report.py`
+   - This is advisory: it checks whether your skill is missing smoke / individual eval assets.
+   - It does **not** execute the skill.
+
+3. **Ownership validation**
+   - `python -m unittest tests/test_skill_ownership_manifest.py -v`
+   - Required when `.github/skill-ownership.yml` changes, which is expected for added / renamed / moved skills.
+
+4. **Automated test results**
+    - `pytest tests/ -v` or the specific test files you added / changed
+
+5. **Manual smoke results**
+    - Required when smoke coverage is appropriate for the skill.
+    - Current smoke harness:
+
+```powershell
+powershell -File tests\testFabricSkills.ps1 -testName "<smoke-test-name>" -directoryPath C:\temp\fabric-smoke
+```
+
+6. **Manual individual-eval results**
+    - Required for new skills and material behavior changes.
+    - Use the relevant plan under `tests/full-eval-tests/plan/03-individual-skills/`.
+   - If you use the suite runner, the current command is:
+
+```powershell
+powershell -File tests\run-full-tests.ps1 -TestFolder C:\temp\fabric-full-eval
+```
+
+    - If you do not run the full suite, record the manual prompt steps and outputs that satisfy the individual eval plan.
+
+7. **Manual combined-eval results**
+    - Required only when the PR changes a documented paired or handoff workflow.
+
+### Recommended PR format
+
+Record the results in a short markdown table:
+
+```md
+## Validation Results
+
+| Check | Command / Plan | Result | Notes / Artifact |
+|---|---|---|---|
+| Quality checker | `python .github/workflows/quality_checker.py` | PASS | |
+| Smoke | `powershell -File tests\testFabricSkills.ps1 ...` | PASS | `testName: ...` |
+| Individual eval | `tests/full-eval-tests/plan/03-individual-skills/eval-...` | PASS | short summary |
+```
+
+For manual smoke or eval rows, include:
+
+- the exact smoke test name or eval plan path
+- `PASS`, `FAIL`, or `N/A`
+- a short summary
+- logs / pasted output when practical
+- screenshots only as optional supporting artifacts
 
 ## Suggested PR shape
 
@@ -87,7 +159,8 @@ For a new skill or a meaningful behavior change, a good PR usually includes:
 3. smoke coverage update
 4. individual eval update
 5. combined eval update if the workflow is paired/handoff-based
-6. documentation updates if contributor expectations changed
+6. structured validation results in the PR
+7. documentation updates if contributor expectations changed
 
 ## Reviewer checklist
 
@@ -98,3 +171,4 @@ Reviewers should be able to answer:
 - Is smoke coverage present when a fast sanity check is appropriate?
 - Is individual eval coverage present for the changed behavior?
 - If the PR changes a paired workflow, was combined eval considered?
+- Does the PR include a structured `Validation Results` section for smoke / eval results until automated merge validations land?
