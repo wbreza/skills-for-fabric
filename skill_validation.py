@@ -44,6 +44,70 @@ RECOMMENDED_NAMING_PATTERNS = [
     r"^e2e-[a-z-]+$",
 ]
 
+HIGH_CONFIDENCE_MOJIBAKE_MARKERS = (
+    "\u0393\u00c7\u00f6",  # ΓÇö
+    "\u0393\u00c7\u00f4",  # ΓÇô
+    "\u0393\u00c7\u00a3",  # ΓÇ£
+    "\u0393\u00c7\u00a5",  # ΓÇ¥
+    "\u0393\u00e5\u00c6",  # ΓåÆ
+    "\u0393\u00e5\u00f6",  # Γåö
+    "\u0393\u00dc\u00e1\u2229\u2555\u00c5",  # ΓÜá∩╕Å
+    "\u252c\u00ba",  # ┬º
+    "\u251c\u00f9",  # ├ù
+)
+
+COMMON_INFRA_RULES = (
+    {
+        "name": "auth_token_guidance",
+        "description": "generic authentication or token-acquisition guidance",
+        "trigger_patterns": (
+            r"\baz login\b",
+            r"get-access-token",
+            r"token acquisition",
+            r"ActiveDirectoryDefault uses az session",
+            r"Authentication & Token Acquisition",
+        ),
+        "required_reference_groups": (
+            {
+                "label": "COMMON-CORE authentication guidance",
+                "patterns": (
+                    r"COMMON-CORE\.md#authentication--token-acquisition",
+                    r"COMMON-CORE\.md[^\n]*(authentication|token audiences?)",
+                ),
+            },
+            {
+                "label": "COMMON-CLI authentication guidance",
+                "patterns": (
+                    r"COMMON-CLI\.md#authentication-recipes",
+                    r"COMMON-CLI\.md[^\n]*(az login|token acquisition|auth)",
+                ),
+            },
+        ),
+    },
+    {
+        "name": "sqlcmd_tooling_guidance",
+        "description": "generic sqlcmd install or verification guidance",
+        "trigger_patterns": (
+            r"winget install sqlcmd",
+            r"brew install sqlcmd",
+            r"apt(?:-get)? install sqlcmd",
+            r"\bsqlcmd --version\b",
+            r"`sqlcmd` not found",
+            r"Install Go version:\s*`?winget install sqlcmd",
+        ),
+        "required_reference_groups": (
+            {
+                "label": "COMMON-CLI SQL tooling guidance",
+                "patterns": (
+                    r"COMMON-CLI\.md#sql--tds-data-plane-access",
+                    r"COMMON-CLI\.md#tool-selection-rationale",
+                    r"COMMON-CLI\.md[^\n]*sqlcmd",
+                ),
+            },
+        ),
+    },
+)
+
 
 def _extract_frontmatter(content: str) -> Tuple[Dict[str, Any], str]:
     """Extract YAML frontmatter from markdown content."""
@@ -153,6 +217,11 @@ def analyze_naming_convention(skill_name: str) -> Dict[str, bool]:
     }
 
 
+def detect_encoding_corruption(content: str) -> Sequence[str]:
+    """Return high-confidence mojibake markers found in text."""
+    return [marker for marker in HIGH_CONFIDENCE_MOJIBAKE_MARKERS if marker in content]
+
+
 def analyze_structural_compliance(content: str, frontmatter: Mapping[str, Any], skill_name: str) -> Dict[str, Any]:
     """Return structural compliance signals for a skill document."""
     checks = {
@@ -202,6 +271,39 @@ def analyze_structural_compliance(content: str, frontmatter: Mapping[str, Any], 
     checks["code_blocks_tagged"] = untagged == 0
 
     return checks
+
+
+def analyze_common_infra_compliance(content: str) -> Dict[str, Any]:
+    """Return whether shared auth/tooling guidance is properly rooted in common docs."""
+    issues = []
+    flags = re.IGNORECASE | re.MULTILINE
+
+    for rule in COMMON_INFRA_RULES:
+        if not any(re.search(pattern, content, flags) for pattern in rule["trigger_patterns"]):
+            continue
+
+        missing_references = [
+            reference_group["label"]
+            for reference_group in rule["required_reference_groups"]
+            if not any(re.search(pattern, content, flags) for pattern in reference_group["patterns"])
+        ]
+
+        if missing_references:
+            issues.append(
+                {
+                    "rule": rule["name"],
+                    "message": (
+                        f"Defines {rule['description']} without shared references to "
+                        f"{', '.join(missing_references)}"
+                    ),
+                    "missing_references": missing_references,
+                }
+            )
+
+    return {
+        "has_issues": bool(issues),
+        "issues": issues,
+    }
 
 
 def find_semantic_conflicts(

@@ -98,6 +98,15 @@ jobs:
               }
               reportContent += '\n';
             }
+
+            // Common-infra compliance
+            if (report.common_infra_issues && report.common_infra_issues.length > 0) {
+              reportContent += '### 🏗️ Common-Infra Compliance Issues\n';
+              for (const issue of report.common_infra_issues) {
+                reportContent += `- 🚨 **${issue.skill}**: ${issue.message}\n`;
+              }
+              reportContent += '\n';
+            }
             
             // Semantically Ambiguous Triggers
             if (report.ambiguous_triggers && report.ambiguous_triggers.length > 0) {

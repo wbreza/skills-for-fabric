@@ -35,9 +35,11 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from skill_validation import (
+    analyze_common_infra_compliance,
     analyze_naming_convention,
     analyze_structural_compliance,
     build_similarity_matrix as build_shared_similarity_matrix,
+    detect_encoding_corruption,
     find_ambiguous_triggers,
     find_duplicate_triggers,
     find_semantic_conflicts,
@@ -61,6 +63,7 @@ class QualityChecker:
             'duplicate_triggers': [],
             'ambiguous_triggers': [],  # New: semantically similar triggers across skills
             'broken_references': [],
+            'common_infra_issues': [],
             'structural_issues': [],
             'content_warnings': [],
             'skills': {},
@@ -209,6 +212,61 @@ class QualityChecker:
             self.results['warning_count'] += 1
         
         return checks
+
+    def check_common_infra_compliance(self, content: str, skill_name: str) -> Dict[str, Any]:
+        """Check that shared auth/tooling guidance points back to common docs."""
+        checks = analyze_common_infra_compliance(content)
+
+        for issue in checks['issues']:
+            self.results['common_infra_issues'].append({
+                'skill': skill_name,
+                'severity': 'CRITICAL',
+                'message': issue['message'],
+                'rule': issue['rule'],
+                'missing_references': issue['missing_references'],
+            })
+            self.results['critical_count'] += 1
+
+        return checks
+
+    def check_encoding_integrity(self, skill_path: Path, skill_name: str) -> list[Dict[str, Any]]:
+        """Check all markdown files in a skill folder for mojibake or decode failures."""
+        issues: list[Dict[str, Any]] = []
+        skill_dir = skill_path.parent
+
+        for markdown_path in sorted(skill_dir.rglob('*.md')):
+            relative_path = markdown_path.relative_to(skill_dir)
+            try:
+                markdown_content = markdown_path.read_text(encoding='utf-8')
+            except UnicodeDecodeError as exc:
+                issues.append({
+                    'skill': skill_name,
+                    'severity': 'CRITICAL',
+                    'kind': 'invalid_utf8',
+                    'path': str(relative_path),
+                    'message': f'Markdown file `{relative_path}` is not valid UTF-8: {exc.reason}',
+                })
+                continue
+
+            markers = detect_encoding_corruption(markdown_content)
+            if markers:
+                marker_preview = ', '.join(f'`{marker}`' for marker in markers)
+                issues.append({
+                    'skill': skill_name,
+                    'severity': 'CRITICAL',
+                    'kind': 'mojibake',
+                    'path': str(relative_path),
+                    'message': (
+                        f'Markdown file `{relative_path}` contains suspect encoding corruption markers: '
+                        f'{marker_preview}'
+                    ),
+                })
+
+        for issue in issues:
+            self.results['structural_issues'].append(issue)
+            self.results['critical_count'] += 1
+
+        return issues
     
     def check_description_length(self, description: str, skill_name: str):
         """Check description length limits."""
@@ -308,11 +366,22 @@ class QualityChecker:
     def scan_skill(self, skill_path: Path) -> Dict[str, Any]:
         """Scan a single skill file."""
         skill_name = skill_path.parent.name
+        checks: Dict[str, Any] = {}
+        encoding_issues = self.check_encoding_integrity(skill_path, skill_name)
+        checks['encoding'] = encoding_issues
+
+        if any(
+            issue.get('kind') == 'invalid_utf8' and issue.get('path') == skill_path.name
+            for issue in encoding_issues
+        ):
+            checks['error'] = f'Could not read file: `{skill_path.name}` is not valid UTF-8.'
+            return checks
         
         try:
             skill_document = load_skill_document(skill_path)
         except Exception as e:
-            return {'error': f'Could not read file: {e}'}
+            checks['error'] = f'Could not read file: {e}'
+            return checks
         
         content = skill_document['content']
         frontmatter = skill_document['frontmatter']
@@ -326,8 +395,9 @@ class QualityChecker:
         description = self.all_skills[skill_name]['description']
         
         # Run structural checks
-        checks = self.check_structural_compliance(content, frontmatter, skill_name)
-        
+        checks.update(self.check_structural_compliance(content, frontmatter, skill_name))
+        checks['common_infra'] = self.check_common_infra_compliance(content, skill_name)
+
         # Run cross-reference checks
         self.check_cross_references(content, skill_path, skill_name)
         
@@ -442,6 +512,15 @@ class QualityChecker:
                 'message': f"{conflict['similarity']*100:.0f}% description similarity - differentiate these skills",
                 'impact': 'High similarity causes ambiguous routing'
             })
+
+        for issue in self.results['common_infra_issues']:
+            recommendations.append({
+                'severity': 'CRITICAL',
+                'skill': issue['skill'],
+                'category': 'common_infra',
+                'message': issue['message'],
+                'impact': 'Shared auth and tooling guidance will drift unless it is rooted in common/'
+            })
         
         self.results['recommendations'] = recommendations
         return recommendations
@@ -468,14 +547,21 @@ class QualityChecker:
             skill_name = skill_path.parent.name
             print(f"\n📄 Scanning: {skill_name}")
             
+            critical_before = self.results['critical_count']
             checks = self.scan_skill(skill_path)
             self.results['files_scanned'] += 1
+            self.results['skills'][skill_name] = checks
             
             if 'error' in checks:
                 print(f"   ❌ Error: {checks['error']}")
+                if self.results['critical_count'] == critical_before:
+                    self.results['structural_issues'].append({
+                        'skill': skill_name,
+                        'severity': 'CRITICAL',
+                        'message': checks['error'],
+                    })
+                    self.results['critical_count'] += 1
                 continue
-            
-            self.results['skills'][skill_name] = checks
         
         # Second pass: cross-skill checks
         print("\n🔀 Running cross-skill analysis...")
@@ -556,6 +642,11 @@ class QualityChecker:
             print(f"\n🔗 Broken references: {len(self.results['broken_references'])}")
             for ref in self.results['broken_references']:
                 print(f"   - {ref['skill']}: {ref['path']}")
+
+        if self.results['common_infra_issues']:
+            print(f"\n🏗️  Common-infra compliance issues: {len(self.results['common_infra_issues'])}")
+            for issue in self.results['common_infra_issues']:
+                print(f"   - {issue['skill']}: {issue['message']}")
         
         # Print token costs
         if self.results['token_costs']:

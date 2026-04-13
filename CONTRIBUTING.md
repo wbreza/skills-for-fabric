@@ -135,10 +135,16 @@ When you submit a PR that modifies files in `skills/`, an automated quality chec
 |-------|-------------|
 | **YAML Frontmatter** | Must have `name` and `description` fields |
 | **Update Notice** | Must include the update check blockquote (except `check-updates`) |
-| **Finding workspaces and items** | Must include instructions and references on how to find workspaces and items |
+| **Description Length** | Frontmatter description must stay within the check-in limit |
+| **Encoding Integrity** | Skill markdown files must be valid UTF-8 and free of high-confidence mojibake markers |
+| **Common-Infra Compliance** | Generic auth/token/sqlcmd guidance must reference the shared `common/` docs |
 | **Cross-References** | All relative links must point to existing files |
 | **Trigger Uniqueness** | Trigger phrases must not conflict with other skills |
 | **Semantic Disambiguation** | Descriptions must not overlap >30% with other skills |
+
+Other guidance, including the recommended workspace/item discovery instructions, is
+still part of the authoring standard but is not yet a separate blocking check in the
+quality checker.
 
 ### Warnings (Review Recommended)
 
