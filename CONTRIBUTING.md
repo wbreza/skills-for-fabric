@@ -4,6 +4,23 @@ Thank you for your interest in contributing to Microsoft Fabric Skills!
 
 ## Quick Start
 
+### Fork & Branch
+
+1. **Fork** the repository on GitHub
+2. **Clone** your fork locally:
+   ```bash
+   git clone https://github.com/<your-username>/skills-for-fabric.git
+   cd skills-for-fabric
+   ```
+3. **Create a dedicated branch** for your contribution:
+   ```bash
+   git checkout -b <your-branch-name>   # e.g., add-realtime-authoring-skill
+   ```
+4. Make your changes, test locally, then push and open a PR against `main`.
+
+> Do **not** commit directly to `main` in your fork. Always work on a feature branch so the PR diff stays clean and reviewable.
+
+### Learn the Repo
 
 1. Read the **[Skill Authoring Guide](docs/skill-authoring-guide.md)** — comprehensive how-to
 2. Read the **[Contributor Kit](docs/contributor-kit.md)** — ownership + coverage expectations
@@ -13,6 +30,12 @@ Thank you for your interest in contributing to Microsoft Fabric Skills!
 
 ### EXAMPLE:  **[Create a new skill](prompt_examples/skills-creator/CreateAFabricSkill.txt)** — see how to use CLI to create a skill
 
+
+## Scope of Contributions
+
+**Skills only** — The agent definitions under `agents/` are **fixed** and maintained by the core team. Do not create, rename, or modify agent files. All contributions should focus on **skills** (under `skills/`) and their supporting documentation.
+
+If you believe an agent change is needed, open an issue describing the gap and the team will evaluate it.
 
 ## Key Guidelines (Summary)
 
@@ -51,10 +74,62 @@ skills/my-skill/
 - ❌ Overlapping trigger phrases with other skills
 - ❌ Vague descriptions without action verbs or technologies
 - ❌ Code templates that users copy-paste (enable LLM to generate code on-demand)
+- ❌ **Creating or modifying agent files** — agents are fixed; contribute skills only
 
 See: [Quality Requirements](docs/quality-requirements.md)
 
+### Delegate Authentication & Tooling to Common
+
+Skills must **not** include their own authentication flows, token acquisition logic, or tool installation instructions. These concerns are handled centrally in [COMMON-CLI.md](common/COMMON-CLI.md) and [COMMON-CORE.md](common/COMMON-CORE.md).
+
+Specifically, do **not** embed any of the following inside a skill:
+
+| Topic | Where it belongs |
+|-------|------------------|
+| Azure CLI login / `az login` | [COMMON-CLI.md](common/COMMON-CLI.md) |
+| Token acquisition (`az account get-access-token`) | [COMMON-CLI.md](common/COMMON-CLI.md) |
+| `az rest` patterns and `--resource` usage | [COMMON-CLI.md](common/COMMON-CLI.md) |
+| `sqlcmd` setup and connection strings | [COMMON-CLI.md](common/COMMON-CLI.md) |
+| Tool install commands (e.g., `pip install`, `npm install`, download links) | [COMMON-CLI.md](common/COMMON-CLI.md) |
+| Workspace/item resolution via REST | [COMMON-CORE.md](common/COMMON-CORE.md) |
+
+Instead, reference the common documentation in your skill's **Prerequisite Knowledge** section:
+
+```markdown
+## Prerequisite Knowledge
+
+Read these companion documents:
+
+- [COMMON-CORE.md](../../common/COMMON-CORE.md) — Fabric REST API patterns, auth
+- [COMMON-CLI.md](../../common/COMMON-CLI.md) — CLI implementation (az, sqlcmd, curl, jq)
+```
+
+This keeps authentication consistent across all skills and avoids divergent solutions.
+
+### Multi-Skill Contributions
+
+When a PR introduces or modifies **more than one skill**, you must verify that the skills are sufficiently distinct:
+
+1. **Run the Jaccard similarity check** between every pair of affected skills:
+   ```bash
+   python .github/workflows/quality_checker.py
+   ```
+   The quality checker reports Jaccard similarity scores for all skill-pair descriptions. For your changed skills, confirm:
+   - **< 20%** — Good, no action needed
+   - **20–30%** — Review and consider differentiating descriptions
+   - **≥ 30%** — Must differentiate before merge (Critical)
+
+2. **Differentiate overlapping descriptions** by adding technology qualifiers, persona distinctions, or endpoint specifics. See [Quality Requirements — Jaccard](docs/quality-requirements.md) for examples.
+
+3. **Document the similarity scores** in the PR's `Validation Results` table so reviewers can verify.
+
 ## Testing Your Skill Locally
+
+> **Mandatory**: You must test your skill locally **before** opening a PR.
+> PRs that fail basic quality or coverage checks will be sent back for revision.
+> Additionally, all merged PRs are validated **nightly** via the full evaluation suite
+> (`tests/run-full-tests.ps1`). Regressions discovered in nightly runs must be
+> fixed promptly by the skill owner.
 
 ### Install Pre-commit Hook (Recommended)
 
@@ -103,6 +178,7 @@ When adding a new skill or agent, update these compatibility files if needed:
 
 ## Pull Request Checklist
 
+- [ ] **Pre-PR testing passed** (quality checker, coverage audit, pytest — see [Testing Your Skill Locally](#testing-your-skill-locally))
 - [ ] Skill folder and `SKILL.md` created
 - [ ] `.github/skill-ownership.yml` updated for every added/renamed/moved skill
 - [ ] `.github/coverage-policy.yml` updated if a new coverage exemption is added or tracked debt is paid down
@@ -117,6 +193,8 @@ When adding a new skill or agent, update these compatibility files if needed:
 - [ ] Manual smoke results recorded in the PR `Validation Results` section when smoke coverage is appropriate
 - [ ] Manual individual-eval results recorded in the PR `Validation Results` section for new or changed skill behavior
 - [ ] Manual combined-eval results recorded in the PR `Validation Results` section for paired or handoff workflows (if applicable)
+- [ ] **No auth/tooling embedded in skill** — authentication, tokens, `sqlcmd`, `az rest` patterns delegate to `common/`
+- [ ] **Jaccard check passed** for multi-skill PRs (all pairs < 30% similarity)
 - [ ] Updated compatibility files (if applicable)
 - [ ] Updated `CHANGELOG.md` with your changes (see below)
 - [ ] Updated relevant specs/docs if behavior changed (see `docs/`)
