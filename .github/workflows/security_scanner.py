@@ -294,22 +294,28 @@ class SecurityScanner:
 def main():
     """Main entry point for CI/CD pipeline"""
     scanner = SecurityScanner()
-    
+
+    exit_code = 0
     try:
         scanner.scan_repository()
         if scanner.results['overall_status'] == 'CRITICAL':
             print("\n💥 CRITICAL SECURITY ISSUES - BUILD FAILED")
-            sys.exit(1)  # Fail the build
+            exit_code = 1
         elif scanner.results['overall_status'] in ['REVIEW', 'SANITIZE']:
             print("\n⚠️  SECURITY REVIEW REQUIRED - BUILD WARNING")
-            sys.exit(0)  # Pass but with warnings
+            exit_code = 0
         else:
             print("\n🎉 SECURITY AUDIT PASSED - BUILD SUCCESS")
-            sys.exit(0)  # Success
-            
+            exit_code = 0
+
     except Exception as e:
+        scanner.results['overall_status'] = 'ERROR'
+        scanner.results['error'] = str(e)
         print(f"\n💥 SECURITY SCAN FAILED: {e}")
-        sys.exit(2)  # System error
+        exit_code = 2
+
+    scanner.save_report()
+    sys.exit(exit_code)
 
 if __name__ == "__main__":
     main()

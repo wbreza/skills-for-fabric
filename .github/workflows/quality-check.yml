@@ -1,225 +1,328 @@
-name: Skill Quality Check
+name: Skill PR Validation
 
 on:
   pull_request:
     branches: [ main, master ]
-    paths: 
+    paths:
       - 'skills/**/*.md'
+      - '.github/coverage-policy.yml'
+      - '.github/skill-ownership.yml'
+      - '.github/scripts/check_validation_results.py'
+      - '.github/scripts/generate_skill_catalog.py'
+      - '.github/PULL_REQUEST_TEMPLATE/*.md'
+      - '.github/workflows/*.py'
+      - '.github/workflows/*.yml'
+      - 'docs/skill-catalog.md'
+      - 'tests/**/*.md'
+      - 'tests/**/*.py'
+      - 'tests/tests.json'
   push:
     branches: [ main, master ]
     paths:
       - 'skills/**/*.md'
-  workflow_dispatch: # Allow manual trigger
+      - '.github/coverage-policy.yml'
+      - '.github/skill-ownership.yml'
+      - '.github/scripts/check_validation_results.py'
+      - '.github/scripts/generate_skill_catalog.py'
+      - '.github/workflows/*.py'
+      - '.github/workflows/*.yml'
+      - 'docs/skill-catalog.md'
+      - 'tests/**/*.md'
+      - 'tests/**/*.py'
+      - 'tests/tests.json'
+  workflow_dispatch:
 
 permissions:
   contents: read
   pull-requests: write
 
 jobs:
-  quality-check:
+  pr-validation:
     runs-on: ubuntu-latest
-    name: 🔍 Skill Quality Check
-    
+    name: ✅ Skill PR Validation
+
     steps:
     - name: Checkout repository
       uses: actions/checkout@v4
-      
+      with:
+        fetch-depth: 0
+
     - name: Set up Python
       uses: actions/setup-python@v4
       with:
         python-version: '3.11'
-        
+
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
-        pip install PyYAML requests
-        
-    - name: Run Quality Check
-      id: quality-check
+        pip install PyYAML requests pytest
+
+    - name: Determine coverage base ref
+      id: coverage-base
+      shell: bash
+      run: |
+        if [ "${{ github.event_name }}" = "pull_request" ]; then
+          git fetch origin "${{ github.base_ref }}" --depth=1
+          echo "base_ref=origin/${{ github.base_ref }}" >> "$GITHUB_OUTPUT"
+        else
+          echo "base_ref=" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Run quality checker
+      id: quality
+      continue-on-error: true
       run: |
         python .github/workflows/quality_checker.py
-        
-    - name: Upload Quality Report
+
+    - name: Check generated skill catalog
+      id: skill-catalog
+      continue-on-error: true
+      run: |
+        python .github/scripts/generate_skill_catalog.py --check
+
+    - name: Run semantic pytest
+      id: semantic-pytest
+      continue-on-error: true
+      run: |
+        python -m pytest tests/test_semantic.py -q
+
+    - name: Run coverage helper unit tests
+      id: coverage-unit-tests
+      continue-on-error: true
+      run: |
+        python -m unittest tests/test_coverage_gap_report.py tests/test_coverage_enforcement.py tests/test_validation_results_check.py -v
+
+    - name: Run ownership manifest validation
+      id: ownership
+      continue-on-error: true
+      run: |
+        python -m unittest tests/test_skill_ownership_manifest.py -v
+
+    - name: Run coverage enforcement
+      id: coverage-enforcement
+      continue-on-error: true
+      shell: bash
+      env:
+        BASE_REF: ${{ steps.coverage-base.outputs.base_ref }}
+      run: |
+        if [ -n "$BASE_REF" ]; then
+          python tests/coverage_enforcement.py --base-ref "$BASE_REF" --json-output coverage-enforcement.json
+        else
+          python tests/coverage_enforcement.py --json-output coverage-enforcement.json
+        fi
+
+    - name: Check Validation Results section
+      id: validation-results
+      if: github.event_name == 'pull_request'
+      continue-on-error: true
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+      run: |
+        python .github/scripts/check_validation_results.py \
+          --coverage-report coverage-enforcement.json \
+          --event-path "$GITHUB_EVENT_PATH" \
+          --repo "$GITHUB_REPOSITORY" \
+          --api-url "$GITHUB_API_URL" \
+          --json-output validation-results.json
+
+    - name: Upload validation reports
       if: always()
       uses: actions/upload-artifact@v4
       with:
-        name: quality-report
-        path: quality-report.json
+        name: pr-validation-reports
+        path: |
+          quality-report.json
+          coverage-enforcement.json
+          validation-results.json
+        if-no-files-found: error
         retention-days: 30
-        
-    - name: Comment PR with Quality Results
+
+    - name: Post sticky PR validation summary
       if: github.event_name == 'pull_request' && always()
       uses: actions/github-script@v7
+      env:
+        QUALITY_OUTCOME: ${{ steps.quality.outcome }}
+        SKILL_CATALOG_OUTCOME: ${{ steps.skill-catalog.outcome }}
+        SEMANTIC_OUTCOME: ${{ steps.semantic-pytest.outcome }}
+        COVERAGE_UNIT_OUTCOME: ${{ steps.coverage-unit-tests.outcome }}
+        OWNERSHIP_OUTCOME: ${{ steps.ownership.outcome }}
+        COVERAGE_ENFORCEMENT_OUTCOME: ${{ steps.coverage-enforcement.outcome }}
+        VALIDATION_RESULTS_OUTCOME: ${{ steps.validation-results.outcome }}
       with:
         script: |
           const fs = require('fs');
-          
-          let reportContent = '## 🔍 Skill Quality Check Results\n\n';
-          
-          try {
-            const report = JSON.parse(fs.readFileSync('quality-report.json', 'utf8'));
-            
-            // Summary
-            reportContent += `**Files scanned:** ${report.files_scanned}\n`;
-            reportContent += `**Critical issues:** ${report.critical_count}\n`;
-            reportContent += `**Warnings:** ${report.warning_count}\n\n`;
-            
-            if (report.overall_status === 'PASSED') {
-              reportContent += '✅ **All quality checks passed!**\n\n';
-            } else if (report.overall_status === 'CRITICAL') {
-              reportContent += '❌ **Critical issues found - PR cannot be merged**\n\n';
-            } else {
-              reportContent += '⚠️ **Warnings found - please review**\n\n';
-            }
-            
-            // Semantic Disambiguation
-            if (report.semantic_conflicts && report.semantic_conflicts.length > 0) {
-              reportContent += '### 🔀 Semantic Conflicts\n';
-              for (const conflict of report.semantic_conflicts) {
-                reportContent += `- 🚨 **${conflict.skill1}** and **${conflict.skill2}**: ${conflict.reason}\n`;
-              }
-              reportContent += '\n';
-            }
-            
-            // Trigger Phrase Duplicates
-            if (report.duplicate_triggers && report.duplicate_triggers.length > 0) {
-              reportContent += '### 🎯 Duplicate Trigger Phrases\n';
-              for (const dup of report.duplicate_triggers) {
-                reportContent += `- 🚨 Trigger "${dup.trigger}" used by: ${dup.skills.join(', ')}\n`;
-              }
-              reportContent += '\n';
-            }
-            
-            // Broken Cross-References
-            if (report.broken_references && report.broken_references.length > 0) {
-              reportContent += '### 🔗 Broken Cross-References\n';
-              for (const ref of report.broken_references) {
-                reportContent += `- 🚨 **${ref.skill}**: \`${ref.path}\` not found\n`;
-              }
-              reportContent += '\n';
-            }
+          const marker = '<!-- skills-for-fabric-pr-validation -->';
 
-            // Common-infra compliance
-            if (report.common_infra_issues && report.common_infra_issues.length > 0) {
-              reportContent += '### 🏗️ Common-Infra Compliance Issues\n';
-              for (const issue of report.common_infra_issues) {
-                reportContent += `- 🚨 **${issue.skill}**: ${issue.message}\n`;
-              }
-              reportContent += '\n';
+          const readJsonIfPresent = (path) => {
+            if (!fs.existsSync(path)) {
+              return null;
             }
-            
-            // Semantically Ambiguous Triggers
-            if (report.ambiguous_triggers && report.ambiguous_triggers.length > 0) {
-              reportContent += '### ⚠️ Semantically Ambiguous Triggers\n\n';
-              reportContent += '| Trigger Phrase | Matches These Skills | Ambiguity |\n';
-              reportContent += '|----------------|---------------------|------------|\n';
-              for (const amb of report.ambiguous_triggers) {
-                const skills = amb.skills.map(s => s.skill).join(', ');
-                reportContent += `| ${amb.trigger_phrase} | ${skills} | ${amb.skills.length} skills |\n`;
-              }
-              reportContent += '\n';
-            }
-            
-            // Similarity Matrix
-            if (report.similarity_matrix && report.similarity_matrix.skills) {
-              const skills = report.similarity_matrix.skills;
-              const matrix = report.similarity_matrix.matrix;
-              
-              reportContent += '### 📊 Skill Similarity Matrix (Jaccard)\n\n';
-              
-              // Header
-              reportContent += '| Skill |';
-              for (const s of skills) {
-                reportContent += ` ${s.substring(0, 12)} |`;
-              }
-              reportContent += '\n|-------|';
-              for (const s of skills) {
-                reportContent += '------------|';
-              }
-              reportContent += '\n';
-              
-              // Rows
-              for (let i = 0; i < skills.length; i++) {
-                reportContent += `| ${skills[i]} |`;
-                for (let j = 0; j < skills.length; j++) {
-                  if (i === j) {
-                    reportContent += ' --- |';
-                  } else {
-                    const val = matrix[i][j];
-                    const pct = Math.round(val * 100);
-                    let icon = '';
-                    if (val >= 0.3) icon = ' 🚨';
-                    else if (val >= 0.2) icon = ' ⚠️';
-                    reportContent += ` ${pct}%${icon} |`;
-                  }
-                }
-                reportContent += '\n';
-              }
-              reportContent += '\n_Legend: 🚨 >30% (critical overlap), ⚠️ 20-30% (review recommended)_\n\n';
-            }
-            
-            // Structural Issues
-            if (report.structural_issues && report.structural_issues.length > 0) {
-              reportContent += '### 📋 Structural Issues\n';
-              for (const issue of report.structural_issues) {
-                const icon = issue.severity === 'CRITICAL' ? '🚨' : '⚠️';
-                reportContent += `- ${icon} **${issue.skill}**: ${issue.message}\n`;
-              }
-              reportContent += '\n';
-            }
-            
-            // Content Warnings
-            if (report.content_warnings && report.content_warnings.length > 0) {
-              reportContent += '### 📝 Content Warnings\n';
-              for (const warn of report.content_warnings) {
-                reportContent += `- ⚠️ **${warn.skill}**: ${warn.message}\n`;
-              }
-              reportContent += '\n';
-            }
-            
-            // Per-skill checklist
-            if (report.skills && Object.keys(report.skills).length > 0) {
-              reportContent += '### 📊 Per-Skill Checklist\n\n';
-              reportContent += '| Skill | Frontmatter | Update Notice | Must/Prefer/Avoid | Examples | Code Blocks |\n';
-              reportContent += '|-------|-------------|---------------|-------------------|----------|-------------|\n';
-              for (const [skill, checks] of Object.entries(report.skills)) {
-                const fm = checks.has_frontmatter ? '✅' : '❌';
-                const un = checks.has_update_notice ? '✅' : '❌';
-                const mpa = checks.has_must_prefer_avoid ? '✅' : '⚠️';
-                const ex = checks.has_examples ? '✅' : '⚠️';
-                const cb = checks.code_blocks_tagged ? '✅' : '⚠️';
-                reportContent += `| ${skill} | ${fm} | ${un} | ${mpa} | ${ex} | ${cb} |\n`;
-              }
-              reportContent += '\n';
-            }
-            
-          } catch (error) {
-            reportContent += '❌ **ERROR** - Could not read quality report: ' + error.message + '\n';
-          }
-          
-          // Find existing comment or create new one
+            return JSON.parse(fs.readFileSync(path, 'utf8'));
+          };
+
+          const statusForOutcome = (outcome) => {
+            if (outcome === 'success') return '✅ PASS';
+            if (outcome === 'failure') return '❌ FAIL';
+            return '➖ N/A';
+          };
+
+          const renderCoverageCell = (check) => {
+            const labels = {
+              present: '✅ Present',
+              missing: '❌ Missing',
+              debt: '⚠️ Debt',
+              exempt: '✅ Exempt',
+              'not-required': '➖ Not required',
+            };
+            return labels[check.status] || check.status;
+          };
+
+          const qualityReport = readJsonIfPresent('quality-report.json');
+          const coverageReport = readJsonIfPresent('coverage-enforcement.json');
+          const validationReport = readJsonIfPresent('validation-results.json');
+          const changedSkills = coverageReport?.changedSkills || [];
+          const summary = coverageReport?.summary || {};
+          const validationResultsRequired = Boolean(validationReport?.required ?? summary.validationResultsRequired);
+          const validationResultsLocation = validationReport?.location || null;
+          const stepOutcomes = [
+            process.env.QUALITY_OUTCOME,
+            process.env.SKILL_CATALOG_OUTCOME,
+            process.env.SEMANTIC_OUTCOME,
+            process.env.COVERAGE_UNIT_OUTCOME,
+            process.env.OWNERSHIP_OUTCOME,
+            process.env.COVERAGE_ENFORCEMENT_OUTCOME,
+            process.env.VALIDATION_RESULTS_OUTCOME,
+          ];
+          const hasFailure = stepOutcomes.includes('failure');
           const { data: comments } = await github.rest.issues.listComments({
             owner: context.repo.owner,
             repo: context.repo.repo,
             issue_number: context.issue.number,
           });
-          
-          const existingComment = comments.find(comment => 
-            comment.user.type === 'Bot' && comment.body.includes('Skill Quality Check Results')
+
+          let reportContent = `${marker}\n`;
+          reportContent += hasFailure
+            ? '## ❌ Skill PR Validation Summary\n\n'
+            : '## ✅ Skill PR Validation Summary\n\n';
+
+          reportContent += '| Check | Status | Notes |\n';
+          reportContent += '|---|---|---|\n';
+          reportContent += `| Quality checker | ${statusForOutcome(process.env.QUALITY_OUTCOME)} | ${
+            qualityReport
+              ? `${qualityReport.critical_count} critical, ${qualityReport.warning_count} warning(s)`
+              : 'See workflow log'
+          } |\n`;
+          reportContent += `| Skill catalog sync | ${statusForOutcome(process.env.SKILL_CATALOG_OUTCOME)} | \`python .github/scripts/generate_skill_catalog.py --check\` |\n`;
+          reportContent += `| Semantic pytest | ${statusForOutcome(process.env.SEMANTIC_OUTCOME)} | \`python -m pytest tests/test_semantic.py -q\` |\n`;
+          reportContent += `| Policy helper unit tests | ${statusForOutcome(process.env.COVERAGE_UNIT_OUTCOME)} | \`tests/test_coverage_gap_report.py\` + \`tests/test_coverage_enforcement.py\` + \`tests/test_validation_results_check.py\` |\n`;
+          reportContent += `| Ownership manifest validation | ${statusForOutcome(process.env.OWNERSHIP_OUTCOME)} | \`python -m unittest tests/test_skill_ownership_manifest.py -v\` |\n`;
+          reportContent += `| Coverage enforcement | ${statusForOutcome(process.env.COVERAGE_ENFORCEMENT_OUTCOME)} | ${
+            coverageReport
+              ? `${summary.violationCount} violation(s), ${summary.changedSkillCount} changed skill(s)`
+              : 'See workflow log'
+          } |\n`;
+          reportContent += `| Validation Results section | ${
+            validationResultsRequired ? statusForOutcome(process.env.VALIDATION_RESULTS_OUTCOME) : '➖ N/A'
+          } | PR body or one dedicated non-bot PR comment |\n`;
+          reportContent += '\n';
+
+          reportContent += '### Contribution requirements\n\n';
+          if (changedSkills.length > 0) {
+            reportContent += '| Skill | Scope | Ownership | Smoke | Individual eval | Combined eval |\n';
+            reportContent += '|---|---|---|---|---|---|\n';
+            for (const skill of changedSkills) {
+              const scope = skill.isNew ? `new ${skill.category}` : `existing ${skill.category}`;
+              reportContent += `| \`${skill.name}\` | ${scope} | ${renderCoverageCell(skill.ownership)} | ${renderCoverageCell(skill.smoke)} | ${renderCoverageCell(skill.individualEval)} | ${renderCoverageCell(skill.combinedEval)} |\n`;
+            }
+            reportContent += '\n';
+          } else {
+            reportContent += '- No `skills/<name>/` changes were detected in this PR.\n\n';
+          }
+
+          if (coverageReport?.violations?.length) {
+            reportContent += '### Action required\n\n';
+            for (const violation of coverageReport.violations) {
+              reportContent += `- ${violation.message}\n`;
+            }
+            if (process.env.SKILL_CATALOG_OUTCOME === 'failure') {
+              reportContent += '- `docs/skill-catalog.md` is out of date. Run `python .github/scripts/generate_skill_catalog.py` and commit the regenerated catalog.\n';
+            }
+            if (process.env.VALIDATION_RESULTS_OUTCOME === 'failure') {
+              reportContent += '- Add the structured `Validation Results` table from `.github/PULL_REQUEST_TEMPLATE/pull_request_template.md` to the PR body or one dedicated PR comment.\n';
+            }
+            reportContent += '\n';
+          } else if (process.env.SKILL_CATALOG_OUTCOME === 'failure') {
+            reportContent += '### Action required\n\n';
+            reportContent += '- `docs/skill-catalog.md` is out of date. Run `python .github/scripts/generate_skill_catalog.py` and commit the regenerated catalog.\n\n';
+          } else if (process.env.VALIDATION_RESULTS_OUTCOME === 'failure') {
+            reportContent += '### Action required\n\n';
+            reportContent += '- Add the structured `Validation Results` table from `.github/PULL_REQUEST_TEMPLATE/pull_request_template.md` to the PR body or one dedicated PR comment.\n\n';
+          }
+
+          if (coverageReport?.baseline) {
+            reportContent += '### Policy baseline\n\n';
+            reportContent += `- Smoke allow-missing: ${coverageReport.baseline.smoke.trackedAllowMissing.length} tracked, ${coverageReport.baseline.smoke.untrackedMissing.length} untracked, ${coverageReport.baseline.smoke.staleAllowMissing.length} stale\n`;
+            reportContent += `- Individual eval allow-missing: ${coverageReport.baseline.individualEval.trackedAllowMissing.length} tracked, ${coverageReport.baseline.individualEval.untrackedMissing.length} untracked, ${coverageReport.baseline.individualEval.staleAllowMissing.length} stale\n\n`;
+          }
+
+          reportContent += '### Validation Results section\n\n';
+          if (!validationResultsRequired) {
+            reportContent += '- ➖ Not required because no `skills/<name>/` changes were detected.\n\n';
+          } else if (validationResultsLocation) {
+            reportContent += `- ✅ Present in the ${validationResultsLocation}.\n\n`;
+          } else {
+            reportContent += '- ❌ Missing. Add the structured table from `.github/PULL_REQUEST_TEMPLATE/pull_request_template.md` in the PR body or a dedicated PR comment.\n\n';
+          }
+
+          reportContent += '_Artifacts: `quality-report.json`, `coverage-enforcement.json`, and `validation-results.json` are uploaded with this workflow run._\n';
+
+          const existingComment = comments.find(
+            (comment) => comment.user.type === 'Bot' && comment.body.includes(marker)
           );
-          
+
           if (existingComment) {
             await github.rest.issues.updateComment({
               owner: context.repo.owner,
               repo: context.repo.repo,
               comment_id: existingComment.id,
-              body: reportContent
+              body: reportContent,
             });
           } else {
             await github.rest.issues.createComment({
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: context.issue.number,
-              body: reportContent
+              body: reportContent,
             });
           }
+
+    - name: Fail if required validation failed
+      if: always()
+      shell: bash
+      env:
+        QUALITY_OUTCOME: ${{ steps.quality.outcome }}
+        SKILL_CATALOG_OUTCOME: ${{ steps.skill-catalog.outcome }}
+        SEMANTIC_OUTCOME: ${{ steps.semantic-pytest.outcome }}
+        COVERAGE_UNIT_OUTCOME: ${{ steps.coverage-unit-tests.outcome }}
+        OWNERSHIP_OUTCOME: ${{ steps.ownership.outcome }}
+        COVERAGE_ENFORCEMENT_OUTCOME: ${{ steps.coverage-enforcement.outcome }}
+        VALIDATION_RESULTS_OUTCOME: ${{ steps.validation-results.outcome }}
+      run: |
+        failures=0
+        for outcome in \
+          "$QUALITY_OUTCOME" \
+          "$SKILL_CATALOG_OUTCOME" \
+          "$SEMANTIC_OUTCOME" \
+          "$COVERAGE_UNIT_OUTCOME" \
+          "$OWNERSHIP_OUTCOME" \
+          "$COVERAGE_ENFORCEMENT_OUTCOME" \
+          "$VALIDATION_RESULTS_OUTCOME"; do
+          if [ "$outcome" = "failure" ]; then
+            failures=$((failures + 1))
+          fi
+        done
+
+        if [ "$failures" -gt 0 ]; then
+          echo "One or more required validation steps failed."
+          exit 1
+        fi

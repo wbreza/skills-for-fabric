@@ -9,7 +9,7 @@ Use it together with:
 
 ## Required artifacts for skill work
 
-Every contributor-facing skill change should consider these four artifacts:
+Every contributor-facing skill change should consider these five artifacts:
 
 1. **Skill content**
    - `skills/{name}/SKILL.md`
@@ -19,10 +19,14 @@ Every contributor-facing skill change should consider these four artifacts:
    - `.github/skill-ownership.yml`
    - Every checked-in skill must have one ownership entry
 
-3. **Fast validation coverage**
+3. **Coverage policy metadata**
+   - `.github/coverage-policy.yml`
+   - Update this only when you add an explicit coverage exemption or pay down tracked coverage debt
+
+4. **Fast validation coverage**
    - A smoke test case when the skill should be sanity-checked quickly
 
-4. **Eval coverage**
+5. **Eval coverage**
    - An individual eval plan for the skill
    - A combined eval update only when the change participates in a documented paired or handoff workflow
 
@@ -58,6 +62,16 @@ Update `.github/skill-ownership.yml` when you:
 
 ## Coverage expectations
 
+The enforced coverage policy lives at:
+
+```text
+.github/coverage-policy.yml
+```
+
+Use it to track the current repo baseline of allowed-missing coverage and any explicit
+coverage exemptions. New skills should not add `status: debt`; either add the missing
+asset or record a justified `status: exempt`.
+
 ### Smoke coverage
 
 Add or update smoke coverage when the skill should have a quick sanity check in the fast path.
@@ -75,49 +89,39 @@ Add or update combined eval only when the skill participates in a real multi-ski
 
 ```bash
 python .github/workflows/quality_checker.py
+python .github/scripts/generate_skill_catalog.py --check
 python tests/coverage_gap_report.py
+python tests/coverage_enforcement.py --base-ref origin/main
 python -m unittest tests/test_skill_ownership_manifest.py -v
 pytest tests/ -v
 ```
 
-## Temporary merge validation results until automated validations land
+## Validation Results section for manual evidence
 
-The current contributor process is stricter than the current merge automation.
-
-Until the automated merge checks cover smoke / eval requirements directly, record
-validation results in the PR for new skills and material skill behavior changes.
+PR automation now enforces the fast checks (quality, skill catalog sync, semantic/unit
+tests, ownership sync, the `Validation Results` section for skill PRs, and new-skill
+coverage policy), but contributors still need to record manual smoke / eval evidence
+in the PR when the workflow cannot run those scenarios itself.
 Use a text-first `Validation Results` section in the PR body or one dedicated PR
 comment so humans and LLMs can review it easily later.
 
-### Required PR results
+The sticky PR summary comment now reports the automated checks. In the PR body or a
+dedicated PR comment, record only the manual evidence that CI cannot produce.
 
-1. **Structural / semantic validation**
-   - `python .github/workflows/quality_checker.py`
+### Required PR manual results
 
-2. **Coverage asset audit**
-   - `python tests/coverage_gap_report.py`
-   - This is advisory: it checks whether your skill is missing smoke / individual eval assets.
-   - It does **not** execute the skill.
-
-3. **Ownership validation**
-   - `python -m unittest tests/test_skill_ownership_manifest.py -v`
-   - Required when `.github/skill-ownership.yml` changes, which is expected for added / renamed / moved skills.
-
-4. **Automated test results**
-    - `pytest tests/ -v` or the specific test files you added / changed
-
-5. **Manual smoke results**
-    - Required when smoke coverage is appropriate for the skill.
-    - Current smoke harness:
+1. **Manual smoke results**
+     - Required when smoke coverage is appropriate for the skill.
+     - Current smoke harness:
 
 ```powershell
 powershell -File tests\testFabricSkills.ps1 -testName "<smoke-test-name>" -directoryPath C:\temp\fabric-smoke
 ```
 
-6. **Manual individual-eval results**
-    - Required for new skills and material behavior changes.
-    - Use the relevant plan under `tests/full-eval-tests/plan/03-individual-skills/`.
-   - If you use the suite runner, the current command is:
+2. **Manual individual-eval results**
+     - Required for new skills and material behavior changes.
+     - Use the relevant plan under `tests/full-eval-tests/plan/03-individual-skills/`.
+    - If you use the suite runner, the current command is:
 
 ```powershell
 powershell -File tests\run-full-tests.ps1 -TestFolder C:\temp\fabric-full-eval
@@ -125,8 +129,8 @@ powershell -File tests\run-full-tests.ps1 -TestFolder C:\temp\fabric-full-eval
 
     - If you do not run the full suite, record the manual prompt steps and outputs that satisfy the individual eval plan.
 
-7. **Manual combined-eval results**
-    - Required only when the PR changes a documented paired or handoff workflow.
+3. **Manual combined-eval results**
+     - Required only when the PR changes a documented paired or handoff workflow.
 
 ### Recommended PR format
 
@@ -137,9 +141,9 @@ Record the results in a short markdown table:
 
 | Check | Command / Plan | Result | Notes / Artifact |
 |---|---|---|---|
-| Quality checker | `python .github/workflows/quality_checker.py` | PASS | |
 | Smoke | `powershell -File tests\testFabricSkills.ps1 ...` | PASS | `testName: ...` |
 | Individual eval | `tests/full-eval-tests/plan/03-individual-skills/eval-...` | PASS | short summary |
+| Combined eval | `tests/full-eval-tests/plan/04-combined-skills/...` | PASS / N/A | short summary |
 ```
 
 For manual smoke or eval rows, include:
@@ -156,11 +160,12 @@ For a new skill or a meaningful behavior change, a good PR usually includes:
 
 1. skill content updates
 2. ownership manifest update
-3. smoke coverage update
-4. individual eval update
-5. combined eval update if the workflow is paired/handoff-based
-6. structured validation results in the PR
-7. documentation updates if contributor expectations changed
+3. coverage policy update if you add an explicit exemption or remove tracked debt
+4. smoke coverage update
+5. individual eval update
+6. combined eval update if the workflow is paired/handoff-based
+7. structured validation results in the PR
+8. documentation updates if contributor expectations changed
 
 ## Reviewer checklist
 
@@ -168,7 +173,8 @@ Reviewers should be able to answer:
 
 - Does the ownership manifest include this skill?
 - Is the owning team bucket reasonable?
+- If the skill is intentionally missing smoke or eval coverage, is that reflected in `.github/coverage-policy.yml` with a clear reason?
 - Is smoke coverage present when a fast sanity check is appropriate?
 - Is individual eval coverage present for the changed behavior?
 - If the PR changes a paired workflow, was combined eval considered?
-- Does the PR include a structured `Validation Results` section for smoke / eval results until automated merge validations land?
+- Does the PR include a structured `Validation Results` section for the required manual evidence?

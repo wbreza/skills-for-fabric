@@ -8,7 +8,7 @@
   
   Or commit your changes - the pre-commit hook will regenerate this file.
   
-  Last generated: 2026-03-09 04:36 UTC
+  Last generated: 2026-04-13 09:03 UTC
 -->
 
 # Skill Catalog
@@ -27,15 +27,18 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 | Skill | Type | Purpose |
 |-------|------|---------|
 | [check-updates](#check-updates) | Utility | Check for skills-for-fabric marketplace updates at session s... |
+| [databricks-migration](#databricks-migration) | General | Port Databricks notebooks and jobs to Microsoft Fabric. Prov... |
 | [e2e-medallion-architecture](#e2e-medallion-architecture) | End-to-End | Implement end-to-end Medallion Architecture (Bronze/Silver/G... |
 | [eventhouse-authoring-cli](#eventhouse-authoring-cli) | Authoring | Execute KQL management commands (table management, ingestion... |
 | [eventhouse-consumption-cli](#eventhouse-consumption-cli) | Consumption | Run KQL queries against Fabric Eventhouse for real-time inte... |
+| [hdinsight-migration](#hdinsight-migration) | Authoring | Port Azure HDInsight Spark clusters and Hive workloads to Mi... |
 | [powerbi-authoring-cli](#powerbi-authoring-cli) | Authoring | Create, manage, and deploy Power BI semantic models inside M... |
 | [powerbi-consumption-cli](#powerbi-consumption-cli) | Consumption | The ONLY supported path for read-only Microsoft Fabric Power... |
 | [spark-authoring-cli](#spark-authoring-cli) | Authoring | Develop Microsoft Fabric Spark/data engineering workflows wi... |
 | [spark-consumption-cli](#spark-consumption-cli) | Consumption | Analyze lakehouse data interactively using Fabric Livy sessi... |
 | [sqldw-authoring-cli](#sqldw-authoring-cli) | Authoring | Execute authoring T-SQL (DDL, DML, data ingestion, transacti... |
 | [sqldw-consumption-cli](#sqldw-consumption-cli) | Consumption | Execute read-only T-SQL queries against Fabric Data Warehous... |
+| [synapse-migration](#synapse-migration) | Authoring | Port Azure Synapse Analytics notebooks, SQL pools, and pipel... |
 
 ---
 
@@ -46,6 +49,16 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 **Purpose:** Check for skills-for-fabric marketplace updates at session start. Compares local version  against GitHub releases and shows changelog if updates are available.
 
 **Location:** `skills/check-updates/`
+
+---
+
+## databricks-migration
+
+**Type:** General
+
+**Purpose:** Port Databricks notebooks and jobs to Microsoft Fabric. Provides an exhaustive dbutils to notebookutils substitution table: fs operations (mount removal via OneLake Shortcuts), secret scope to Key Vault URL conversion, notebook run and exit, widget replacement with parameter-tagged cells, and library install replacement with Fabric Environments. Covers Unity Catalog three-level namespace reduction to Lakehouse two-level schemas, DBFS path conversion to OneLake, Databricks Jobs to Spark Job Definitions, MLflow tracking URI removal, and Photon to Native Execution Engine substitution.
+
+**Location:** `skills/databricks-migration/`
 
 ---
 
@@ -76,6 +89,16 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 **Purpose:** Run KQL queries against Fabric Eventhouse for real-time intelligence and time-series analytics using `az rest` against the Kusto REST API. Covers KQL operators (where, summarize, join, render), Eventhouse schema discovery (.show tables), time-series patterns with bin(), and ingestion monitoring.
 
 **Location:** `skills/eventhouse-consumption-cli/`
+
+---
+
+## hdinsight-migration
+
+**Type:** Authoring
+
+**Purpose:** Port Azure HDInsight Spark clusters and Hive workloads to Microsoft Fabric. Removes legacy HiveContext and standalone SparkContext constructors, replacing them with the pre-instantiated SparkSession. Converts WASB and ABFS storage paths to OneLake abfss URLs via Shortcuts. Transforms Hive DDL (STORED AS ORC, external tables) to Delta Lake schemas inside Fabric Lakehouse. Maps Oozie workflow actions — spark, hive, shell, sqoop, coordinator — to Fabric Pipeline activities and schedule triggers. Introduces notebookutils for file and credential operations previously handled via subprocess or HDFS client calls.
+
+**Location:** `skills/hdinsight-migration/`
 
 ---
 
@@ -139,15 +162,26 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 
 ---
 
+## synapse-migration
+
+**Type:** Authoring
+
+**Purpose:** Port Azure Synapse Analytics notebooks, SQL pools, and pipelines to Microsoft Fabric. Translates mssparkutils calls to notebookutils (including the env→runtime namespace change), replaces Linked Services with Fabric Data Connections and OneLake Shortcuts, rewrites Dedicated SQL Pool DDL by removing DISTRIBUTION and CLUSTERED COLUMNSTORE hints, substitutes PolyBase external tables with COPY INTO, and maps Synapse Pipeline activities to Fabric Data Pipeline equivalents.
+
+**Location:** `skills/synapse-migration/`
+
+---
+
 ## Skill Categories
 
 ### By Type
 
 | Type | Skills |
 |------|--------|
-| Authoring | eventhouse-authoring-cli, powerbi-authoring-cli, spark-authoring-cli, sqldw-authoring-cli |
+| Authoring | eventhouse-authoring-cli, hdinsight-migration, powerbi-authoring-cli, spark-authoring-cli, sqldw-authoring-cli, synapse-migration |
 | Consumption | eventhouse-consumption-cli, powerbi-consumption-cli, spark-consumption-cli, sqldw-consumption-cli |
 | End-to-End | e2e-medallion-architecture |
+| General | databricks-migration |
 | Utility | check-updates |
 
 ---

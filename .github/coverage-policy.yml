@@ -1,0 +1,34 @@
+schemaVersion: 1
+description: Coverage enforcement policy for new skills and tracked allow-missing debt.
+
+defaults:
+  requireSmokeForNewSkills: true
+  requireIndividualEvalForNewSkills: true
+  requireCombinedEvalWhenPairedSkillExists: true
+  requireValidationResultsForSkillPrs: true
+
+allowMissing:
+  smoke:
+    check-updates:
+      status: debt
+      reason: Existing utility skill without a stable smoke harness.
+    databricks-migration:
+      status: debt
+      reason: Existing migration skill without fast smoke coverage.
+    e2e-medallion-architecture:
+      status: debt
+      reason: Existing end-to-end skill without a dedicated fast smoke case.
+    hdinsight-migration:
+      status: debt
+      reason: Existing migration skill without fast smoke coverage.
+    sqldw-authoring-cli:
+      status: debt
+      reason: Existing authoring skill without a dedicated fast smoke case.
+    synapse-migration:
+      status: debt
+      reason: Existing migration skill without fast smoke coverage.
+  individualEval:
+    check-updates:
+      status: debt
+      reason: Existing utility skill without an individual eval plan.
+  combinedEval: {}

@@ -7,7 +7,9 @@ This guide explains how to test skills-for-fabric before submitting changes.
 | Test | File | Purpose |
 |------|------|---------|
 | Quality Checker | `.github/workflows/quality_checker.py` | Structural and semantic validation |
+| Skill Catalog Sync | `.github/scripts/generate_skill_catalog.py --check` | Verifies `docs/skill-catalog.md` matches checked-in skill frontmatter |
 | Coverage Gap Report | `tests/coverage_gap_report.py` | Advisory audit of smoke / individual / combined eval coverage |
+| Coverage Enforcement | `tests/coverage_enforcement.py` | Enforced new-skill ownership + smoke / eval policy with governed allow-missing entries |
 | Semantic Tests | `tests/test_semantic.py` | Naming, similarity, description quality |
 | Routing Tests | `tests/test_skill_routing.py` | Prompts route to correct skills |
 
@@ -27,16 +29,23 @@ pip install PyYAML requests pytest
 # Quality checker
 python .github/workflows/quality_checker.py
 
+# Skill catalog sync
+python .github/scripts/generate_skill_catalog.py --check
+
 # Coverage gap report
 python tests/coverage_gap_report.py
 
-# Pytest tests
-pytest tests/ -v
+# Coverage enforcement
+python tests/coverage_enforcement.py --base-ref origin/main
+
+# Fast tests
+python -m pytest tests/test_semantic.py -q
+python -m unittest tests/test_coverage_gap_report.py tests/test_coverage_enforcement.py tests/test_validation_results_check.py tests/test_skill_ownership_manifest.py -v
 ```
 
-The coverage-gap report is advisory for now: it highlights missing smoke coverage,
-missing individual eval plans, and inventories current combined-eval participation
-without blocking the build.
+`tests/coverage_gap_report.py` remains advisory. `tests/coverage_enforcement.py` is the
+blocking policy check for new-skill ownership / coverage requirements and for keeping
+the current allow-missing baseline governed in `.github/coverage-policy.yml`.
 
 ## Contributor pre-merge validation
 
@@ -45,7 +54,9 @@ For a skill PR, these are the current checks contributors should understand befo
 | Validation | Command / Entry Point | What it tells you | When to use it |
 |------------|------------------------|-------------------|----------------|
 | Quality checker | `python .github/workflows/quality_checker.py` | Structural, semantic, and reference validation | Every skill PR |
+| Skill catalog sync | `python .github/scripts/generate_skill_catalog.py --check` | Whether `docs/skill-catalog.md` is in sync with current skill frontmatter | When skill frontmatter changes |
 | Coverage asset audit | `python tests/coverage_gap_report.py` | Whether the repo still sees your skill as missing smoke / individual eval assets | Every skill PR |
+| Coverage enforcement | `python tests/coverage_enforcement.py --base-ref origin/main` | Whether new skills satisfy ownership / smoke / eval policy and current gaps are governed | Every skill PR |
 | Ownership manifest validation | `python -m unittest tests/test_skill_ownership_manifest.py -v` | Whether `.github/skill-ownership.yml` is in sync | When ownership manifest changes |
 | Python tests | `pytest tests/ -v` or targeted test files | Repo test coverage for changed tests / helpers | When tests change |
 | Smoke harness | `powershell -File tests\testFabricSkills.ps1 -testName "<smoke-test-name>" -directoryPath C:\temp\fabric-smoke` | Executes a specific smoke scenario from `tests/tests.json` | When smoke coverage is present / updated |
@@ -54,11 +65,27 @@ For a skill PR, these are the current checks contributors should understand befo
 Important distinctions:
 
 - `tests/coverage_gap_report.py` is a **report script**, not a behavioral test runner.
+- `tests/coverage_enforcement.py` is the **blocking policy check** for new-skill coverage expectations.
 - `tests/testFabricSkills.ps1` is the current **manual smoke entry point**.
 - `tests/run-full-tests.ps1` is the current **manual full-eval suite runner**.
 
-Until automated merge validations land for smoke / eval requirements, contributors should
-record validation results in the PR using a text-first `Validation Results` section:
+PR automation now runs a fast validation workflow that covers:
+
+- `quality_checker.py`
+- `.github/scripts/generate_skill_catalog.py --check`
+- `tests/test_semantic.py`
+- `tests/test_coverage_gap_report.py`
+- `tests/test_coverage_enforcement.py`
+- `tests/test_validation_results_check.py`
+- `tests/test_skill_ownership_manifest.py`
+- `tests/coverage_enforcement.py`
+
+The workflow also posts one sticky PR summary comment with changed-skill ownership /
+smoke / individual / combined coverage status and blocks skill PRs that omit the
+required `Validation Results` section.
+
+Contributors should still record validation results in the PR using a text-first
+`Validation Results` section:
 
 - manual smoke results when smoke coverage is appropriate
 - manual individual-eval results for new skills or material behavior changes
@@ -222,25 +249,25 @@ git commit --no-verify -m "message"
 
 ### Pull Request Checks
 
-When you push changes to a PR that modifies `skills/**/*.md`:
+When you push a PR that changes skills or the validation pipeline:
 
-1. **Quality Check** (`quality-check.yml`)
-   - Runs `quality_checker.py`
-   - Posts results as PR comment
-   - Uploads `quality-report.json` as artifact
+1. **Skill PR Validation** (`quality-check.yml`)
+   - Runs quality checker, semantic/unit tests, ownership validation, and coverage enforcement
+   - Posts one sticky PR validation summary comment
+   - Uploads `quality-report.json` and `coverage-enforcement.json` as artifacts
 
 2. **Security Audit** (`security-audit.yml`)
    - Scans for secrets and sensitive data
    - Validates security guidelines
+   - Uploads `security-report.json` as an artifact without adding extra PR comment noise
 
 3. **Daily Coverage Gap Report** (`daily-coverage-gap-report.yml`)
    - Runs `tests/coverage_gap_report.py` on a daily schedule
    - Uploads `coverage-gap-report.json` as a workflow artifact
    - Can also be triggered manually with `workflow_dispatch`
 
-> The current merge automation does **not** yet enforce manual smoke / eval result
-> recording. Until that lands, contributors must follow the contributor process and
-> record the relevant validation results in the PR itself.
+> Fast PR automation still does **not** execute manual smoke or full-eval workflows for
+> you. Record the relevant manual evidence in the PR whenever the change needs it.
 
 ### Workflow Triggers
 
@@ -248,12 +275,26 @@ When you push changes to a PR that modifies `skills/**/*.md`:
 on:
   pull_request:
     branches: [ main, master ]
-    paths: 
+    paths:
       - 'skills/**/*.md'
+      - '.github/coverage-policy.yml'
+      - '.github/skill-ownership.yml'
+      - '.github/workflows/*.py'
+      - '.github/workflows/*.yml'
+      - 'tests/**/*.md'
+      - 'tests/**/*.py'
+      - 'tests/tests.json'
   push:
     branches: [ main, master ]
     paths:
       - 'skills/**/*.md'
+      - '.github/coverage-policy.yml'
+      - '.github/skill-ownership.yml'
+      - '.github/workflows/*.py'
+      - '.github/workflows/*.yml'
+      - 'tests/**/*.md'
+      - 'tests/**/*.py'
+      - 'tests/tests.json'
 ```
 
 Scheduled coverage reporting is separate:

@@ -122,6 +122,7 @@ tests/
 ├── conftest.py                  # Shared fixtures, helpers
 ├── requirements-dev.txt         # Test dependencies
 ├── test_coverage_gap_report.py  # Coverage report unit tests
+├── test_validation_results_check.py # Validation Results gate unit tests
 ├── test_semantic.py             # Skill semantic validation
 ├── run-full-tests.ps1           # Full eval runner
 ├── test_sqldw_consumption.py    # SQL endpoint read tests

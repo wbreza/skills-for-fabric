@@ -105,6 +105,7 @@ When adding a new skill or agent, update these compatibility files if needed:
 
 - [ ] Skill folder and `SKILL.md` created
 - [ ] `.github/skill-ownership.yml` updated for every added/renamed/moved skill
+- [ ] `.github/coverage-policy.yml` updated if a new coverage exemption is added or tracked debt is paid down
 - [ ] Agent file `{persona}.agent.md` created in `agents/` (if introducing cross-endpoint orchestration)
 - [ ] Description is clear and discoverable
 - [ ] Reference documentation links are valid
@@ -122,8 +123,6 @@ When adding a new skill or agent, update these compatibility files if needed:
 - [ ] **Security**: No hardcoded secrets or credentials
 - [ ] **Security**: Reviewed against docs/RAI_THREAT_MODEL.md
 - [ ] **Security**: Added tests for prompt injection resistance (if applicable)
-- [ ] **Security**: All CI security checks pass (CodeQL, secret scanning, prompt linting)
-- [ ] Quality check passes (see below)
 
 ## Automated Quality Checks
 
@@ -173,19 +172,27 @@ python .github/workflows/quality_checker.py
 # Audit smoke / eval asset coverage
 python tests/coverage_gap_report.py
 
+# Enforce new-skill ownership / coverage policy
+python tests/coverage_enforcement.py --base-ref origin/main
+
 # Validate ownership manifest coverage
 python -m unittest tests/test_skill_ownership_manifest.py -v
+
+# Check generated skill catalog drift when skill frontmatter changes
+python .github/scripts/generate_skill_catalog.py --check
 
 # Run repo tests (or the specific test files you changed)
 pytest tests/ -v
 ```
 
-### Temporary pre-merge validation results
+### Manual validation evidence in the PR
 
-Until the automated merge validations for smoke / eval coverage are enabled, skill PRs
-must include a text-first `Validation Results` section in the PR description or in one
-dedicated PR comment. If you are unsure which command applies, use the
-**[Testing Guide](docs/testing-guide.md)** as the source of truth for the current runners.
+Automated PR validation now covers quality checker, skill catalog sync, semantic/unit tests,
+ownership validation, coverage enforcement, the required `Validation Results` section for
+skill PRs, and the sticky summary comment. The PR `Validation Results` section should focus
+on manual smoke / eval evidence and any other non-automated checks.
+If you are unsure which command applies, use the **[Testing Guide](docs/testing-guide.md)**
+as the source of truth for the current runners.
 
 Use this structure so reviewers and LLMs can read it quickly and search it later:
 
@@ -194,33 +201,29 @@ Use this structure so reviewers and LLMs can read it quickly and search it later
 
 | Check | Command / Plan | Result | Notes / Artifact |
 |---|---|---|---|
-| Quality checker | `python .github/workflows/quality_checker.py` | PASS / FAIL / N/A | |
-| Coverage asset audit | `python tests/coverage_gap_report.py` | PASS / FAIL / N/A | |
-| Ownership manifest | `python -m unittest tests/test_skill_ownership_manifest.py -v` | PASS / FAIL / N/A | |
-| Pytest | `pytest tests/ -v` or targeted test files | PASS / FAIL / N/A | |
 | Smoke | `powershell -File tests\testFabricSkills.ps1 ...` | PASS / FAIL / N/A | name the smoke test |
 | Individual eval | `tests/full-eval-tests/plan/03-individual-skills/eval-*.md` | PASS / FAIL / N/A | name the plan used |
 | Combined eval | `tests/full-eval-tests/plan/04-combined-skills/...` | PASS / FAIL / N/A | if applicable |
+| Other manual validation | `<command or workflow>` | PASS / FAIL / N/A | optional |
 ```
 
-For a **new skill** or a **material skill behavior change**, use this checklist:
+For a **new skill** or a **material skill behavior change**, add these manual results to
+the PR when they apply:
 
-1. Run `python .github/workflows/quality_checker.py`
-2. Run `python tests/coverage_gap_report.py`
-3. Run `python -m unittest tests/test_skill_ownership_manifest.py -v` if you changed `.github/skill-ownership.yml`
-4. Run `pytest tests/ -v` or at least the specific test files you added/changed
-5. If smoke coverage is present or updated, run the smoke harness:
+1. If smoke coverage is present or updated, run the smoke harness:
 
 ```powershell
 powershell -File tests\testFabricSkills.ps1 -testName "<smoke-test-name>" -directoryPath C:\temp\fabric-smoke
 ```
 
-6. If the PR adds a new skill or materially changes skill behavior, record individual-eval results aligned to the relevant `tests/full-eval-tests/plan/03-individual-skills/eval-*.md` plan.
-7. If the PR changes a paired or handoff workflow, record combined-eval results too.
+2. If the PR adds a new skill or materially changes skill behavior, record individual-eval
+   results aligned to the relevant `tests/full-eval-tests/plan/03-individual-skills/eval-*.md` plan.
+3. If the PR changes a paired or handoff workflow, record combined-eval results too.
 
 Notes:
 
 - `tests/coverage_gap_report.py` is an **asset audit**, not a behavior test. It confirms whether the repo sees your skill as missing smoke / eval assets.
+- `tests/coverage_enforcement.py` is the **blocking policy check** for new-skill ownership / smoke / eval requirements.
 - `tests/run-full-tests.ps1` is the current **full eval suite runner**. If you use it, record the relevant per-skill result plus the merged summary in the `Validation Results` section. If you validate manually against the individual eval plan instead, record the prompt steps and outputs there.
 - For manual smoke or eval runs, name the exact smoke test or eval plan you used. Logs and pasted output are preferred; screenshots are optional supporting artifacts.
 
