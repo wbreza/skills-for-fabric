@@ -105,13 +105,13 @@ Every skill except `check-updates` must include this notice:
 ### Pattern
 
 ```
-{endpoint_or_engine}-{authoring|consumption}-{access_method}
+{endpoint_or_engine}-{authoring|consumption|monitoring}-{access_method}
 ```
 
 | Component | Options | Examples |
 |-----------|---------|----------|
 | endpoint_or_engine | `sqldw`, `spark`, `eventhouse`, `pbi` | SQL Data Warehouse, Spark, Eventhouse, Power BI |
-| authoring/consumption | `authoring`, `consumption` | Developer vs. interactive use |
+| authoring/consumption/monitoring | `authoring`, `consumption`, `monitoring` | Developer vs. interactive use vs. diagnostics |
 | access_method | `cli`, `sdk`, `mcp` | CLI tools, SDK, MCP server |
 
 ### Examples
@@ -120,6 +120,7 @@ Every skill except `check-updates` must include this notice:
 |------------|---------|
 | `sqldw-authoring-cli` | Create/modify warehouse objects via CLI |
 | `sqldw-consumption-cli` | Query warehouse data via CLI |
+| `sqldw-monitoring-cli` | Diagnose warehouse performance via CLI |
 | `spark-authoring-cli` | Develop Spark jobs and notebooks |
 | `spark-consumption-cli` | Interactive Spark exploration |
 
@@ -147,7 +148,7 @@ If the workflow requires knowledge of **2+ workload endpoints** to be useful, pr
 
 Do not count authentication and workspace/catalog discovery in this threshold because those are shared prerequisites across all skills.
 
-## Authoring vs. Consumption
+## Authoring vs. Consumption vs. Monitoring
 
 ### Authoring Skills (`-authoring-`)
 
@@ -165,11 +166,21 @@ Content focus:
 Target: **Users exploring data interactively**
 
 Content focus:
-- Read-only queries (SELECT)
+- Read-only queries (SELECT) against user tables
 - Schema discovery
 - Data exploration
-- Monitoring and diagnostics
 - Ad-hoc analysis
+
+### Monitoring Skills (`-monitoring-`)
+
+Target: **Users diagnosing performance and operational health**
+
+Content focus:
+- System view queries (e.g., `queryinsights.*`, DMVs)
+- Multi-step diagnostic workflows (agentic investigation patterns)
+- Threshold-based classifications and recommendations
+- Guardrails preventing unsupported feature recommendations
+- Pressure detection, cache analysis, resource consumption profiling
 
 ## Writing Good Descriptions
 

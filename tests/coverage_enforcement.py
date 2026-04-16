@@ -155,6 +155,8 @@ def paired_skill_name(skill_name: str) -> str | None:
         return skill_name.replace("-authoring-", "-consumption-", 1)
     if "-consumption-" in skill_name:
         return skill_name.replace("-consumption-", "-authoring-", 1)
+    if "-monitoring-" in skill_name:
+        return None  # monitoring skills have no automatic pair
     return None
 
 

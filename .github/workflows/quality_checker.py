@@ -318,7 +318,7 @@ class QualityChecker:
         if not naming['matches_recommended_pattern']:
             self.results['content_warnings'].append({
                 'skill': skill_name,
-                'message': f'Consider naming pattern: {{endpoint}}-authoring-{{access}} or {{endpoint}}-consumption-{{access}}'
+                'message': f'Consider naming pattern: {{endpoint}}-authoring-{{access}}, {{endpoint}}-consumption-{{access}}, or {{endpoint}}-monitoring-{{access}}'
             })
             self.results['warning_count'] += 1
     

@@ -34,7 +34,7 @@ Parse the user's request to identify which skill to verify:
 
 **Skill name normalization:**
 - "spark" → `spark-authoring-cli` or `spark-consumption-cli` (ask if ambiguous)
-- "sqldw", "warehouse", "SQL endpoint" → `sqldw-authoring-cli` or `sqldw-consumption-cli`
+- "sqldw", "warehouse", "SQL endpoint" → `sqldw-authoring-cli`, `sqldw-consumption-cli`, or `sqldw-monitoring-cli`
 - "medallion", "bronze/silver/gold" → `skills/e2e-medallion-architecture/SKILL.md`
 - "data engineering" → `spark-authoring-cli`
 
@@ -141,7 +141,7 @@ Produce a structured report:
 - **Always search with "Microsoft Fabric"** in query — generic Spark/SQL results may not apply
 - **Cite sources** for every best practice identified
 - **Read the actual skill content** before comparing — don't assume
-- **Distinguish between authoring and consumption** — best practices differ
+- **Distinguish between authoring, consumption, and monitoring** — best practices differ
 - **Check publication dates** — prefer content from 2024-2025; flag older sources
 - **Focus on actionable gaps** — prioritize high-impact missing guidance
 

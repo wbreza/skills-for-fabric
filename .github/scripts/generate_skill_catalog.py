@@ -88,6 +88,8 @@ def determine_skill_type(name: str, description: str) -> str:
     
     if "check-updates" in name_lower or "update" in name_lower:
         return "Utility"
+    elif "monitoring" in name_lower or "diagnos" in desc_lower or "pressure" in desc_lower:
+        return "Monitoring"
     elif "authoring" in name_lower or "ddl" in desc_lower or "create" in desc_lower:
         return "Authoring"
     elif "consumption" in name_lower or "query" in desc_lower or "explore" in desc_lower:

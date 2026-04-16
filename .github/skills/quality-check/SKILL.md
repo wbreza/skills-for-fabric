@@ -94,7 +94,7 @@ The checker creates `quality-report.json` with detailed findings. Key sections:
 | Examples | Code examples or prompt/response pairs |
 | Code Block Tags | Language tags on fenced code blocks |
 | Description Quality | Mentions technologies |
-| Naming Convention | Follows `{endpoint}-authoring/consumption-{access}` |
+| Naming Convention | Follows `{endpoint}-authoring/consumption/monitoring-{access}` |
 | External Links | URLs are accessible (sampled) |
 
 ## Fixing Common Issues

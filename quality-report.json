@@ -1,8 +1,8 @@
 {
   "overall_status": "WARNING",
-  "files_scanned": 10,
+  "files_scanned": 13,
   "critical_count": 0,
-  "warning_count": 12,
+  "warning_count": 19,
   "semantic_conflicts": [],
   "duplicate_triggers": [],
   "ambiguous_triggers": [
@@ -10,11 +10,19 @@
       "trigger_phrase": "describe schema",
       "skills": [
         {
+          "skill": "databricks-migration",
+          "match": "description contains \"schema\""
+        },
+        {
           "skill": "eventhouse-authoring-cli",
           "match": "description contains \"schema\""
         },
         {
           "skill": "eventhouse-consumption-cli",
+          "match": "description contains \"schema\""
+        },
+        {
+          "skill": "hdinsight-migration",
           "match": "description contains \"schema\""
         },
         {
@@ -26,7 +34,7 @@
           "match": "description contains \"describe\""
         }
       ],
-      "ambiguity": "Could match 4 skills"
+      "ambiguity": "Could match 6 skills"
     },
     {
       "trigger_phrase": "run sql",
@@ -80,15 +88,28 @@
     }
   ],
   "broken_references": [],
+  "common_infra_issues": [],
   "structural_issues": [],
   "content_warnings": [
+    {
+      "skill": "check-updates",
+      "message": "Link may be broken (HTTP 404): https://api.github.com/repos/<owner..."
+    },
     {
       "skill": "check-updates",
       "message": "Link may be broken (HTTP 404): https://github.com/<owner..."
     },
     {
-      "skill": "check-updates",
-      "message": "Link may be broken (HTTP 404): https://api.github.com/repos/<owner..."
+      "skill": "databricks-migration",
+      "message": "Description approaching limit (1007/1023 chars) - consider shortening"
+    },
+    {
+      "skill": "databricks-migration",
+      "message": "Consider naming pattern: {endpoint}-authoring-{access}, {endpoint}-consumption-{access}, or {endpoint}-monitoring-{access}"
+    },
+    {
+      "skill": "databricks-migration",
+      "message": "Link may be broken (HTTP 404): https://myvault.vault.azure.net/\",..."
     },
     {
       "skill": "e2e-medallion-architecture",
@@ -99,24 +120,41 @@
       "message": "Link may be broken (HTTP 404): https://mystorage.blob.core.windows.net/data/events.csv.gz;i..."
     },
     {
+      "skill": "hdinsight-migration",
+      "message": "Description approaching limit (997/1023 chars) - consider shortening"
+    },
+    {
+      "skill": "hdinsight-migration",
+      "message": "Consider naming pattern: {endpoint}-authoring-{access}, {endpoint}-consumption-{access}, or {endpoint}-monitoring-{access}"
+    },
+    {
       "skill": "powerbi-authoring-cli",
-      "message": "Description approaching limit (912/1023 chars) - consider shortening"
+      "message": "Description approaching limit (930/1023 chars) - consider shortening"
     },
     {
       "skill": "powerbi-authoring-cli",
       "message": "Link may be broken (HTTP 401): https://onelake.dfs.fabric.microsoft.com/<WorkspaceId..."
     },
     {
-      "skill": "powerbi-authoring-cli",
-      "message": "Link may be broken (HTTP 404): https://api.powerbi.com/v1.0/myorg\"..."
-    },
-    {
       "skill": "sqldw-authoring-cli",
       "message": "Description approaching limit (904/1023 chars) - consider shortening"
+    },
+    {
+      "skill": "synapse-migration",
+      "message": "Description approaching limit (998/1023 chars) - consider shortening"
+    },
+    {
+      "skill": "synapse-migration",
+      "message": "Consider naming pattern: {endpoint}-authoring-{access}, {endpoint}-consumption-{access}, or {endpoint}-monitoring-{access}"
+    },
+    {
+      "skill": "synapse-migration",
+      "message": "Link may be broken (HTTP 404): https://myvault.vault.azure.net/\",..."
     }
   ],
   "skills": {
     "check-updates": {
+      "encoding": [],
       "has_frontmatter": true,
       "has_name": true,
       "has_description": true,
@@ -124,9 +162,29 @@
       "has_must_prefer_avoid": true,
       "has_examples": true,
       "code_blocks_tagged": true,
-      "untagged_code_blocks": 0
+      "untagged_code_blocks": 0,
+      "common_infra": {
+        "has_issues": false,
+        "issues": []
+      }
+    },
+    "databricks-migration": {
+      "encoding": [],
+      "has_frontmatter": true,
+      "has_name": true,
+      "has_description": true,
+      "has_update_notice": true,
+      "has_must_prefer_avoid": true,
+      "has_examples": true,
+      "code_blocks_tagged": true,
+      "untagged_code_blocks": 0,
+      "common_infra": {
+        "has_issues": false,
+        "issues": []
+      }
     },
     "e2e-medallion-architecture": {
+      "encoding": [],
       "has_frontmatter": true,
       "has_name": true,
       "has_description": true,
@@ -134,9 +192,14 @@
       "has_must_prefer_avoid": true,
       "has_examples": true,
       "code_blocks_tagged": false,
-      "untagged_code_blocks": 1
+      "untagged_code_blocks": 1,
+      "common_infra": {
+        "has_issues": false,
+        "issues": []
+      }
     },
     "eventhouse-authoring-cli": {
+      "encoding": [],
       "has_frontmatter": true,
       "has_name": true,
       "has_description": true,
@@ -144,9 +207,14 @@
       "has_must_prefer_avoid": true,
       "has_examples": true,
       "code_blocks_tagged": true,
-      "untagged_code_blocks": 0
+      "untagged_code_blocks": 0,
+      "common_infra": {
+        "has_issues": false,
+        "issues": []
+      }
     },
     "eventhouse-consumption-cli": {
+      "encoding": [],
       "has_frontmatter": true,
       "has_name": true,
       "has_description": true,
@@ -154,9 +222,29 @@
       "has_must_prefer_avoid": true,
       "has_examples": true,
       "code_blocks_tagged": true,
-      "untagged_code_blocks": 0
+      "untagged_code_blocks": 0,
+      "common_infra": {
+        "has_issues": false,
+        "issues": []
+      }
+    },
+    "hdinsight-migration": {
+      "encoding": [],
+      "has_frontmatter": true,
+      "has_name": true,
+      "has_description": true,
+      "has_update_notice": true,
+      "has_must_prefer_avoid": true,
+      "has_examples": true,
+      "code_blocks_tagged": true,
+      "untagged_code_blocks": 0,
+      "common_infra": {
+        "has_issues": false,
+        "issues": []
+      }
     },
     "powerbi-authoring-cli": {
+      "encoding": [],
       "has_frontmatter": true,
       "has_name": true,
       "has_description": true,
@@ -164,9 +252,14 @@
       "has_must_prefer_avoid": true,
       "has_examples": true,
       "code_blocks_tagged": true,
-      "untagged_code_blocks": 0
+      "untagged_code_blocks": 0,
+      "common_infra": {
+        "has_issues": false,
+        "issues": []
+      }
     },
     "powerbi-consumption-cli": {
+      "encoding": [],
       "has_frontmatter": true,
       "has_name": true,
       "has_description": true,
@@ -174,9 +267,14 @@
       "has_must_prefer_avoid": true,
       "has_examples": true,
       "code_blocks_tagged": true,
-      "untagged_code_blocks": 0
+      "untagged_code_blocks": 0,
+      "common_infra": {
+        "has_issues": false,
+        "issues": []
+      }
     },
     "spark-authoring-cli": {
+      "encoding": [],
       "has_frontmatter": true,
       "has_name": true,
       "has_description": true,
@@ -184,9 +282,14 @@
       "has_must_prefer_avoid": true,
       "has_examples": true,
       "code_blocks_tagged": true,
-      "untagged_code_blocks": 0
+      "untagged_code_blocks": 0,
+      "common_infra": {
+        "has_issues": false,
+        "issues": []
+      }
     },
     "spark-consumption-cli": {
+      "encoding": [],
       "has_frontmatter": true,
       "has_name": true,
       "has_description": true,
@@ -194,9 +297,14 @@
       "has_must_prefer_avoid": true,
       "has_examples": true,
       "code_blocks_tagged": true,
-      "untagged_code_blocks": 0
+      "untagged_code_blocks": 0,
+      "common_infra": {
+        "has_issues": false,
+        "issues": []
+      }
     },
     "sqldw-authoring-cli": {
+      "encoding": [],
       "has_frontmatter": true,
       "has_name": true,
       "has_description": true,
@@ -204,9 +312,14 @@
       "has_must_prefer_avoid": true,
       "has_examples": true,
       "code_blocks_tagged": true,
-      "untagged_code_blocks": 0
+      "untagged_code_blocks": 0,
+      "common_infra": {
+        "has_issues": false,
+        "issues": []
+      }
     },
     "sqldw-consumption-cli": {
+      "encoding": [],
       "has_frontmatter": true,
       "has_name": true,
       "has_description": true,
@@ -214,34 +327,62 @@
       "has_must_prefer_avoid": true,
       "has_examples": true,
       "code_blocks_tagged": true,
-      "untagged_code_blocks": 0
+      "untagged_code_blocks": 0,
+      "common_infra": {
+        "has_issues": false,
+        "issues": []
+      }
+    },
+    "synapse-migration": {
+      "encoding": [],
+      "has_frontmatter": true,
+      "has_name": true,
+      "has_description": true,
+      "has_update_notice": true,
+      "has_must_prefer_avoid": true,
+      "has_examples": true,
+      "code_blocks_tagged": true,
+      "untagged_code_blocks": 0,
+      "common_infra": {
+        "has_issues": false,
+        "issues": []
+      }
     }
   },
   "token_costs": {
     "check-updates": {
-      "total": 2034,
+      "total": 2026,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 2034
+          "tokens": 2026
+        }
+      ]
+    },
+    "databricks-migration": {
+      "total": 4028,
+      "files": [
+        {
+          "path": "SKILL.md",
+          "tokens": 4028
         }
       ]
     },
     "e2e-medallion-architecture": {
-      "total": 5361,
+      "total": 5442,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 5361
+          "tokens": 5442
         }
       ]
     },
     "eventhouse-authoring-cli": {
-      "total": 6186,
+      "total": 6282,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 6186
+          "tokens": 6282
         }
       ]
     },
@@ -254,39 +395,48 @@
         }
       ]
     },
-    "powerbi-authoring-cli": {
-      "total": 8302,
+    "hdinsight-migration": {
+      "total": 3290,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 8302
+          "tokens": 3290
+        }
+      ]
+    },
+    "powerbi-authoring-cli": {
+      "total": 9765,
+      "files": [
+        {
+          "path": "SKILL.md",
+          "tokens": 9765
         }
       ]
     },
     "powerbi-consumption-cli": {
-      "total": 3649,
+      "total": 3764,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 3649
+          "tokens": 3764
         }
       ]
     },
     "spark-authoring-cli": {
-      "total": 5281,
+      "total": 5346,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 5281
+          "tokens": 5346
         }
       ]
     },
     "spark-consumption-cli": {
-      "total": 3048,
+      "total": 3063,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 3048
+          "tokens": 3063
         }
       ]
     },
@@ -307,6 +457,15 @@
           "tokens": 4334
         }
       ]
+    },
+    "synapse-migration": {
+      "total": 2851,
+      "files": [
+        {
+          "path": "SKILL.md",
+          "tokens": 2851
+        }
+      ]
     }
   },
   "recommendations": [
@@ -314,21 +473,21 @@
       "severity": "WARNING",
       "skill": "powerbi-authoring-cli",
       "category": "token_cost",
-      "message": "Skill uses 8,302 tokens (>8,000) - consider splitting or trimming",
+      "message": "Skill uses 9,765 tokens (>8,000) - consider splitting or trimming",
       "impact": "Moderate token costs may impact performance"
     },
     {
       "severity": "WARNING",
       "skill": null,
       "category": "token_cost",
-      "message": "Total token cost across all skills is 50,796 (>50,000)",
+      "message": "Total token cost across all skills is 60,198 (>50,000)",
       "impact": "High aggregate costs if multiple skills are loaded"
     },
     {
       "severity": "WARNING",
       "skill": null,
       "category": "disambiguation",
-      "message": "Trigger \"describe schema\" matches multiple skills: eventhouse-authoring-cli, eventhouse-consumption-cli, sqldw-authoring-cli, sqldw-consumption-cli",
+      "message": "Trigger \"describe schema\" matches multiple skills: databricks-migration, eventhouse-authoring-cli, eventhouse-consumption-cli, hdinsight-migration, sqldw-authoring-cli, sqldw-consumption-cli",
       "impact": "May cause incorrect skill routing"
     },
     {
@@ -355,114 +514,186 @@
   ],
   "similarity_matrix": {
     "skills": [
+      "databricks-migration",
       "e2e-medallion-architecture",
       "eventhouse-authoring-cli",
       "eventhouse-consumption-cli",
+      "hdinsight-migration",
       "powerbi-authoring-cli",
       "powerbi-consumption-cli",
       "spark-authoring-cli",
       "spark-consumption-cli",
       "sqldw-authoring-cli",
-      "sqldw-consumption-cli"
+      "sqldw-consumption-cli",
+      "synapse-migration"
     ],
     "matrix": [
       [
         1.0,
         0.09,
-        0.08,
-        0.07,
         0.06,
-        0.23,
-        0.13,
-        0.08,
-        0.09
-      ],
-      [
-        0.09,
-        1.0,
-        0.14,
-        0.14,
-        0.09,
-        0.11,
-        0.04,
-        0.26,
-        0.16
-      ],
-      [
-        0.08,
-        0.14,
-        1.0,
-        0.12,
+        0.07,
         0.15,
         0.07,
-        0.1,
-        0.11,
-        0.23
-      ],
-      [
         0.07,
-        0.14,
-        0.12,
-        1.0,
-        0.19,
-        0.1,
-        0.05,
-        0.13,
-        0.09
-      ],
-      [
-        0.06,
-        0.09,
-        0.15,
-        0.19,
-        1.0,
-        0.06,
-        0.06,
-        0.08,
-        0.14
-      ],
-      [
-        0.23,
         0.11,
-        0.07,
-        0.1,
-        0.06,
-        1.0,
-        0.13,
-        0.09,
-        0.09
-      ],
-      [
-        0.13,
-        0.04,
-        0.1,
         0.05,
-        0.06,
-        0.13,
-        1.0,
         0.08,
-        0.14
-      ],
-      [
         0.08,
-        0.26,
-        0.11,
-        0.13,
-        0.08,
-        0.09,
-        0.08,
-        1.0,
         0.17
       ],
       [
         0.09,
+        1.0,
+        0.09,
+        0.08,
+        0.1,
+        0.07,
+        0.06,
+        0.23,
+        0.13,
+        0.08,
+        0.09,
+        0.13
+      ],
+      [
+        0.06,
+        0.09,
+        1.0,
+        0.14,
+        0.06,
+        0.14,
+        0.09,
+        0.11,
+        0.04,
+        0.26,
+        0.16,
+        0.07
+      ],
+      [
+        0.07,
+        0.08,
+        0.14,
+        1.0,
+        0.03,
+        0.12,
+        0.15,
+        0.07,
+        0.1,
+        0.11,
+        0.23,
+        0.06
+      ],
+      [
+        0.15,
+        0.1,
+        0.06,
+        0.03,
+        1.0,
+        0.06,
+        0.05,
+        0.11,
+        0.05,
+        0.08,
+        0.07,
+        0.19
+      ],
+      [
+        0.07,
+        0.07,
+        0.14,
+        0.12,
+        0.06,
+        1.0,
+        0.19,
+        0.1,
+        0.05,
+        0.13,
+        0.09,
+        0.06
+      ],
+      [
+        0.07,
+        0.06,
+        0.09,
+        0.15,
+        0.05,
+        0.19,
+        1.0,
+        0.06,
+        0.06,
+        0.08,
+        0.14,
+        0.05
+      ],
+      [
+        0.11,
+        0.23,
+        0.11,
+        0.07,
+        0.11,
+        0.1,
+        0.06,
+        1.0,
+        0.13,
+        0.09,
+        0.09,
+        0.14
+      ],
+      [
+        0.05,
+        0.13,
+        0.04,
+        0.1,
+        0.05,
+        0.05,
+        0.06,
+        0.13,
+        1.0,
+        0.08,
+        0.14,
+        0.08
+      ],
+      [
+        0.08,
+        0.08,
+        0.26,
+        0.11,
+        0.08,
+        0.13,
+        0.08,
+        0.09,
+        0.08,
+        1.0,
+        0.17,
+        0.11
+      ],
+      [
+        0.08,
+        0.09,
         0.16,
         0.23,
+        0.07,
         0.09,
         0.14,
         0.09,
         0.14,
         0.17,
+        1.0,
+        0.08
+      ],
+      [
+        0.17,
+        0.13,
+        0.07,
+        0.06,
+        0.19,
+        0.06,
+        0.05,
+        0.14,
+        0.08,
+        0.11,
+        0.08,
         1.0
       ]
     ]

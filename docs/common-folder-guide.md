@@ -138,12 +138,12 @@ This skill adds: **how to invoke** all authoring scenarios from CLI.
 |----------------------|-----------|
 | Fabric-wide, applies to all skills | Add to `COMMON-CORE.md` |
 | CLI patterns for all endpoints | Add to `COMMON-CLI.md` |
-| Specific to one endpoint | `{ENDPOINT}-{AUTHORING|CONSUMPTION}-CORE.md` |
+| Specific to one endpoint | `{ENDPOINT}-{AUTHORING|CONSUMPTION|MONITORING}-CORE.md` |
 
 ### Follow the Structure
 
 ```markdown
-# {ENDPOINT}-{AUTHORING|CONSUMPTION}-CORE.md
+# {ENDPOINT}-{AUTHORING|CONSUMPTION|MONITORING}-CORE.md
 
 > **Purpose**: Brief description of what this document covers.
 

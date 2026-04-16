@@ -178,7 +178,7 @@ Validates skill semantics:
 |------------|---------|
 | `TestTriggerUniqueness` | No duplicate triggers, ambiguous triggers have qualifiers |
 | `TestDescriptionSimilarity` | Jaccard similarity < 30% between skills |
-| `TestNamingConventions` | Names follow `{endpoint}-{authoring|consumption}-cli` pattern |
+| `TestNamingConventions` | Names follow `{endpoint}-{authoring|consumption|monitoring}-cli` pattern |
 | `TestDescriptionQuality` | Descriptions start with action verbs, mention technologies |
 
 ### Routing Tests (`test_skill_routing.py`)

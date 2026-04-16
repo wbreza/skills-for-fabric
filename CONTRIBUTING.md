@@ -55,6 +55,7 @@ skills/my-skill/
 
 - **Developer skills**: `{endpoint}-authoring-cli` (e.g., `sqldw-authoring-cli`)
 - **Consumer skills**: `{endpoint}-consumption-cli` (e.g., `sqldw-consumption-cli`)
+- **Monitoring skills**: `{endpoint}-monitoring-cli` (e.g., `sqldw-monitoring-cli`)
 - **Agents**: `{persona}` (e.g., `FabricDataEngineer`, `FabricAdmin`) for cross-endpoint orchestration
 
 ### What Goes Where
@@ -231,7 +232,7 @@ quality checker.
 | **Examples** | Should include code or prompt/response examples |
 | **Code Block Tags** | All code blocks should have language tags (```bash, ```sql, etc.) |
 | **Description Quality** | Should start with action verb, mention technologies |
-| **Naming Convention** | Should follow `{endpoint}-authoring-{access}` or `{endpoint}-consumption-{access}` pattern |
+| **Naming Convention** | Should follow `{endpoint}-authoring-{access}`, `{endpoint}-consumption-{access}`, or `{endpoint}-monitoring-{access}` pattern |
 | **External Links** | URLs should be accessible (sampled, rate-limited) |
 
 ### Running Locally
