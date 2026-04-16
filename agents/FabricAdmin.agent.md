@@ -10,6 +10,7 @@ delegates_to:
 - spark-consumption-cli
 - sqldw-authoring-cli
 - sqldw-consumption-cli
+- sqldw-monitoring-cli
 - eventhouse-authoring-cli
 - eventhouse-consumption-cli
 - powerbi-authoring-cli

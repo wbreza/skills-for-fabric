@@ -58,5 +58,11 @@
     "prompt": "Connect to the semantic model nyctaxi_yellow_directlake in the FabricCLI-PowerBI-Tests workspace. Trigger a refresh of the model, then retrieve and display its refresh history. If the most recent refresh occurred less than one minute ago, print 'refreshed < 1 min ago.'",
     "expectedSkills": ["powerbi-authoring-cli"],
     "expectedResults": ["ViaApi", "Completed", "refreshed < 1 min ago"]
+  },
+  {
+    "name": "sqldw-monitoring-slow-queries",
+    "prompt": "Using the MSSales warehouse in the MSSales workspace on my MSIT Fabric, run a DW slow query analysis from queryinsights and show me the top 5 slowest queries.",
+    "expectedSkills": ["sqldw-monitoring-cli"],
+    "expectedResults": ["long_running_queries", "elapsed_time"]
   }
 ]

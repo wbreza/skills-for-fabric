@@ -47,6 +47,7 @@ Fabric REST APIs: https://learn.microsoft.com/en-us/rest/api/fabric/articles/
 - REST APIs for programmatic management
 - Pipelines for orchestration
 - Parameterize everything for reusability
+- Warehouse monitoring skill: `skills/sqldw-monitoring-cli/SKILL.md` — performance diagnostics, slow queries, query insights
 
 ## Constraints
 

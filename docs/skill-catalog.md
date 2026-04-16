@@ -8,7 +8,7 @@
   
   Or commit your changes - the pre-commit hook will regenerate this file.
   
-  Last generated: 2026-04-16 11:14 UTC
+  Last generated: 2026-04-16 14:28 UTC
 -->
 
 # Skill Catalog
@@ -38,6 +38,7 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 | [spark-consumption-cli](#spark-consumption-cli) | Consumption | Analyze lakehouse data interactively using Fabric Livy sessi... |
 | [sqldw-authoring-cli](#sqldw-authoring-cli) | Authoring | Execute authoring T-SQL (DDL, DML, data ingestion, transacti... |
 | [sqldw-consumption-cli](#sqldw-consumption-cli) | Consumption | Execute read-only T-SQL queries against Fabric Data Warehous... |
+| [sqldw-monitoring-cli](#sqldw-monitoring-cli) | Monitoring | Analyze Fabric Data Warehouse performance via CLI using sqlc... |
 | [synapse-migration](#synapse-migration) | Authoring | Port Azure Synapse Analytics notebooks, SQL pools, and pipel... |
 
 ---
@@ -162,6 +163,16 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 
 ---
 
+## sqldw-monitoring-cli
+
+**Type:** Monitoring
+
+**Purpose:** Analyze Fabric Data Warehouse performance via CLI using sqlcmd and queryinsights views. Diagnose slow queries, SQL pool pressure, cache coldness, and recommend clustering keys.
+
+**Location:** `skills/sqldw-monitoring-cli/`
+
+---
+
 ## synapse-migration
 
 **Type:** Authoring
@@ -182,6 +193,7 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 | Consumption | eventhouse-consumption-cli, powerbi-consumption-cli, spark-consumption-cli, sqldw-consumption-cli |
 | End-to-End | e2e-medallion-architecture |
 | General | databricks-migration |
+| Monitoring | sqldw-monitoring-cli |
 | Utility | check-updates |
 
 ---

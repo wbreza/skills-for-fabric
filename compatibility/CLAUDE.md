@@ -59,6 +59,9 @@ https://learn.microsoft.com/en-us/rest/api/fabric/articles/
 - **Warehouse**: T-SQL data warehouse
   - Docs: https://learn.microsoft.com/en-us/fabric/data-warehouse/data-warehousing
   - Note: Limited T-SQL surface area - check supported features
+  - Authoring skill: `skills/sqldw-authoring-cli/SKILL.md` — DDL, DML, ingestion, schema changes
+  - Consumption skill: `skills/sqldw-consumption-cli/SKILL.md` — read-only T-SQL queries
+  - Monitoring skill: `skills/sqldw-monitoring-cli/SKILL.md` — performance diagnostics, slow queries, query insights
 
 ### Data Integration
 - **Pipelines**: Orchestration and data movement

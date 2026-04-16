@@ -1,8 +1,8 @@
 {
   "overall_status": "WARNING",
-  "files_scanned": 13,
+  "files_scanned": 14,
   "critical_count": 0,
-  "warning_count": 19,
+  "warning_count": 21,
   "semantic_conflicts": [],
   "duplicate_triggers": [],
   "ambiguous_triggers": [
@@ -50,9 +50,13 @@
         {
           "skill": "sqldw-consumption-cli",
           "match": "description contains \"sql query\""
+        },
+        {
+          "skill": "sqldw-monitoring-cli",
+          "match": "description contains \"query\""
         }
       ],
-      "ambiguity": "Could match 3 skills"
+      "ambiguity": "Could match 4 skills"
     },
     {
       "trigger_phrase": "explore data",
@@ -82,9 +86,13 @@
         {
           "skill": "sqldw-consumption-cli",
           "match": "description contains \"query\""
+        },
+        {
+          "skill": "sqldw-monitoring-cli",
+          "match": "description contains \"query\""
         }
       ],
-      "ambiguity": "Could match 3 skills"
+      "ambiguity": "Could match 4 skills"
     }
   ],
   "broken_references": [],
@@ -105,7 +113,7 @@
     },
     {
       "skill": "databricks-migration",
-      "message": "Consider naming pattern: {endpoint}-authoring-{access}, {endpoint}-consumption-{access}, or {endpoint}-monitoring-{access}"
+      "message": "Consider naming pattern: {endpoint}-authoring-{access} or {endpoint}-consumption-{access}"
     },
     {
       "skill": "databricks-migration",
@@ -125,7 +133,7 @@
     },
     {
       "skill": "hdinsight-migration",
-      "message": "Consider naming pattern: {endpoint}-authoring-{access}, {endpoint}-consumption-{access}, or {endpoint}-monitoring-{access}"
+      "message": "Consider naming pattern: {endpoint}-authoring-{access} or {endpoint}-consumption-{access}"
     },
     {
       "skill": "powerbi-authoring-cli",
@@ -133,11 +141,19 @@
     },
     {
       "skill": "powerbi-authoring-cli",
-      "message": "Link may be broken (HTTP 401): https://onelake.dfs.fabric.microsoft.com/<WorkspaceId..."
+      "message": "Link may be broken (HTTP 403): https://api.powerbi.com/v1.0/myorg/groups/$WS_ID/datasets/$D..."
+    },
+    {
+      "skill": "powerbi-authoring-cli",
+      "message": "Link may be broken (HTTP 404): https://api.powerbi.com/v1.0/myorg\"..."
     },
     {
       "skill": "sqldw-authoring-cli",
       "message": "Description approaching limit (904/1023 chars) - consider shortening"
+    },
+    {
+      "skill": "sqldw-monitoring-cli",
+      "message": "Consider naming pattern: {endpoint}-authoring-{access} or {endpoint}-consumption-{access}"
     },
     {
       "skill": "synapse-migration",
@@ -145,7 +161,7 @@
     },
     {
       "skill": "synapse-migration",
-      "message": "Consider naming pattern: {endpoint}-authoring-{access}, {endpoint}-consumption-{access}, or {endpoint}-monitoring-{access}"
+      "message": "Consider naming pattern: {endpoint}-authoring-{access} or {endpoint}-consumption-{access}"
     },
     {
       "skill": "synapse-migration",
@@ -333,6 +349,21 @@
         "issues": []
       }
     },
+    "sqldw-monitoring-cli": {
+      "encoding": [],
+      "has_frontmatter": true,
+      "has_name": true,
+      "has_description": true,
+      "has_update_notice": true,
+      "has_must_prefer_avoid": true,
+      "has_examples": true,
+      "code_blocks_tagged": true,
+      "untagged_code_blocks": 0,
+      "common_infra": {
+        "has_issues": false,
+        "issues": []
+      }
+    },
     "synapse-migration": {
       "encoding": [],
       "has_frontmatter": true,
@@ -351,119 +382,128 @@
   },
   "token_costs": {
     "check-updates": {
-      "total": 2026,
+      "total": 1959,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 2026
+          "tokens": 1959
         }
       ]
     },
     "databricks-migration": {
-      "total": 4028,
+      "total": 3879,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 4028
+          "tokens": 3879
         }
       ]
     },
     "e2e-medallion-architecture": {
-      "total": 5442,
+      "total": 4960,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 5442
+          "tokens": 4960
         }
       ]
     },
     "eventhouse-authoring-cli": {
-      "total": 6282,
+      "total": 6640,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 6282
+          "tokens": 6640
         }
       ]
     },
     "eventhouse-consumption-cli": {
-      "total": 4588,
+      "total": 4834,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 4588
+          "tokens": 4834
         }
       ]
     },
     "hdinsight-migration": {
-      "total": 3290,
+      "total": 3252,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 3290
+          "tokens": 3252
         }
       ]
     },
     "powerbi-authoring-cli": {
-      "total": 9765,
+      "total": 9972,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 9765
+          "tokens": 9972
         }
       ]
     },
     "powerbi-consumption-cli": {
-      "total": 3764,
+      "total": 3801,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 3764
+          "tokens": 3801
         }
       ]
     },
     "spark-authoring-cli": {
-      "total": 5346,
+      "total": 5168,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 5346
+          "tokens": 5168
         }
       ]
     },
     "spark-consumption-cli": {
-      "total": 3063,
+      "total": 3152,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 3063
+          "tokens": 3152
         }
       ]
     },
     "sqldw-authoring-cli": {
-      "total": 5419,
+      "total": 5799,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 5419
+          "tokens": 5799
         }
       ]
     },
     "sqldw-consumption-cli": {
-      "total": 4334,
+      "total": 4548,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 4334
+          "tokens": 4548
+        }
+      ]
+    },
+    "sqldw-monitoring-cli": {
+      "total": 5187,
+      "files": [
+        {
+          "path": "SKILL.md",
+          "tokens": 5187
         }
       ]
     },
     "synapse-migration": {
-      "total": 2851,
+      "total": 2696,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 2851
+          "tokens": 2696
         }
       ]
     }
@@ -473,14 +513,14 @@
       "severity": "WARNING",
       "skill": "powerbi-authoring-cli",
       "category": "token_cost",
-      "message": "Skill uses 9,765 tokens (>8,000) - consider splitting or trimming",
+      "message": "Skill uses 9,972 tokens (>8,000) - consider splitting or trimming",
       "impact": "Moderate token costs may impact performance"
     },
     {
       "severity": "WARNING",
       "skill": null,
       "category": "token_cost",
-      "message": "Total token cost across all skills is 60,198 (>50,000)",
+      "message": "Total token cost across all skills is 65,847 (>50,000)",
       "impact": "High aggregate costs if multiple skills are loaded"
     },
     {
@@ -494,7 +534,7 @@
       "severity": "WARNING",
       "skill": null,
       "category": "disambiguation",
-      "message": "Trigger \"run sql\" matches multiple skills: eventhouse-consumption-cli, powerbi-consumption-cli, sqldw-consumption-cli",
+      "message": "Trigger \"run sql\" matches multiple skills: eventhouse-consumption-cli, powerbi-consumption-cli, sqldw-consumption-cli, sqldw-monitoring-cli",
       "impact": "May cause incorrect skill routing"
     },
     {
@@ -508,7 +548,7 @@
       "severity": "WARNING",
       "skill": null,
       "category": "disambiguation",
-      "message": "Trigger \"query\" matches multiple skills: eventhouse-consumption-cli, powerbi-consumption-cli, sqldw-consumption-cli",
+      "message": "Trigger \"query\" matches multiple skills: eventhouse-consumption-cli, powerbi-consumption-cli, sqldw-consumption-cli, sqldw-monitoring-cli",
       "impact": "May cause incorrect skill routing"
     }
   ],
@@ -525,6 +565,7 @@
       "spark-consumption-cli",
       "sqldw-authoring-cli",
       "sqldw-consumption-cli",
+      "sqldw-monitoring-cli",
       "synapse-migration"
     ],
     "matrix": [
@@ -540,6 +581,7 @@
         0.05,
         0.08,
         0.08,
+        0.05,
         0.17
       ],
       [
@@ -554,6 +596,7 @@
         0.13,
         0.08,
         0.09,
+        0.06,
         0.13
       ],
       [
@@ -568,6 +611,7 @@
         0.04,
         0.26,
         0.16,
+        0.09,
         0.07
       ],
       [
@@ -582,6 +626,7 @@
         0.1,
         0.11,
         0.23,
+        0.08,
         0.06
       ],
       [
@@ -596,6 +641,7 @@
         0.05,
         0.08,
         0.07,
+        0.04,
         0.19
       ],
       [
@@ -610,6 +656,7 @@
         0.05,
         0.13,
         0.09,
+        0.06,
         0.06
       ],
       [
@@ -624,6 +671,7 @@
         0.06,
         0.08,
         0.14,
+        0.09,
         0.05
       ],
       [
@@ -638,6 +686,7 @@
         0.13,
         0.09,
         0.09,
+        0.06,
         0.14
       ],
       [
@@ -652,6 +701,7 @@
         1.0,
         0.08,
         0.14,
+        0.1,
         0.08
       ],
       [
@@ -666,6 +716,7 @@
         0.08,
         1.0,
         0.17,
+        0.09,
         0.11
       ],
       [
@@ -680,7 +731,23 @@
         0.14,
         0.17,
         1.0,
+        0.12,
         0.08
+      ],
+      [
+        0.05,
+        0.06,
+        0.09,
+        0.08,
+        0.04,
+        0.06,
+        0.09,
+        0.06,
+        0.1,
+        0.09,
+        0.12,
+        1.0,
+        0.07
       ],
       [
         0.17,
@@ -694,6 +761,7 @@
         0.08,
         0.11,
         0.08,
+        0.07,
         1.0
       ]
     ]

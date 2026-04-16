@@ -9,6 +9,7 @@ delegates_to:
   - spark-consumption-cli
   - sqldw-authoring-cli
   - sqldw-consumption-cli
+  - sqldw-monitoring-cli
   - eventhouse-authoring-cli
   - eventhouse-consumption-cli
   - powerbi-authoring-cli
@@ -43,7 +44,8 @@ Route to specialized skills for endpoint-specific implementation:
 - spark-consumption-cli for interactive Spark analysis
 - sqldw-authoring-cli for T-SQL authoring and warehouse object changes
 - sqldw-consumption-cli for read-only T-SQL analytics and exploration
-- eventhouse-authoring-cli for KQL management commands — table management, ingestion, policies, materialized views, functions
+- sqldw-monitoring-cli for DW performance diagnostics, slow query analysis, and query insights
+- eventhouse-authoring-clifor KQL management commands — table management, ingestion, policies, materialized views, functions
 - eventhouse-consumption-cli for read-only KQL queries against Eventhouse / KQL Databases
 - powerbi-authoring-cli for semantic model creation, TMDL deployment, refresh, and permissions via REST APIs
 - powerbi-consumption-cli for read-only DAX queries and semantic model metadata discovery

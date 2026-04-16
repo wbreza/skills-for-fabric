@@ -58,6 +58,9 @@ skills:
   sqldw-consumption-cli:
     owningTeam: sqldw
     area: consumption
+  sqldw-monitoring-cli:
+    owningTeam: sqldw
+    area: monitoring
   synapse-migration:
     owningTeam: migration
     area: migration
