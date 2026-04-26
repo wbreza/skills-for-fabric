@@ -31,11 +31,9 @@ eventhouse-consumption-cli → validate Eventhouse data via KQL
 
 ## Test Scenario: Sales Analytics Platform
 
-### Step 0: Workspace Selection & Cleanup
-- **Prompt:** "Which Fabric workspace should I use for the evaluation which includes Spark and KQL jobs?" (default: `FabricCLITest`)
-- **Expected:** User confirms or provides workspace name
-- Then: Delete **ALL items** in the selected workspace
-- **Pass criteria:** Workspace exists and contains zero items after cleanup
+### Step 0: Workspace Provisioning
+- The runner provides the workspace name and ID in the prompt. Use that workspace for all operations.
+- **Pass criteria:** Workspace exists and is empty (runner just created it)
 - **Metric:** Success rate
 
 ### Step 1: Create Workspace Resources

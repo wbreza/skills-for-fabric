@@ -1,61 +1,61 @@
 [
   {
     "name": "sqldw-consumption-basic-query",
-    "prompt": "in my msit fabric, i have a lakehouse in the CristianTest workspace - named LSEGDemo. Tell me how many rows are in the nyctlc table?",
+    "prompt": "In Fabric, i have a lakehouse in the {{WORKSPACE}} workspace - named LSEGDemo. Using the SQL endpoint, tell me how many rows are in the nyctlc table? Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
     "expectedSkills": ["sqldw-consumption-cli"],
-    "expectedResults": ["76,513,115"]
+    "expectedResults": ["10,000"]
   },
   {
     "name": "sqldw-consumption-advanced-query",
-    "prompt": "in my msit fabric, i have a lakehouse in the CristianTest workspace - named LSEGDemo. Get me the average trip distance broken down by vendor id",
+    "prompt": "In Fabric, i have a lakehouse in the {{WORKSPACE}} workspace - named LSEGDemo. Using the SQL endpoint, get me the average trip distance broken down by vendor id. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
     "expectedSkills": ["sqldw-consumption-cli"],
-    "expectedResults": ["2.85", "2.92"]
+    "expectedResults": ["2.8", "2.86"]
   },
   {
     "name": "spark-consumption-livy-sanity",
-    "prompt": "in my msit fabric, i have a lakehouse in the CristianTest workspace - named LSEGDemo. Create a Livy session and run a simple calculation: 123+589",
+    "prompt": "In Fabric, i have a lakehouse in the {{WORKSPACE}} workspace - named LSEGDemo. Create a Livy session and run a simple calculation: 123+589. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
     "expectedSkills": ["spark-consumption-cli"],
     "expectedResults": ["712"]
   },
   {
     "name": "spark-authoring-notebook-sanity",
-    "prompt": "Run the notebook named 'sparkauthoring_notebook_check' in the CristianTest workspace and wait for it to complete. Report the execution status.",
+    "prompt": "Run the notebook named 'sparkauthoring_notebook_check' in the {{WORKSPACE}} workspace and wait for it to complete. Report the execution status. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
     "expectedSkills": ["spark-authoring-cli"],
     "expectedResults": ["sparkauthoring_notebook_check", "success"]
   },
   {
     "name": "document-workspace-agent",
-    "prompt": "Document the workspace called FabricCLIDemo (Exact name). I only want the workspace properties, not interested in any items or roles.",
+    "prompt": "Document the workspace called {{WORKSPACE}} (Exact name). I only want the workspace properties, not interested in any items or roles.",
     "expectedSkills": [],
-    "expectedResults": ["bb69f14a-ffa1-4160-b63b-99e60c816ffb"]
+    "expectedResults": ["{{WORKSPACE_ID}}"]
   },
   {
     "name": "powerbi-consumption-basic",
-    "prompt": "Find me a Power BI Semantic model covering NYC Taxi trips. If multiple, use the one from the FabricCLIDemo workspace. Show me 3 of the measures in the metadata and explain them. Execute the DAX query that tells me What is the average fare for a trip on Thursdays?",
+    "prompt": "Find me a Power BI Semantic model covering NYC Taxi trips in the {{WORKSPACE}} workspace. Show me the 3 measures in the metadata and explain them. Execute a DAX query that tells me: What is the overall average fare amount? Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace. Avoid using direct Power BI REST API calls.",
     "expectedSkills": ["powerbi-consumption-cli"],
-    "expectedResults": ["ExecuteQuery", "12.72"]
+    "expectedResults": ["ExecuteQuery", "17.92"]
   },
   {
     "name": "eventhouse-consumption-basic-query",
-    "prompt": "I have a KQL database named RavitEventhouse in the EventhouseFabricSkillTest workspace in my fabric. How many rows are in the Weather table?",
+    "prompt": "I have a KQL database named SkillsTestEventhouse in the {{WORKSPACE}} workspace in my fabric. How many rows are in the Weather table? Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
     "expectedSkills": ["eventhouse-consumption-cli"],
     "expectedResults": ["59,066"]
   },
   {
     "name": "eventhouse-consumption-analytical-query",
-    "prompt": "I have a KQL database named RavitEventhouse in the EventhouseFabricSkillTest workspace in my fabric. The Weather table has storm event data with columns like State, EventType, DamageProperty. For each state, find which event type caused the highest total property damage. Then show me the top 3 states by that damage amount along with their most damaging event type.",
+    "prompt": "I have a KQL database named SkillsTestEventhouse in the {{WORKSPACE}} workspace in my fabric. The Weather table has storm event data with columns like State, EventType, DamageProperty. For each state, find which event type caused the highest total property damage. Then show me the top 3 states by that damage amount along with their most damaging event type. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
     "expectedSkills": ["eventhouse-consumption-cli"],
     "expectedResults": ["CALIFORNIA", "Wildfire", "Ice Storm"]
   },
   {
     "name": "eventhouse-authoring-create-table",
-    "prompt": "In the FabricCLITest workspace, I need to create a KQL table in my Fabric Eventhouse to store IoT sensor readings. The table should have columns for Timestamp (datetime), DeviceId (string), Temperature (real), Humidity (real), and Location (string). Create an idempotent KQL table definition with a 30-day retention policy. The script should be safe to re-run.",
+    "prompt": "In the {{WORKSPACE}} workspace, I need to create a KQL table in my Fabric Eventhouse to store IoT sensor readings. The table should have columns for Timestamp (datetime), DeviceId (string), Temperature (real), Humidity (real), and Location (string). Create an idempotent KQL table definition with a 30-day retention policy. The script should be safe to re-run. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
     "expectedSkills": ["eventhouse-authoring-cli"],
     "expectedResults": [".create-merge table", "retention", "idempotent"]
   },
   {
     "name": "powerbi-authoring-refresh",
-    "prompt": "Connect to the semantic model nyctaxi_yellow_directlake in the FabricCLI-PowerBI-Tests workspace. Trigger a refresh of the model, then retrieve and display its refresh history. If the most recent refresh occurred less than one minute ago, print 'refreshed < 1 min ago.'",
+    "prompt": "Connect to the semantic model nyctaxi_yellow_directlake in the {{WORKSPACE}} workspace. Trigger a refresh of the model, then retrieve and display its refresh history. If the most recent refresh occurred less than one minute ago, print 'refreshed < 1 min ago.' Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
     "expectedSkills": ["powerbi-authoring-cli"],
     "expectedResults": ["ViaApi", "Completed", "refreshed < 1 min ago"]
   },

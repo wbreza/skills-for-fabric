@@ -1,0 +1,816 @@
+#!/usr/bin/env python3
+"""
+End-to-end smoke test environment setup.
+
+1. Interactive login to the test tenant
+2. Discover available Fabric capacity
+3. Create a timestamped workspace
+4. Create a lakehouse in the workspace
+5. Create a test notebook attached to the lakehouse
+6. Upload sample data and load into Delta table
+7. Create an Eventhouse with KQL database and load Storm Events data
+
+Usage:
+    python setup_test_env.py
+    python setup_test_env.py --tenant E2EAPIMSIT2.onmicrosoft.com
+    python setup_test_env.py --tenant E2EAPIMSIT2.onmicrosoft.com --skip-login
+    python setup_test_env.py --capacity-id <guid>  # skip capacity discovery
+"""
+
+import argparse
+import base64
+import json
+import os
+import subprocess
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError
+
+# On Windows, az CLI is az.cmd — need shell=True for subprocess
+_SHELL = os.name == "nt"
+FABRIC_API = "https://api.fabric.microsoft.com/v1"
+FABRIC_RESOURCE = "https://api.fabric.microsoft.com"
+KUSTO_RESOURCE = "https://kusto.kusto.windows.net"
+TABLE_NAME = "nyctlc"
+WEATHER_TABLE = "Weather"
+STORM_EVENTS_URL = "https://kustosamples.blob.core.windows.net/samplefiles/StormEvents.csv"
+NOTEBOOK_NAME = "sparkauthoring_notebook_check"
+SEMANTIC_MODEL_NAME = "nyctaxi_yellow_directlake"
+
+
+def _build_notebook_ipynb(workspace_id: str, lakehouse_id: str, lakehouse_name: str) -> str:
+    """Return a .ipynb JSON string for the test notebook."""
+    notebook = {
+        "nbformat": 4,
+        "nbformat_minor": 5,
+        "metadata": {
+            "language_info": {"name": "python"},
+            "trident": {
+                "lakehouse": {
+                    "default_lakehouse": lakehouse_id,
+                    "default_lakehouse_name": lakehouse_name,
+                    "default_lakehouse_workspace_id": workspace_id,
+                    "known_lakehouses": [{"id": lakehouse_id}],
+                }
+            },
+        },
+        "cells": [
+            {
+                "cell_type": "code",
+                "source": [
+                    "df = spark.table('nyctlc')\n",
+                    "df_filtered = df.filter('trip_distance > 1000')\n",
+                    "df_sample = df_filtered.limit(100)\n",
+                    "print(f'Sanity check complete. Sampled {df_sample.count()} records.')",
+                ],
+                "metadata": {},
+                "outputs": [],
+                "execution_count": None,
+            }
+        ],
+    }
+    return json.dumps(notebook)
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+def run_az(*args, check=True) -> subprocess.CompletedProcess:
+    """Run an az CLI command."""
+    cmd = ["az"] + list(args)
+    return subprocess.run(cmd, capture_output=True, text=True, check=check, shell=_SHELL)
+
+
+def get_token() -> str:
+    """Get Fabric API access token."""
+    result = run_az("account", "get-access-token", "--resource", FABRIC_RESOURCE)
+    return json.loads(result.stdout)["accessToken"]
+
+
+def api(method: str, path: str, token: str, body: dict = None,
+        retries: int = 5, backoff: int = 30) -> dict | None:
+    """Call Fabric REST API with retry on throttling."""
+    url = f"{FABRIC_API}{path}" if path.startswith("/") else path
+
+    for attempt in range(retries):
+        data = json.dumps(body).encode("utf-8") if body else None
+        req = Request(url, data=data, method=method.upper(),
+                      headers={"Authorization": f"Bearer {token}",
+                               "Content-Type": "application/json"})
+
+        try:
+            with urlopen(req) as resp:
+                resp_body = resp.read().decode("utf-8")
+                return json.loads(resp_body) if resp_body.strip() else {}
+        except HTTPError as e:
+            error_body = e.read().decode("utf-8", errors="replace")
+            if "CapacityLimitExceeded" in error_body and attempt < retries - 1:
+                wait = backoff * (2 ** attempt)
+                print(f"  Throttled. Retrying in {wait}s (attempt {attempt + 2}/{retries})...")
+                time.sleep(wait)
+                continue
+
+            print(f"  API error ({e.code}): {error_body.strip()}", file=sys.stderr)
+            return None
+
+    print(f"  Exhausted {retries} retries.", file=sys.stderr)
+    return None
+
+
+def api_lro(method: str, path: str, token: str, body: dict = None,
+            timeout: int = 300) -> dict | None:
+    """Call Fabric REST API that returns a 202 Long-Running Operation.
+
+    Polls the operation Location URL until completion, then returns
+    the operation result.
+    """
+    url = f"{FABRIC_API}{path}" if path.startswith("/") else path
+    data = json.dumps(body).encode("utf-8") if body else None
+    req = Request(url, data=data, method=method.upper(),
+                  headers={"Authorization": f"Bearer {token}",
+                           "Content-Type": "application/json"})
+
+    try:
+        with urlopen(req) as resp:
+            # 201 = created directly (no LRO)
+            if resp.status == 201:
+                rb = resp.read().decode("utf-8")
+                return json.loads(rb) if rb.strip() and rb.strip() != "null" else {}
+
+            # 202 = Long-Running Operation
+            location = resp.headers.get("Location")
+            retry_after = int(resp.headers.get("Retry-After", "5"))
+            resp.read()  # drain body
+
+            if not location:
+                print("  WARNING: 202 response but no Location header.", file=sys.stderr)
+                return {}
+
+            # Poll operation status
+            elapsed = 0
+            while elapsed < timeout:
+                time.sleep(retry_after)
+                elapsed += retry_after
+                poll_req = Request(location, method="GET",
+                                   headers={"Authorization": f"Bearer {token}"})
+                try:
+                    with urlopen(poll_req) as poll_resp:
+                        poll_body = poll_resp.read().decode("utf-8")
+                        result = json.loads(poll_body) if poll_body.strip() and poll_body.strip() != "null" else {}
+                        status = result.get("status", "")
+                        if status == "Succeeded":
+                            # Try to get the created resource from the operation result URL
+                            result_url = location.rstrip("/") + "/result"
+                            try:
+                                res_req = Request(result_url, method="GET",
+                                                  headers={"Authorization": f"Bearer {token}"})
+                                with urlopen(res_req) as res_resp:
+                                    res_body = res_resp.read().decode("utf-8")
+                                    if res_body.strip() and res_body.strip() != "null":
+                                        return json.loads(res_body)
+                            except HTTPError:
+                                pass
+                            return result
+                        elif status in ("Failed", "Cancelled"):
+                            error = result.get("error", {})
+                            print(f"  LRO {status}: {error}", file=sys.stderr)
+                            return None
+                        # else Running — keep polling
+                except HTTPError as e:
+                    e.read()
+                    # Transient error during poll — keep trying
+                    continue
+
+            print(f"  LRO timed out after {timeout}s.", file=sys.stderr)
+            return None
+
+    except HTTPError as e:
+        error_body = e.read().decode("utf-8", errors="replace")
+        print(f"  API error ({e.code}): {error_body[:500]}", file=sys.stderr)
+        return None
+
+
+def wait_for_capacity_assignment(workspace_id: str, token: str, timeout: int = 120) -> bool:
+    """Wait for workspace capacity assignment to complete."""
+    for _ in range(timeout // 5):
+        ws = api("get", f"/workspaces/{workspace_id}", token, retries=1)
+        if ws and ws.get("capacityAssignmentProgress") == "Completed":
+            return True
+        print("  Waiting for capacity assignment...")
+        time.sleep(5)
+    return False
+
+
+def get_kusto_token() -> str:
+    """Get Kusto data-plane access token."""
+    result = run_az("account", "get-access-token", "--resource", KUSTO_RESOURCE)
+    return json.loads(result.stdout)["accessToken"]
+
+
+def kql_execute(query_uri: str, database: str, command: str, kusto_token: str,
+                endpoint: str = "mgmt") -> dict | None:
+    """Execute a KQL management command or query via the Kusto REST API."""
+    url = f"{query_uri}/v1/rest/{endpoint}"
+    body = json.dumps({"db": database, "csl": command}).encode("utf-8")
+    req = Request(url, data=body, method="POST",
+                  headers={"Authorization": f"Bearer {kusto_token}",
+                           "Content-Type": "application/json"})
+    try:
+        with urlopen(req) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except HTTPError as e:
+        error_body = e.read().decode("utf-8", errors="replace")
+        print(f"  KQL error ({e.code}): {error_body[:500]}", file=sys.stderr)
+        return None
+
+
+def _build_model_bim(sql_connection_string: str, lakehouse_name: str) -> str:
+    """Return TMSL model.bim JSON for a Direct Lake semantic model over the nyctlc table."""
+    model = {
+        "compatibilityLevel": 1604,
+        "model": {
+            "culture": "en-US",
+            "defaultPowerBIDataSourceVersion": "powerBI_V3",
+            "expressions": [
+                {
+                    "name": "DatabaseQuery",
+                    "kind": "m",
+                    "expression": [
+                        "let",
+                        f'    database = Sql.Database("{sql_connection_string}", "{lakehouse_name}")',
+                        "in",
+                        "    database",
+                    ],
+                }
+            ],
+            "tables": [
+                {
+                    "name": "nyctlc",
+                    "columns": [
+                        {"name": "vendor_id", "dataType": "int64", "sourceColumn": "vendor_id", "summarizeBy": "none"},
+                        {"name": "tpep_pickup_datetime", "dataType": "dateTime", "sourceColumn": "tpep_pickup_datetime", "summarizeBy": "none"},
+                        {"name": "tpep_dropoff_datetime", "dataType": "dateTime", "sourceColumn": "tpep_dropoff_datetime", "summarizeBy": "none"},
+                        {"name": "passenger_count", "dataType": "double", "sourceColumn": "passenger_count", "summarizeBy": "sum"},
+                        {"name": "trip_distance", "dataType": "double", "sourceColumn": "trip_distance", "summarizeBy": "sum"},
+                        {"name": "ratecode_id", "dataType": "double", "sourceColumn": "ratecode_id", "summarizeBy": "none"},
+                        {"name": "store_and_fwd_flag", "dataType": "string", "sourceColumn": "store_and_fwd_flag", "summarizeBy": "none"},
+                        {"name": "pu_location_id", "dataType": "int64", "sourceColumn": "pu_location_id", "summarizeBy": "none"},
+                        {"name": "do_location_id", "dataType": "int64", "sourceColumn": "do_location_id", "summarizeBy": "none"},
+                        {"name": "payment_type", "dataType": "int64", "sourceColumn": "payment_type", "summarizeBy": "none"},
+                        {"name": "fare_amount", "dataType": "double", "sourceColumn": "fare_amount", "summarizeBy": "sum"},
+                        {"name": "extra", "dataType": "double", "sourceColumn": "extra", "summarizeBy": "sum"},
+                        {"name": "mta_tax", "dataType": "double", "sourceColumn": "mta_tax", "summarizeBy": "sum"},
+                        {"name": "tip_amount", "dataType": "double", "sourceColumn": "tip_amount", "summarizeBy": "sum"},
+                        {"name": "tolls_amount", "dataType": "double", "sourceColumn": "tolls_amount", "summarizeBy": "sum"},
+                        {"name": "improvement_surcharge", "dataType": "double", "sourceColumn": "improvement_surcharge", "summarizeBy": "sum"},
+                        {"name": "total_amount", "dataType": "double", "sourceColumn": "total_amount", "summarizeBy": "sum"},
+                        {"name": "congestion_surcharge", "dataType": "double", "sourceColumn": "congestion_surcharge", "summarizeBy": "sum"},
+                        {"name": "airport_fee", "dataType": "double", "sourceColumn": "airport_fee", "summarizeBy": "sum"},
+                    ],
+                    "partitions": [
+                        {
+                            "name": "nyctlc-partition",
+                            "mode": "directLake",
+                            "source": {
+                                "type": "entity",
+                                "entityName": "nyctlc",
+                                "expressionSource": "DatabaseQuery",
+                                "schemaName": "dbo",
+                            },
+                        }
+                    ],
+                    "measures": [
+                        {
+                            "name": "Total Trips",
+                            "expression": "COUNTROWS(nyctlc)",
+                            "formatString": "#,##0",
+                        },
+                        {
+                            "name": "Average Fare",
+                            "expression": "AVERAGE(nyctlc[fare_amount])",
+                            "formatString": "$#,##0.00",
+                        },
+                        {
+                            "name": "Average Trip Distance",
+                            "expression": "AVERAGE(nyctlc[trip_distance])",
+                            "formatString": "#,##0.00",
+                        },
+                    ],
+                }
+            ],
+        },
+    }
+    return json.dumps(model)
+
+
+def _load_lakehouse_data(workspace_id: str, lakehouse_id: str, csv_path, token: str) -> bool:
+    """Upload CSV to OneLake and load into Delta table via Livy/Spark.
+
+    Returns True if data was loaded successfully, False otherwise.
+    """
+    if not csv_path.exists():
+        print(f"WARNING: Sample CSV not found: {csv_path}")
+        print("  Skipping data load. Run generate_nyctlc_sample.py first.")
+        return False
+
+    print(f"=== Step 6: Upload and load data ===\n")
+
+    # 5a: Upload CSV to OneLake Files
+    storage_token_result = run_az("account", "get-access-token",
+                                  "--resource", "https://storage.azure.com", check=False)
+    if storage_token_result.returncode != 0:
+        print(f"  Failed to get OneLake token: {storage_token_result.stderr.strip()}", file=sys.stderr)
+        return False
+    storage_token = json.loads(storage_token_result.stdout)["accessToken"]
+
+    ws_info = api("get", f"/workspaces/{workspace_id}", token)
+    onelake_dfs = "https://onelake.dfs.fabric.microsoft.com"
+    if ws_info and "oneLakeEndpoints" in ws_info:
+        onelake_dfs = ws_info["oneLakeEndpoints"].get("dfsEndpoint", onelake_dfs)
+
+    onelake_url = f"{onelake_dfs}/{workspace_id}/{lakehouse_id}/Files/{csv_path.name}"
+    print(f"  Uploading {csv_path.name} to OneLake...")
+
+    try:
+        req = Request(f"{onelake_url}?resource=file", method="PUT",
+                      headers={"Authorization": f"Bearer {storage_token}"})
+        urlopen(req)
+    except HTTPError as e:
+        print(f"  Upload create failed: {e.code} {e.reason}", file=sys.stderr)
+        return False
+
+    file_data = csv_path.read_bytes()
+    file_size = len(file_data)
+    try:
+        req = Request(f"{onelake_url}?position=0&action=append", data=file_data, method="PATCH",
+                      headers={"Authorization": f"Bearer {storage_token}",
+                               "Content-Type": "application/octet-stream",
+                               "Content-Length": str(file_size)})
+        urlopen(req)
+    except HTTPError as e:
+        print(f"  Upload append failed: {e.code} {e.reason}", file=sys.stderr)
+        return False
+
+    try:
+        req = Request(f"{onelake_url}?position={file_size}&action=flush", method="PATCH",
+                      headers={"Authorization": f"Bearer {storage_token}"})
+        urlopen(req)
+    except HTTPError as e:
+        print(f"  Upload flush failed: {e.code} {e.reason}", file=sys.stderr)
+        return False
+
+    print(f"  Uploaded ({file_size / 1024:.1f} KB)\n")
+
+    # 5b: Load into Delta table via Livy/Spark
+    print("  Creating Livy session...")
+    livy_base = (f"{FABRIC_API}/workspaces/{workspace_id}/lakehouses/{lakehouse_id}"
+                 "/livyApi/versions/2023-12-01/sessions")
+    session = api("post", livy_base, token, {"kind": "pyspark"})
+    if not session or "id" not in session:
+        print(f"  Failed to create Livy session: {session}", file=sys.stderr)
+        return False
+
+    session_id = session["id"]
+    session_url = f"{livy_base}/{session_id}"
+
+    for _ in range(60):
+        status = api("get", session_url, token, retries=1)
+        if status and status.get("state") == "idle":
+            break
+        print("  Waiting for Livy session to start...")
+        time.sleep(5)
+    else:
+        print("  Livy session did not start in time.", file=sys.stderr)
+        api("delete", session_url, token, retries=1)
+        return False
+
+    print("  Livy session ready. Running Spark load...")
+
+    spark_code = (
+        f'csv_path = "abfss://{workspace_id}@onelake.dfs.fabric.microsoft.com'
+        f'/{lakehouse_id}/Files/{csv_path.name}"\n'
+        f'df = spark.read.option("header", "true").option("inferSchema", "true").csv(csv_path)\n'
+        f'df.write.mode("overwrite").format("delta").saveAsTable("{TABLE_NAME}")\n'
+        f'print(f"Loaded {{df.count()}} rows into {TABLE_NAME}")\n'
+    )
+
+    stmt = api("post", f"{session_url}/statements", token, {"code": spark_code, "kind": "pyspark"})
+    if not stmt or "id" not in stmt:
+        print(f"  Failed to submit Spark statement: {stmt}", file=sys.stderr)
+        api("delete", session_url, token, retries=1)
+        return False
+
+    stmt_url = f"{session_url}/statements/{stmt['id']}"
+
+    loaded = False
+    for _ in range(120):
+        result = api("get", stmt_url, token, retries=1)
+        if result and result.get("state") == "available":
+            output = result.get("output", {})
+            if output.get("status") == "ok":
+                text = output.get("data", {}).get("text/plain", "")
+                print(f"  Spark output: {text.strip()}")
+                loaded = True
+            else:
+                traceback_lines = output.get("traceback", [])
+                print(f"  Spark error: {output.get('status')}", file=sys.stderr)
+                for line in traceback_lines[:10]:
+                    print(f"    {line}", file=sys.stderr)
+            break
+        time.sleep(3)
+
+    api("delete", session_url, token, retries=1)
+    print("  Livy session closed.\n")
+    return loaded
+
+
+# ---------------------------------------------------------------------------
+# Main workflow
+# ---------------------------------------------------------------------------
+
+def main():
+    parser = argparse.ArgumentParser(description="Setup smoke test environment")
+    parser.add_argument("--tenant", default="E2EAPIMSIT2.onmicrosoft.com",
+                        help="Azure AD tenant for login")
+    parser.add_argument("--skip-login", action="store_true",
+                        help="Skip interactive login (reuse existing session)")
+    parser.add_argument("--capacity-id", help="Fabric capacity ID (skip discovery)")
+    parser.add_argument("--lakehouse-name", default="LSEGDemo",
+                        help="Lakehouse name to create")
+    parser.add_argument("--eventhouse-name", default="SkillsTestEventhouse",
+                        help="Eventhouse / KQL database name to create")
+    parser.add_argument("--csv", type=Path,
+                        default=Path(__file__).parent / "nyctlc_sample.csv",
+                        help="Path to sample CSV")
+    parser.add_argument("--dry-run", action="store_true", help="Print plan only")
+    args = parser.parse_args()
+
+    timestamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+
+    workspace_name = f"skills-for-fabric-test-{timestamp}"
+
+    if args.dry_run:
+        print("DRY RUN:")
+        print(f"  Tenant: {args.tenant}")
+        print(f"  Workspace: {workspace_name}")
+        print(f"  Lakehouse: {args.lakehouse_name}")
+        print(f"  Eventhouse: {args.eventhouse_name}")
+        print(f"  CSV: {args.csv}")
+        return
+
+    # ------------------------------------------------------------------
+    # Step 1: Interactive login
+    # ------------------------------------------------------------------
+    if not args.skip_login:
+        print(f"=== Step 1: Login to {args.tenant} ===\n")
+        result = run_az("login", "--tenant", args.tenant, check=False)
+        if result.returncode != 0:
+            print(f"Login failed: {result.stderr}", file=sys.stderr)
+            sys.exit(1)
+        print("  Logged in successfully.\n")
+    else:
+        print("=== Step 1: Login (skipped) ===\n")
+
+    token = get_token()
+    print(f"  Token acquired.\n")
+
+    # ------------------------------------------------------------------
+    # Step 2: Discover capacity
+    # ------------------------------------------------------------------
+    print("=== Step 2: Discover Fabric capacity ===\n")
+    capacity_id = args.capacity_id
+
+    if not capacity_id:
+        caps = api("get", "/capacities", token)
+        if not caps or "value" not in caps or not caps["value"]:
+            print("ERROR: No Fabric capacities found for this account.", file=sys.stderr)
+            print("The test user needs access to at least one Fabric capacity.", file=sys.stderr)
+            sys.exit(1)
+
+        # Pick the first active capacity
+        for cap in caps["value"]:
+            state = cap.get("state", "Unknown")
+            print(f"  Found: {cap['displayName']} (id={cap['id']}, sku={cap.get('sku', '?')}, state={state})")
+            if state == "Active" and not capacity_id:
+                capacity_id = cap["id"]
+
+        if not capacity_id:
+            print("ERROR: No active capacity found.", file=sys.stderr)
+            sys.exit(1)
+
+    print(f"  Using capacity: {capacity_id}\n")
+
+    # ------------------------------------------------------------------
+    # Step 3: Create workspace
+    # ------------------------------------------------------------------
+    print(f"=== Step 3: Create workspace '{workspace_name}' ===\n")
+    ws = api("post", "/workspaces", token, {
+        "displayName": workspace_name,
+        "capacityId": capacity_id,
+    })
+    if not ws or "id" not in ws:
+        print(f"ERROR: Failed to create workspace: {ws}", file=sys.stderr)
+        sys.exit(1)
+
+    workspace_id = ws["id"]
+    print(f"  Created: {workspace_name}")
+    print(f"  ID: {workspace_id}")
+
+    # Wait for capacity assignment
+    if not wait_for_capacity_assignment(workspace_id, token):
+        print("WARNING: Capacity assignment not confirmed. Proceeding anyway...")
+    else:
+        print(f"  Capacity assigned.\n")
+
+    # ------------------------------------------------------------------
+    # Step 4: Create lakehouse
+    # ------------------------------------------------------------------
+    print(f"=== Step 4: Create lakehouse '{args.lakehouse_name}' ===\n")
+    lh = api("post", f"/workspaces/{workspace_id}/items", token, {
+        "displayName": args.lakehouse_name,
+        "type": "Lakehouse",
+    })
+    if not lh or "id" not in lh:
+        print(f"ERROR: Failed to create lakehouse: {lh}", file=sys.stderr)
+        sys.exit(1)
+
+    lakehouse_id = lh["id"]
+    print(f"  Created: {args.lakehouse_name}")
+    print(f"  ID: {lakehouse_id}\n")
+
+    # ------------------------------------------------------------------
+    # Step 5: Create test notebook
+    # ------------------------------------------------------------------
+    print(f"=== Step 5: Create notebook '{NOTEBOOK_NAME}' ===\n")
+    nb_content = _build_notebook_ipynb(workspace_id, lakehouse_id, args.lakehouse_name)
+    nb_payload = base64.b64encode(nb_content.encode("utf-8")).decode("utf-8")
+
+    nb = api_lro("post", f"/workspaces/{workspace_id}/items", token, {
+        "displayName": NOTEBOOK_NAME,
+        "type": "Notebook",
+        "definition": {
+            "format": "ipynb",
+            "parts": [
+                {
+                    "path": "notebook-content.ipynb",
+                    "payload": nb_payload,
+                    "payloadType": "InlineBase64",
+                }
+            ],
+        },
+    })
+    if nb is not None:
+        print(f"  Created: {NOTEBOOK_NAME}\n")
+    else:
+        print(f"  WARNING: Failed to create notebook.", file=sys.stderr)
+
+    # ------------------------------------------------------------------
+    # Step 6: Upload CSV and load into Delta table
+    # ------------------------------------------------------------------
+    loaded = _load_lakehouse_data(workspace_id, lakehouse_id, args.csv, token)
+
+    # Wait for SQL endpoint to sync the new table
+    if loaded:
+        print("  Waiting for SQL endpoint to discover table...")
+        lh_detail = api("get", f"/workspaces/{workspace_id}/lakehouses/{lakehouse_id}", token)
+        sql_conn = None
+        if lh_detail:
+            sql_props = lh_detail.get("properties", {}).get("sqlEndpointProperties", {})
+            sql_conn = sql_props.get("connectionString")
+
+        if sql_conn:
+            for attempt in range(36):  # up to ~3 minutes
+                try:
+                    probe = subprocess.run(
+                        ["sqlcmd", "-S", sql_conn, "-d", args.lakehouse_name, "-G",
+                         "-Q", f"SET NOCOUNT ON; SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = '{TABLE_NAME}'",
+                         "-W", "-h", "-1"],
+                        capture_output=True, text=True, timeout=15, shell=_SHELL,
+                    )
+                    count = probe.stdout.strip()
+                    if count == "1":
+                        print(f"  SQL endpoint synced — {TABLE_NAME} visible.\n")
+                        break
+                except Exception:
+                    pass
+                time.sleep(5)
+            else:
+                print("  WARNING: SQL endpoint did not sync within timeout. Tests may be flaky.\n")
+        else:
+            print("  WARNING: Could not get SQL connection string. Skipping sync check.\n")
+
+    # ------------------------------------------------------------------
+    # Step 7: Create Direct Lake semantic model
+    # ------------------------------------------------------------------
+    semantic_model_id = None
+    if loaded:
+        print(f"=== Step 7: Create semantic model '{SEMANTIC_MODEL_NAME}' ===\n")
+
+        # Get SQL endpoint connection string
+        lh_detail = api("get", f"/workspaces/{workspace_id}/lakehouses/{lakehouse_id}", token)
+        sm_sql_conn = None
+        if lh_detail:
+            sm_sql_props = lh_detail.get("properties", {}).get("sqlEndpointProperties", {})
+            sm_sql_conn = sm_sql_props.get("connectionString")
+
+        if sm_sql_conn:
+            model_bim = _build_model_bim(sm_sql_conn, args.lakehouse_name)
+            pbism = json.dumps({
+                "version": "4.0",
+                "settings": {},
+            })
+
+            sm_payload = {
+                "displayName": SEMANTIC_MODEL_NAME,
+                "description": "NYC Yellow Taxi trip data (Direct Lake over lakehouse delta table)",
+                "definition": {
+                    "parts": [
+                        {
+                            "path": "model.bim",
+                            "payload": base64.b64encode(model_bim.encode()).decode(),
+                            "payloadType": "InlineBase64",
+                        },
+                        {
+                            "path": "definition.pbism",
+                            "payload": base64.b64encode(pbism.encode()).decode(),
+                            "payloadType": "InlineBase64",
+                        },
+                    ]
+                },
+            }
+
+            sm = api_lro("post", f"/workspaces/{workspace_id}/semanticModels", token, sm_payload)
+            if sm and "id" in sm:
+                semantic_model_id = sm["id"]
+                print(f"  Created: {SEMANTIC_MODEL_NAME}")
+                print(f"  ID: {semantic_model_id}\n")
+            elif sm is not None:
+                # LRO succeeded but didn't return the item — look it up
+                items = api("get", f"/workspaces/{workspace_id}/semanticModels", token)
+                if items and "value" in items:
+                    for item in items["value"]:
+                        if item.get("displayName") == SEMANTIC_MODEL_NAME:
+                            semantic_model_id = item["id"]
+                            break
+                if semantic_model_id:
+                    print(f"  Created: {SEMANTIC_MODEL_NAME}")
+                    print(f"  ID: {semantic_model_id}\n")
+                else:
+                    print("  WARNING: Semantic model created but could not find ID.\n", file=sys.stderr)
+            else:
+                print(f"  WARNING: Failed to create semantic model.\n", file=sys.stderr)
+        else:
+            print("  WARNING: No SQL endpoint connection string. Skipping semantic model.\n")
+    else:
+        print("\n  Skipping semantic model creation (no data loaded).\n")
+
+    # ------------------------------------------------------------------
+    # Step 8: Create Eventhouse and load Storm Events data
+    # ------------------------------------------------------------------
+    eventhouse_name = args.eventhouse_name
+    eventhouse_id = None
+    kql_db_name = None
+    weather_loaded = False
+
+    print(f"=== Step 8: Create Eventhouse '{eventhouse_name}' ===\n")
+
+    # 6a: Create Eventhouse item
+    eh = api("post", f"/workspaces/{workspace_id}/items", token, {
+        "displayName": eventhouse_name,
+        "type": "Eventhouse",
+    })
+    if not eh or "id" not in eh:
+        print(f"ERROR: Failed to create eventhouse: {eh}", file=sys.stderr)
+        print_summary(workspace_name, workspace_id, args.lakehouse_name,
+                      lakehouse_id, loaded, semantic_model_id,
+                      eventhouse_name, None, None, False)
+        return
+
+    eventhouse_id = eh["id"]
+    print(f"  Created: {eventhouse_name}")
+    print(f"  ID: {eventhouse_id}\n")
+
+    # 6b: Wait for KQL database to be provisioned
+    print("  Waiting for KQL database to provision...")
+    query_uri = None
+    for _ in range(60):
+        dbs = api("get", f"/workspaces/{workspace_id}/kqlDatabases", token, retries=1)
+        if dbs and "value" in dbs:
+            for db in dbs["value"]:
+                props = db.get("properties", {})
+                parent = props.get("parentEventhouseItemId", "")
+                if parent == eventhouse_id or db.get("displayName") == eventhouse_name:
+                    query_uri = props.get("queryServiceUri")
+                    kql_db_name = props.get("databaseName") or db.get("displayName")
+                    break
+        if query_uri:
+            break
+        time.sleep(5)
+
+    if not query_uri:
+        print("ERROR: KQL database did not provision in time.", file=sys.stderr)
+        print_summary(workspace_name, workspace_id, args.lakehouse_name,
+                      lakehouse_id, loaded, semantic_model_id,
+                      eventhouse_name, eventhouse_id, None, False)
+        return
+
+    print(f"  KQL database: {kql_db_name}")
+    print(f"  Query URI: {query_uri}\n")
+
+    # 6c: Get Kusto token
+    kusto_token = get_kusto_token()
+
+    # 6d: Create Weather table and load data using externaldata operator
+    # The StormEvents CSV has 22 columns; we define only the first 11 so extras
+    # are ignored.  The where clause filters to year 2007 (59,066 rows).
+    print(f"  Creating and loading {WEATHER_TABLE} table from Azure samples blob...")
+    ingest_cmd = (
+        f".set-or-replace {WEATHER_TABLE} <|\n"
+        "externaldata(\n"
+        "    StartTime: datetime, EndTime: datetime, EpisodeId: int, EventId: int,\n"
+        "    State: string, EventType: string, InjuriesDirect: int, InjuriesIndirect: int,\n"
+        "    DeathsDirect: int, DeathsIndirect: int, DamageProperty: int\n"
+        ")\n"
+        f"[h'{STORM_EVENTS_URL}']\n"
+        "with (format='csv', ignoreFirstRecord=true)\n"
+        "| where StartTime >= datetime(2007-01-01) and StartTime < datetime(2008-01-01)"
+    )
+    result = kql_execute(query_uri, kql_db_name, ingest_cmd, kusto_token)
+    if not result:
+        print("ERROR: Failed to load Weather data.", file=sys.stderr)
+        print_summary(workspace_name, workspace_id, args.lakehouse_name,
+                      lakehouse_id, loaded, semantic_model_id,
+                      eventhouse_name, eventhouse_id, kql_db_name, False)
+        return
+
+    # 6e: Verify row count
+    print("  Verifying row count...")
+    count_result = kql_execute(query_uri, kql_db_name,
+                               f"{WEATHER_TABLE} | count", kusto_token,
+                               endpoint="query")
+    row_count = 0
+    if count_result:
+        try:
+            rows = count_result.get("Tables", [{}])[0].get("Rows", [])
+            if rows:
+                row_count = rows[0][0]
+        except (IndexError, KeyError, TypeError):
+            pass
+
+    if row_count > 0:
+        print(f"  {WEATHER_TABLE} table loaded: {row_count:,} rows\n")
+        weather_loaded = True
+    else:
+        print(f"WARNING: {WEATHER_TABLE} row count is {row_count}. Data may not have loaded.", file=sys.stderr)
+
+    print_summary(workspace_name, workspace_id, args.lakehouse_name,
+                  lakehouse_id, loaded, semantic_model_id,
+                  eventhouse_name, eventhouse_id, kql_db_name, weather_loaded)
+
+
+def print_summary(ws_name, ws_id, lh_name, lh_id, loaded, sm_id=None,
+                  eh_name=None, eh_id=None, kql_db_name=None, weather_loaded=False):
+    """Print a machine-parseable summary."""
+    print("=" * 50)
+    print("SETUP SUMMARY")
+    print("=" * 50)
+    print(f"  Workspace:  {ws_name}")
+    print(f"  Workspace ID: {ws_id}")
+    print(f"  Lakehouse:  {lh_name}")
+    print(f"  Lakehouse ID: {lh_id}")
+    print(f"  Data loaded: {'YES' if loaded else 'NO'}")
+    print(f"  Table: {TABLE_NAME}")
+    if sm_id:
+        print(f"  Semantic Model: {SEMANTIC_MODEL_NAME}")
+        print(f"  Semantic Model ID: {sm_id}")
+    if eh_name:
+        print(f"  Eventhouse: {eh_name}")
+        print(f"  Eventhouse ID: {eh_id}")
+        print(f"  KQL Database: {kql_db_name}")
+        print(f"  Weather loaded: {'YES' if weather_loaded else 'NO'}")
+
+    # Write output JSON for downstream scripts
+    output = {
+        "workspace_name": ws_name,
+        "workspace_id": ws_id,
+        "lakehouse_name": lh_name,
+        "lakehouse_id": lh_id,
+        "data_loaded": loaded,
+        "table_name": TABLE_NAME,
+        "eventhouse_name": eh_name,
+        "eventhouse_id": eh_id,
+        "kql_database_name": kql_db_name,
+        "weather_loaded": weather_loaded,
+    }
+    out_path = Path(__file__).parent / "last_setup.json"
+    with open(out_path, "w") as f:
+        json.dump(output, f, indent=2)
+    print(f"\n  Output written to: {out_path}")
+
+
+if __name__ == "__main__":
+    main()

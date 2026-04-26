@@ -81,31 +81,16 @@ counts, token usage, and best-effort retry signals.
 
 Follow the phases in [plan/00-overview.md](plan/00-overview.md):
 
-### Step 0: Select Workspace & Clean
+### Step 0: Workspace Provisioning (Automatic)
 
-Before running any tests, select the target workspace and clean all existing items:
+The runner (`run-full-tests.ps1`) automatically creates a fresh workspace named `FullEval-YYYYMMDD-HHmmss`:
 
-1. **Workspace Selection:** If no workspace is specified, ask for the workspace name. Default: `FabricCLITest`.
-2. **Workspace Cleanup:** Delete **ALL items** in the selected workspace to ensure a clean slate. The workspace itself is preserved.
+1. **Login:** Service principal auth via certificate (same as smoke tests)
+2. **Capacity:** Discovers the first active Fabric capacity
+3. **Create workspace:** Creates a timestamped workspace with capacity assigned
+4. **Pass to agent:** Every Copilot prompt includes the workspace name and ID
 
-**Cleanup procedure:**
-```
-1. Resolve workspace name to ID:
-   GET https://api.fabric.microsoft.com/v1/workspaces?$filter=displayName eq '{EVAL_WORKSPACE}'
-
-2. List all items:
-   GET https://api.fabric.microsoft.com/v1/workspaces/{workspaceId}/items
-
-3. Delete each item (lakehouses, warehouses, eventhouses, notebooks, pipelines,
-   Spark job definitions, KQL databases, semantic models, reports, etc.):
-   DELETE https://api.fabric.microsoft.com/v1/workspaces/{workspaceId}/items/{itemId}
-
-4. Verify empty:
-   GET https://api.fabric.microsoft.com/v1/workspaces/{workspaceId}/items
-   → Expected: empty list
-```
-
-> **⚠️ WARNING:** This permanently deletes all items in the workspace. Ensure the correct workspace is selected.
+After all eval plans complete successfully, the runner deletes the workspace. If the suite bails out, the workspace is preserved for investigation.
 
 1. **Phase 0** — Select workspace and clean all items
 2. **Phase 1** — Use checked-in deterministic data in `evalsets/data-generation/` (regenerate only when intentionally refreshing fixtures)

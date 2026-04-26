@@ -2,7 +2,9 @@ param(
     [Parameter(Mandatory = $false)]
     [string]$directoryPath,
     [Parameter(Mandatory = $false)]
-    [string]$testName
+    [string]$testName,
+    [Parameter(Mandatory = $false)]
+    [string]$workspace
 )
 
 $ErrorActionPreference = "Stop"
@@ -46,6 +48,27 @@ try {
         }
         Write-Host "Running single test: $testName" -ForegroundColor Cyan
     }
+
+    # Resolve workspace name and ID for {{WORKSPACE}} / {{WORKSPACE_ID}} substitution
+    $resolvedWorkspace = $workspace
+    $resolvedWorkspaceId = $null
+    $lastSetupPath = Join-Path $repoRoot "tests" "testdata" "last_setup.json"
+    if (Test-Path $lastSetupPath) {
+        $setupInfo = Get-Content $lastSetupPath -Raw | ConvertFrom-Json
+        $resolvedWorkspaceId = $setupInfo.workspace_id
+        if (-not $resolvedWorkspace) {
+            $resolvedWorkspace = $setupInfo.workspace_name
+        }
+        Write-Host "Using workspace: $resolvedWorkspace (ID: $resolvedWorkspaceId)" -ForegroundColor Cyan
+    }
+    if (-not $resolvedWorkspace -and $env:FABRIC_TEST_WORKSPACE_NAME) {
+        $resolvedWorkspace = $env:FABRIC_TEST_WORKSPACE_NAME
+        Write-Host "Using workspace from env FABRIC_TEST_WORKSPACE_NAME: $resolvedWorkspace" -ForegroundColor Cyan
+    }
+    if (-not $resolvedWorkspace) {
+        Write-Warning "No workspace specified. Tests with {{WORKSPACE}} placeholder will use it literally."
+        Write-Warning "Provide -workspace, set FABRIC_TEST_WORKSPACE_NAME, or run setup_test_env.py first."
+    }
     $dtFormat = "yyyy-MM-dd HH:mm:ss.fff"
     $allTestsStart = Get-Date
     $throttleLimit = 50
@@ -61,8 +84,15 @@ try {
         $safeName = $currentTestName -replace '[^a-zA-Z0-9_-]', '_'
         $outputFile = Join-Path $directoryPath "${safeName}_output.txt"
         $prompt = $test.prompt
+        if ($resolvedWorkspace) {
+            $prompt = $prompt -replace '{{WORKSPACE}}', $resolvedWorkspace
+        }
         $expectedSkills = $test.expectedSkills
-        $expectedResults = $test.expectedResults
+        $expectedResults = @($test.expectedResults | ForEach-Object {
+            $r = $_
+            if ($resolvedWorkspaceId) { $r = $r -replace '{{WORKSPACE_ID}}', $resolvedWorkspaceId }
+            $r
+        })
 
         # Wait if we've hit the throttle limit
         while (@($jobs | Where-Object { $_.State -eq 'Running' }).Count -ge $throttleLimit) {

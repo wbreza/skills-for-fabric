@@ -8,8 +8,16 @@
 ## Pre-requisites
 - Fabric workspace with capacity assigned (semantic model target) — uses `EVAL_WORKSPACE` from Phase 0
 - Authentication configured (`az login`)
-- Lakehouse `eval_sales_lakehouse` pre-exists in workspace `FabricCLI-PowerBI-Tests` with Delta tables `sales_transactions` (100 rows) and `products` (5 rows)
-- the eval_sales_directlake semantic model, if pre-existing, needs to be deleted
+- Shared `{{LAKEHOUSE}}` lakehouse provisioned by runner (Phase 0b)
+
+## Data Setup (run FIRST — before any test cases)
+
+This plan provisions its own lakehouse data for the Direct Lake semantic model.
+
+1. Ensure Delta tables `sales_transactions` (100 rows) and `products` (5 rows) exist in `{{LAKEHOUSE}}`:
+   - Upload `evalsets/data-generation/sales_transactions_100.csv` → load as Delta table `sales_transactions` (overwrite)
+   - Create Delta table `products` with 5 rows: (1,'Product_001','Electronics',9.99), (2,'Product_002','Clothing',19.98), (3,'Product_003','Food',29.97), (4,'Product_004','Home',39.96), (5,'Product_005','Sports',49.95) (overwrite)
+2. Delete semantic model `eval_sales_directlake` if pre-existing (via `GET /v1/workspaces/{id}/semanticModels` → find by name → `DELETE`)
 
 > **Execution Rules:** See [00-overview.md](../00-overview.md#execution-rules-mandatory) — all rules apply to every test below.
 
@@ -17,7 +25,7 @@
 
 ### PBA-01: Create Semantic Models (3 subagents — Direct Lake, DirectQuery, Import)
 - **Prompt:**
-  "Create or replace 1 semantic models in my workspace connected to lakehouse eval_sales_lakehouse in workspace FabricCLI-PowerBI-Tests using DirectLake, called eval_sales_directlake
+  "Create or replace 1 semantic models in my workspace connected to lakehouse {{LAKEHOUSE}} in workspace {{WORKSPACE}} using DirectLake, called eval_sales_directlake
   Each model includes:
   - Tables: (1) SalesTransactions — maps to Delta table sales_transactions, columns: transaction_id (int64, key), customer_id (int64), product_id (int64), product_name (string), category (string), quantity (int64), unit_price (decimal), total_amount (decimal), transaction_date (dateTime), region (string). Measures: 'Total Revenue' = SUM(SalesTransactions[total_amount]) format $#,##0.00, 'Average Price' = AVERAGE(SalesTransactions[unit_price]) format $#,##0.00. (2) Products — maps to Delta table products, columns: product_id (int64, key), product_name (string), category (string), base_price (decimal).
   - Relationship: SalesTransactions[product_id] → Products[product_id], many-to-one, single cross-filter direction."
@@ -50,7 +58,13 @@
 
 | Write Case | Object | Type | Paired Read Skill |
 |-----------|--------|------|-------------------|
-| PBA-01a | eval_sales_directlake (SalesTransactions + Products tables, relationship, measures — Direct Lake to eval_sales_lakehouse in FabricCLI-PowerBI-Tests) | SemanticModel | powerbi-consumption-cli |
+| PBA-01a | eval_sales_directlake (SalesTransactions + Products tables, relationship, measures — Direct Lake to {{LAKEHOUSE}} in {{WORKSPACE}}) | SemanticModel | powerbi-consumption-cli |
+
+## Data Teardown (run LAST — after all test cases)
+
+Clean up objects created by this plan. Do NOT drop the shared `{{LAKEHOUSE}}` lakehouse.
+1. Delete semantic model `eval_sales_directlake` if it still exists (PBA-04 already tests this — defensive cleanup)
+2. Drop Delta tables `sales_transactions` and `products` from `{{LAKEHOUSE}}` (if created by Data Setup)
 
 ## Expected Token Range
 - 1500–4000 tokens per invocation

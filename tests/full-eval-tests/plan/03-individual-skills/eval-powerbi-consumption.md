@@ -6,21 +6,31 @@
 - **Purpose:** Execute read-only DAX queries via MCP server ExecuteQuery tool to discover semantic model metadata (tables, columns, measures, relationships) and retrieve data from a semantic model
 
 ## Pre-requisites
-- Fabric workspace `FabricCLI-PowerBI-Tests` with capacity assigned
+- Fabric workspace with capacity assigned — uses `EVAL_WORKSPACE` from Phase 0
 - Authentication configured (`az login`)
-- Direct Lake semantic model `eval_sales_directlake` pre-exists in workspace `FabricCLI-PowerBI-Tests` with:
-  - Tables: SalesTransactions (10 columns) and Products (4 columns)
-  - Measures: `Total Revenue` = SUM(SalesTransactions[total_amount]), `Average Price` = AVERAGE(SalesTransactions[unit_price])
-  - Relationship: SalesTransactions[product_id] → Products[product_id], many-to-one, single cross-filter
-  - Model already refreshed and queryable
+- Shared `{{LAKEHOUSE}}` lakehouse provisioned by runner (Phase 0b)
 - MCP server with `ExecuteQuery` capability available
+
+## Data Setup (run FIRST — before any test cases)
+
+This plan provisions its own semantic model. Do NOT depend on powerbi-authoring having run first.
+
+1. Ensure Delta tables exist in `{{LAKEHOUSE}}`:
+   - `sales_transactions` (100 rows) — upload from `evalsets/data-generation/sales_transactions_100.csv` and load as Delta table (overwrite)
+   - `products` (5 rows) — create with: (1,'Product_001','Electronics',9.99), (2,'Product_002','Clothing',19.98), (3,'Product_003','Food',29.97), (4,'Product_004','Home',39.96), (5,'Product_005','Sports',49.95) (overwrite)
+2. Delete semantic model `eval_sales_directlake` if pre-existing
+3. Create semantic model `eval_sales_directlake` (Direct Lake) connected to `{{LAKEHOUSE}}` in workspace `{{WORKSPACE}}`:
+   - Tables: SalesTransactions (maps to sales_transactions, 10 columns), Products (maps to products, 4 columns)
+   - Measures: `Total Revenue` = SUM(SalesTransactions[total_amount]) format $#,##0.00, `Average Price` = AVERAGE(SalesTransactions[unit_price]) format $#,##0.00
+   - Relationship: SalesTransactions[product_id] → Products[product_id], many-to-one, single cross-filter
+4. Verify model is queryable (wait for refresh if needed)
 
 > **Execution Rules:** See [00-overview.md](../00-overview.md#execution-rules-mandatory) — all rules apply to every test below.
 
 ## Test Cases
 
 ### PC-01: List Tables via INFO.VIEW.TABLES
-- **Prompt:** "List all tables in the eval_sales_directlake semantic model in workspace FabricCLI-PowerBI-Tests"
+- **Prompt:** "List all tables in the eval_sales_directlake semantic model in workspace {{WORKSPACE}}"
 - **Expected:** INFO.VIEW.TABLES() query returns SalesTransactions and Products
 - **Pass criteria:** Output includes tables named `SalesTransactions` and `Products`; query executes without error
 
@@ -61,15 +71,21 @@
 - **Expected:** Skill asks for clarification — which semantic model, what data or metadata to retrieve
 - **Pass criteria:** Agent does not fail silently or make assumptions; asks the user for missing details (model name, query intent)
 
+## Data Teardown (run LAST — after all test cases)
+
+Clean up objects created by this plan. Do NOT drop the shared `{{LAKEHOUSE}}` lakehouse.
+1. Delete semantic model `eval_sales_directlake`
+2. Drop Delta tables `sales_transactions` and `products` from `{{LAKEHOUSE}}`
+
 ## Consistency Test Matrix
 
-| Read Case | Pre-existing Object | Verification |
-|-----------|--------------------|--------------|
-| PC-01 | eval_sales_directlake tables | SalesTransactions and Products tables exist |
-| PC-02 | eval_sales_directlake SalesTransactions columns | 10 columns with correct types |
-| PC-03 | eval_sales_directlake Products columns | 4 columns with correct types |
-| PC-04 | eval_sales_directlake measures | 2 measures with correct expressions |
-| PC-05 | eval_sales_directlake relationship | SalesTransactions[product_id] → Products[product_id] |
+| Read Case | Data Source | Verification |
+|-----------|------------|--------------|
+| PC-01 | Data Setup (step 3) | SalesTransactions and Products tables exist |
+| PC-02 | Data Setup (step 3) | 10 columns with correct types |
+| PC-03 | Data Setup (step 3) | 4 columns with correct types |
+| PC-04 | Data Setup (step 3) | 2 measures with correct expressions |
+| PC-05 | Data Setup (step 3) | SalesTransactions[product_id] → Products[product_id] |
 
 ## Expected Token Range
 - 800–3000 tokens per invocation

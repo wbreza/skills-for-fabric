@@ -6,10 +6,19 @@
 - **Purpose:** Execute DDL, DML, data ingestion (COPY INTO), transactions, stored procedures, schema evolution, time travel against Fabric Data Warehouse
 
 ## Pre-requisites
-- Fabric Data Warehouse provisioned
+- Shared `{{WAREHOUSE}}` provisioned by runner (Phase 0b)
 - ADLS/OneLake path accessible for COPY INTO testing
 - Eval CSV datasets uploaded to Files/ or ADLS
 - Fabric API authentication configured
+
+## Data Setup (run FIRST — before any test cases)
+
+Before running any test cases, drop any leftover objects from a prior run to ensure a clean slate:
+1. `DROP VIEW IF EXISTS eval.vw_sales_by_region` in `{{WAREHOUSE}}`
+2. `DROP TABLE IF EXISTS eval.sales_transactions` in `{{WAREHOUSE}}`
+3. `DROP SCHEMA IF EXISTS eval` in `{{WAREHOUSE}}`
+
+This ensures the plan is self-contained regardless of execution order.
 
 > **Execution Rules:** See [00-overview.md](../00-overview.md#execution-rules-mandatory) — all rules apply to every test below.
 
@@ -67,6 +76,15 @@
 |-----------|-------|------|-------------------|
 | DWA-03 | eval.sales_transactions | 5 | sqldw-consumption-cli |
 | DWA-04 | eval.sales_transactions | 100 | sqldw-consumption-cli |
+
+## Data Teardown (run LAST — after all test cases)
+
+Clean up all data objects created by this plan. Do NOT drop the shared `{{WAREHOUSE}}`.
+1. `DROP VIEW IF EXISTS eval.vw_sales_by_region`
+2. `DROP TABLE IF EXISTS eval.sales_transactions`
+3. `DROP SCHEMA IF EXISTS eval`
+
+> Note: DWA-12 already tests drop operations. If DWA-12 passed, these may already be gone. The teardown is defensive.
 
 ## Expected Token Range
 - 1200–3000 tokens per invocation

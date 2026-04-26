@@ -10,8 +10,19 @@ sqldw-authoring-cli (WRITE) → Warehouse Table → sqldw-consumption-cli (READ 
 ```
 
 ## Pre-requisites
-- Fabric Data Warehouse provisioned
+- Shared `{{WAREHOUSE}}` provisioned by runner (Phase 0b)
 - Spark capacity available for PySpark cross-engine read
+
+## Data Setup (run FIRST)
+
+Clean up any leftover data from a prior run:
+1. `DROP TABLE IF EXISTS eval.consistency_test` in `{{WAREHOUSE}}`
+
+## Data Teardown (run LAST)
+
+Clean up all data objects. Do NOT drop the shared `{{WAREHOUSE}}`.
+1. `DROP TABLE IF EXISTS eval.consistency_test`
+2. `DROP SCHEMA IF EXISTS eval`
 
 > **Execution Rules:** See [00-overview.md](../00-overview.md#execution-rules-mandatory) — all rules apply to every test below.
 

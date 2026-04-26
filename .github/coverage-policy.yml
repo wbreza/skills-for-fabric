@@ -27,8 +27,5 @@ allowMissing:
     synapse-migration:
       status: debt
       reason: Existing migration skill without fast smoke coverage.
-  individualEval:
-    check-updates:
-      status: debt
-      reason: Existing utility skill without an individual eval plan.
+  individualEval: {}
   combinedEval: {}

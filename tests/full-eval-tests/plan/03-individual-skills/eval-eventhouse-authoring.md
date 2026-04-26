@@ -6,9 +6,18 @@
 - **Purpose:** Execute KQL management commands — table management, ingestion, policies, functions, materialized views, and data mappings against Fabric Eventhouse and KQL Databases
 
 ## Pre-requisites
-- Fabric Eventhouse provisioned with at least one KQL Database
+- Shared `{{EVENTHOUSE}}` with KQL Database `{{KQLDB}}` provisioned by runner (Phase 0b)
 - Eval datasets generated per `01-data-generation.md` (sensor_readings.json, sales CSVs)
 - Fabric API authentication configured
+
+## Data Setup (run FIRST — before any test cases)
+
+Clean up any leftover KQL objects from a prior run:
+1. `.drop table eval_sensor_readings ifexists` in `{{KQLDB}}`
+2. `.drop table eval_sensor_alerts ifexists` in `{{KQLDB}}`
+3. `.drop table eval_sales ifexists` in `{{KQLDB}}`
+4. `.drop materialized-view eval_hourly_avg ifexists` in `{{KQLDB}}`
+5. `.drop function eval_avg_temperature ifexists` in `{{KQLDB}}`
 
 > **Execution Rules:** See [00-overview.md](../00-overview.md#execution-rules-mandatory) — all rules apply to every test below.
 
@@ -83,6 +92,15 @@
 |-----------|-------|------|-------------------|
 | KA-02 | eval_sensor_readings | 5 | eventhouse-consumption-cli |
 | KA-04 | eval_sensor_readings | 500 | eventhouse-consumption-cli |
+
+## Data Teardown (run LAST — after all test cases)
+
+Clean up KQL objects created by this plan. Do NOT drop the shared `{{EVENTHOUSE}}` or `{{KQLDB}}`.
+1. `.drop materialized-view eval_hourly_avg ifexists`
+2. `.drop function eval_avg_temperature ifexists`
+3. `.drop table eval_sensor_alerts ifexists`
+4. `.drop table eval_sales ifexists`
+5. `.drop table eval_sensor_readings ifexists`
 
 ## Expected Token Range
 - 1200–3500 tokens per invocation

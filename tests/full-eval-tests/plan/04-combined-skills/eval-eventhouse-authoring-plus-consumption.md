@@ -9,7 +9,17 @@ eventhouse-authoring-cli (WRITE) → Eventhouse KQL Table → eventhouse-consump
 ```
 
 ## Pre-requisites
-- Fabric Eventhouse provisioned with at least one KQL Database
+- Shared `{{EVENTHOUSE}}` with KQL Database `{{KQLDB}}` provisioned by runner (Phase 0b)
+
+## Data Setup (run FIRST)
+
+Clean up any leftover data from a prior run:
+1. `.drop table eval_consistency ifexists` in `{{KQLDB}}`
+
+## Data Teardown (run LAST)
+
+Clean up KQL objects. Do NOT drop the shared `{{EVENTHOUSE}}` or `{{KQLDB}}`.
+1. `.drop table eval_consistency ifexists`
 
 > **Execution Rules:** See [00-overview.md](../00-overview.md#execution-rules-mandatory) — all rules apply to every test below.
 

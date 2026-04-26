@@ -12,16 +12,30 @@ powerbi-authoring-cli (WRITE — DirectQuery model in EVAL_WORKSPACE)
 
 ## Pre-requisites
 - Fabric workspace with capacity assigned (semantic model target) — uses `EVAL_WORKSPACE` from Phase 0
+- Shared `{{WAREHOUSE}}` provisioned by runner (Phase 0b)
 - Authentication configured
-- Data warehouse `eval_aw_dw` exists in workspace `FabricCLI-PowerBI-Tests` with tables `dbo.FactInternetSales`, `dbo.DimDate`, and `dbo.DimSalesTerritory` loaded
 - powerbi-consumption-cli skill available (DAX query via MCP ExecuteQuery)
+
+## Data Setup (run FIRST)
+
+This plan provisions its own Adventure Works data and semantic model.
+
+1. Create tables `dbo.FactInternetSales`, `dbo.DimDate`, `dbo.DimSalesTerritory` in `{{WAREHOUSE}}` (or verify `eval_aw_dw` warehouse exists — see note below)
+2. Delete semantic model `eval_pbi_dq_advanced` if pre-existing
+
+> **Note:** The Adventure Works data warehouse (`eval_aw_dw`) is a heavyweight prerequisite. If it already exists from a prior run, reuse it. If not, the plan should create `eval_aw_dw` and populate it with the AW tables. This is the most time-consuming Data Setup across all plans (~3-5 min).
+
+## Data Teardown (run LAST)
+
+Clean up semantic model. The AW warehouse persists for reuse.
+1. Delete semantic model `eval_pbi_dq_advanced` (PBC-09 already tests this — defensive cleanup)
 
 > **Execution Rules:** See [00-overview.md](../00-overview.md#execution-rules-mandatory) — all rules apply to every test below.
 
 ## Test Cases
 
 ### PBC-01: Create DirectQuery Semantic Model
-1. **Write (powerbi-authoring):** "Create or replace a DirectQuery semantic model called `eval_pbi_dq_advanced` in my workspace connected to data warehouse `eval_aw_dw` in workspace `FabricCLI-PowerBI-Tests`. Include:
+1. **Write (powerbi-authoring):** "Create or replace a DirectQuery semantic model called `eval_pbi_dq_advanced` in my workspace connected to data warehouse `eval_aw_dw` in workspace `{{WORKSPACE}}`. Include:
 
    - **Tables:**
      (1) **FactInternetSales** — maps to `dbo.FactInternetSales`. Columns: OrderDateKey (int64), ShipDateKey (int64), SalesTerritoryKey (int64), SalesOrderNumber (string), SalesOrderLineNumber (int64), OrderQuantity (int64), UnitPrice (decimal), SalesAmount (decimal), TaxAmt (decimal), OrderDate (dateTime), ShipDate (dateTime).

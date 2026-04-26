@@ -10,9 +10,19 @@ spark-authoring-cli (WRITE) → Lakehouse Delta Table → spark-consumption-cli 
 ```
 
 ## Pre-requisites
-- Fabric workspace with Spark capacity
-- Lakehouse `eval_sales_lh` (created by authoring skill)
+- Shared `{{LAKEHOUSE}}` lakehouse provisioned by runner (Phase 0b)
+- Spark capacity available
 - SQL Endpoint enabled on the lakehouse
+
+## Data Setup (run FIRST)
+
+Clean up any leftover data from a prior run:
+1. Drop Delta table `eval_products` in `{{LAKEHOUSE}}` (if exists)
+
+## Data Teardown (run LAST)
+
+Clean up data objects. Do NOT drop the shared `{{LAKEHOUSE}}` lakehouse.
+1. Drop Delta table `eval_products` via Spark SQL
 
 > **Execution Rules:** See [00-overview.md](../00-overview.md#execution-rules-mandatory) — all rules apply to every test below.
 
@@ -34,13 +44,13 @@ spark-authoring-cli (WRITE) → Lakehouse Delta Table → spark-consumption-cli 
 ## Test Cases
 
 ### SAC-01: Write 5 Known Rows via Spark Authoring
-- **Prompt:** "Create a Delta table called eval_products in eval_sales_lh and insert 5 rows: (1,'Product_001','Electronics',9.99), (2,'Product_002','Clothing',19.98), (3,'Product_003','Food',29.97), (4,'Product_004','Home',39.96), (5,'Product_005','Sports',49.95)"
+- **Prompt:** "Create a Delta table called eval_products in {{LAKEHOUSE}} and insert 5 rows: (1,'Product_001','Electronics',9.99), (2,'Product_002','Clothing',19.98), (3,'Product_003','Food',29.97), (4,'Product_004','Home',39.96), (5,'Product_005','Sports',49.95)"
 - **Expected:** Delta table `eval_products` created with 5 rows
 - **Pass criteria:** Table exists, row count = 5
 - **Golden data:** See `evalsets/expected-results/products_5rows.json`
 
 ### SAC-02: Read Back via Spark Consumption (PySpark)
-- **Prompt:** "Using PySpark, read all rows from eval_products in eval_sales_lh ordered by product_id"
+- **Prompt:** "Using PySpark, read all rows from eval_products in {{LAKEHOUSE}} ordered by product_id"
 - **Expected:** Exactly 5 rows matching SAC-01 write data
 - **Pass criteria:**
   - Row count = 5
@@ -51,7 +61,7 @@ spark-authoring-cli (WRITE) → Lakehouse Delta Table → spark-consumption-cli 
   - **EXACT MATCH required — this is a consistency test**
 
 <!-- ### SAC-03: Read Back via SQL DW Consumption (T-SQL via SQL Endpoint)
-- **Prompt:** "Query all rows from eval_products via the SQL endpoint of eval_sales_lh ordered by product_id"
+- **Prompt:** "Query all rows from eval_products via the SQL endpoint of {{LAKEHOUSE}} ordered by product_id"
 - **Expected:** Exactly 5 rows matching SAC-01 write data
 - **Pass criteria:**
   - Row count = 5

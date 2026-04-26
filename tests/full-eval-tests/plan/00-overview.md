@@ -24,45 +24,46 @@ Evaluate all 10 skills-for-fabric for correctness, efficiency, and data consiste
 
 ## Evaluation Phases
 
-### Phase 0: Workspace Selection & Cleanup
+### Phase 0: Workspace Provisioning (Runner-Managed)
 
-Before any tests run, the evaluating agent must:
+The eval runner (`run-full-tests.ps1`) creates a fresh, timestamped workspace before any tests run and passes its name and ID in every prompt.
 
-#### Step 0a: Workspace Selection
+#### What the runner does (before invoking any eval plan):
+1. Logs in via service principal
+2. Discovers an active Fabric capacity
+3. Creates a workspace named `FullEval-YYYYMMDD-HHmmss` with the capacity assigned
+4. Replaces `{{WORKSPACE}}` and `{{WORKSPACE_ID}}` placeholders in all eval plan `.md` files with the actual values
+5. Passes the workspace name and ID in every Copilot prompt
 
-If no workspace is specified, **ask the user** for the target Fabric workspace name. 
-
-- **Default value:** `FabricCLITest`
-- The selected workspace name is stored as `EVAL_WORKSPACE` and used for all subsequent eval phases.
+#### What the agent must do:
+- Use the workspace name and ID provided in the prompt — do NOT ask the user or use a default.
+- The workspace is empty and ready to use. No cleanup is needed.
+- Store the workspace name as `EVAL_WORKSPACE` and use it for all subsequent eval phases.
 - All prompts that reference "my workspace" resolve to `EVAL_WORKSPACE`.
 
-**Phase 0 is run-once per session.** If Phase 0 has already completed (workspace ID resolved and cleanup attempted), subsequent eval plans in the same session MUST skip Phase 0 and reuse the previously resolved `EVAL_WORKSPACE` and workspace ID. Do NOT re-resolve the workspace or re-attempt cleanup for each eval plan.
+**Phase 0 is run-once per session.** If Phase 0 has already completed (workspace ID resolved), subsequent eval plans in the same session MUST skip Phase 0 and reuse the previously resolved `EVAL_WORKSPACE` and workspace ID.
 
-#### Step 0b: Workspace Cleanup — Delete ALL Items
+### Phase 0b: Shared Infrastructure Provisioning (Runner-Managed)
 
-Delete **every item** in the selected workspace to ensure a clean slate. The workspace itself is preserved but fully emptied.
+After creating the workspace, the runner provisions shared infrastructure items that are expensive to create (2-5 min each). Individual eval plans reuse this infrastructure but **set up and tear down their own data independently**.
 
-**Cleanup procedure:**
-```
-1. Resolve EVAL_WORKSPACE to its workspace ID, just like you would do for any Spark job
-   
-2. List all items in the workspace
-   GET https://api.fabric.microsoft.com/v1/workspaces/{workspaceId}/items
+The runner creates the following shared items via Copilot:
+1. **Data Warehouse** — `{{WAREHOUSE}}`
+2. **Lakehouse** — `{{LAKEHOUSE}}` (with schema support enabled)
+3. **Eventhouse** — `{{EVENTHOUSE}}` with KQL Database `{{KQLDB}}`
 
-3. Delete each item (lakehouses, warehouses, eventhouses, notebooks, pipelines,
-   Spark job definitions, KQL databases, semantic models, reports, and any other items)
-   DELETE https://api.fabric.microsoft.com/v1/workspaces/{workspaceId}/items/{itemId}
+These items are provisioned once and shared across all plans. Individual plans MUST NOT drop or recreate these items.
 
-4. Verify the workspace is empty
-   GET https://api.fabric.microsoft.com/v1/workspaces/{workspaceId}/items
-   → Expected: empty list
-```
+### Data Isolation Principle (MANDATORY)
 
-> **⚠️ WARNING:** This step permanently deletes all items in the workspace. Ensure the correct workspace is selected.
+> **Each eval plan is self-contained for data.** No plan may depend on data created by a previous plan.
 
-**Retry limit:** If a DELETE call for an item fails, retry **once**. If it fails again, log the item as `UNDELETABLE` (item ID, type, and error message) and move on to the next item. Do NOT attempt alternative endpoints, different HTTP clients, or workaround strategies — these are wasted tokens.
-
-**Known blockers:** Items with tenant-enforced **sensitivity labels** cannot be deleted via the Fabric REST API. They require manual deletion by a tenant admin or a user with Information Protection permissions. These items should be logged and skipped without further retry.
+Rules:
+1. **Each plan sets up its own data** in a "Data Setup" step at the beginning (create schemas, tables, insert rows).
+2. **Each plan tears down its data** in a "Data Teardown" step at the end (drop tables, schemas, views — NOT the shared infrastructure).
+3. **Plans may run in any order** — consumption plans do NOT depend on authoring plans having run first.
+4. **Shared infra is read-only** — plans use the pre-provisioned warehouse/lakehouse/eventhouse but never drop them.
+5. **Table names should be unique per plan** where possible, or explicitly dropped and recreated at the start.
 
 ### Phase 1: Data Preparation
 - Use checked-in deterministic datasets from `evalsets/data-generation/`
@@ -75,7 +76,7 @@ Delete **every item** in the selected workspace to ensure a clean slate. The wor
 - Measure success rate and token usage per prompt
 - See `03-individual-skills/eval-*.md`
 
-**Execution order:** Authoring (write) evals MUST run before their corresponding consumption (read) evals. Consumption evals depend on artifacts created by authoring evals.
+**Execution order:** Plans may run in any order. Each plan provisions its own data in a Data Setup step and cleans up in a Data Teardown step.
 
 
 ### Phase 3: Combined Skill Evaluation
@@ -234,7 +235,7 @@ If no baseline exists (first run), skip the comparison.
 
 Each eval is a **prompt → skill invocation → result verification** loop:
 
-> **Note:** All prompts that reference "my workspace" refer to the `EVAL_WORKSPACE` selected in Phase 0 (default: `FabricCLITest`).
+> **Note:** All prompts that reference "my workspace" refer to the `EVAL_WORKSPACE` provided by the runner in the prompt.
 
 ```
 For each eval case:
