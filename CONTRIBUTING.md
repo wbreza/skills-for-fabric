@@ -37,6 +37,71 @@ Thank you for your interest in contributing to Microsoft Fabric Skills!
 
 If you believe an agent change is needed, open an issue describing the gap and the team will evaluate it.
 
+## Skill Category Governance
+
+### Approved Categories
+
+All skills MUST belong to one of the three approved skill categories:
+
+| Category | Naming Pattern | Purpose |
+|----------|---------------|---------|
+| **Authoring** | `{endpoint}-authoring-cli` | Developer workflows — DDL/DML, CI/CD, SDK, deployment |
+| **Consumption** | `{endpoint}-consumption-cli` | Interactive data exploration — read-only queries, schema discovery, ad-hoc analysis |
+| **Operations** | `{endpoint}-operations-cli` | Workload operator workflows — monitoring, diagnostics, performance investigation, system views, DMVs, troubleshooting within a single workload |
+
+New skills MUST fit within one of these three categories. Do **not** create skills in other categories (e.g., security, migration, upgrade, GPU acceleration) without explicit approval from the core team.
+
+> **Operations is the workload-operator category.** Concerns like **monitoring**, **diagnostics**, **performance tuning**, and **troubleshooting** within a single workload fall under Operations. The persona is the **workload operator** — typically the same developer who authored the workload, now investigating its runtime behavior (not a tenant or capacity admin).
+>
+> **Tenant, workspace, and capacity administration do NOT belong in workload categories.** Cross-workload governance work (tenant settings, capacity management, workspace-level policies, cross-workload security governance) belongs in the **`FabricAdmin` agent** (`agents/FabricAdmin.agent.md`), which is maintained by the core team. Workload teams must not create or modify agent files directly — if your scenario needs the `FabricAdmin` agent extended, open an issue describing the gap and the core team will evaluate it. If you're tempted to create a `{endpoint}-admin-cli`, stop and ask whether the work is actually tenant/workspace-level — if yes, file a request against `FabricAdmin` instead.
+>
+> **Known exceptions — project-shaped skills.** Migration skills (`databricks-migration`, `hdinsight-migration`, `synapse-migration`) do not follow the three-category pattern because they are one-time, project-scoped workflows rather than ongoing workload interactions. New project-shaped skills (e.g., upgrade flows) may be proposed as named top-level skills, but require the same governance bar as a new category.
+
+### Why Three Categories
+
+Constraining to three categories is a deliberate governance decision, not a technical limitation:
+
+1. **Context window discipline** — Every additional skill consumes LLM context. Uncontrolled growth degrades model quality for all users, not just the new skill's audience.
+2. **Platform cost** — Each skill adds overhead in plugin registration, marketplace metadata, and folder management. The cost compounds across the ecosystem.
+3. **Collection-based installation** — Most users install the full skill collection. Internally, skills are structured into categories for hygiene; externally, the collection is opaque. Adding categories does not improve the end-user experience for 99% of users.
+4. **Intentional design over reactive creation** — Skills must be designed with purpose, not created reactively because an upstream team requests one. The bar is: *"Can we achieve the same outcome without a new skill? Show that it's not possible."*
+
+### Proposing a New Category
+
+If you believe a scenario genuinely cannot be served by Authoring, Consumption, or Operations:
+
+1. Open an issue with the title `[New Category Proposal]: {name}`
+2. Include:
+   - **Scenario description** — What user problem does this solve?
+   - **Proof of insufficiency** — Demonstrate that the existing three categories cannot cover this scenario (include example prompts and expected vs. actual behavior)
+   - **Impact assessment** — How many skills would this category add? What is the context window cost?
+3. The core team will review. Approval requires demonstrating a clear functional gap, not just organizational convenience.
+
+### Specialization via Compound Endpoints
+
+If a scenario needs specialization (e.g., SQL security, GPU acceleration), the preferred pattern is a **compound-endpoint skill** that still fits within the three categories:
+
+```
+{endpoint}-{specialization}-{authoring|consumption|operations}-cli
+```
+
+**Examples:**
+- `sqldw-security-authoring-cli` — SQL security authoring workflows
+- `spark-gpu-authoring-cli` — GPU-accelerated Spark authoring
+
+This is preferred over:
+- ❌ A new top-level category (e.g., `sqldw-security-cli` as a 4th category)
+- ❌ A sub-skill concept (not a shipped platform feature)
+
+compound-endpoint skills must still pass the same bar as any new skill:
+
+1. **Minimum 5 eval prompts** covering the specialization's distinct behaviors
+2. **Baseline validation** proving the existing parent skill (e.g., `sqldw-authoring-cli`) cannot handle these prompts adequately
+3. **Jaccard check** against sibling skills — especially the parent endpoint (e.g., `sqldw-authoring-cli`) where trigger overlap is most likely
+4. **Ownership clarity** in `.github/skill-ownership.yml` — the specialization team owns the compound skill, separate from the parent endpoint team
+
+If the baseline test shows the parent skill already handles the prompts well, the compound skill is not needed — add the content to the parent instead.
+
 ## Key Guidelines (Summary)
 
 For detailed documentation, see the `docs/` folder. Here's the quick summary:
@@ -55,14 +120,14 @@ skills/my-skill/
 
 - **Developer skills**: `{endpoint}-authoring-cli` (e.g., `sqldw-authoring-cli`)
 - **Consumer skills**: `{endpoint}-consumption-cli` (e.g., `sqldw-consumption-cli`)
-- **Monitoring skills**: `{endpoint}-monitoring-cli` (e.g., `sqldw-monitoring-cli`)
-- **Agents**: `{persona}` (e.g., `FabricDataEngineer`, `FabricAdmin`) for cross-endpoint orchestration
+- **Operations skills**: `{endpoint}-operations-cli` (e.g., `sqldw-operations-cli`)
+- **Agents** (core team only, not contributor-authored): `{persona}` (e.g., `FabricDataEngineer`, `FabricAdmin`) for cross-endpoint orchestration — workload teams must not add or modify these
 
 ### What Goes Where
 
 | Content Type | Location | See Guide |
 |--------------|----------|-----------|
-| Agent definition | `agents/{persona}.agent.md` | [Architecture Overview](docs/architecture-overview.md) |
+| Agent definition (core team only — read-only for contributors) | `agents/{persona}.agent.md` | [Architecture Overview](docs/architecture-overview.md) |
 | Skill definition | `skills/{name}/SKILL.md` | [Skill Authoring](docs/skill-authoring-guide.md) |
 | Shared reference docs | `common/` | [Common Folder](docs/common-folder-guide.md) |
 | Plugin bundles | `plugins/` | [Plugins](docs/plugins-guide.md) |
@@ -124,6 +189,42 @@ When a PR introduces or modifies **more than one skill**, you must verify that t
 
 3. **Document the similarity scores** in the PR's `Validation Results` table so reviewers can verify.
 
+## Minimum Evaluation Prompts
+
+### Requirement
+
+Every skill MUST be submitted with **at least 5 evaluation prompts**. These prompts:
+
+- Are stored in the skill's individual eval plan under `tests/full-eval-tests/plan/03-individual-skills/`
+- Are executed **nightly** via the full evaluation suite (`tests/run-full-tests.ps1`) to track performance over time
+- Must cover the skill's core scenarios (not just happy-path trivial cases)
+
+### Baseline Validation (No-Skill Test)
+
+Before submitting a new skill, you MUST validate that the **evaluation prompts fail or produce inferior results without the skill loaded**. This proves the skill adds genuine value.
+
+**Process:**
+
+1. **Run prompts without the skill**: Remove or unlink the skill from your local environment, then run each of the 5+ evaluation prompts against the base agent (no skill loaded).
+2. **Record baseline results**: Document what the model produces without the skill — incorrect output, missing context, hallucinated APIs, or generic responses.
+3. **Run prompts with the skill**: Re-enable the skill and run the same prompts.
+4. **Document the delta**: In the PR's `Validation Results` section, include a comparison showing how the skill improved the output.
+
+If the model already handles the prompts well without the skill, the skill is not needed. This is the practical application of the governance bar: *"Show me that it's not possible to do without a skill."*
+
+### Eval Prompt Quality
+
+Each evaluation prompt must include:
+
+| Field | Description |
+|-------|-------------|
+| **Case ID** | Unique identifier (e.g., `SA-01`) |
+| **Prompt** | The exact user prompt to send |
+| **Expected Result** | What a correct response looks like |
+| **Pass Criteria** | Objective criteria for pass/fail |
+
+See existing eval plans in `tests/full-eval-tests/plan/03-individual-skills/` for examples.
+
 ## Testing Your Skill Locally
 
 > **Mandatory**: You must test your skill locally **before** opening a PR.
@@ -180,13 +281,16 @@ When adding a new skill or agent, update these compatibility files if needed:
 ## Pull Request Checklist
 
 - [ ] **Pre-PR testing passed** (quality checker, coverage audit, pytest — see [Testing Your Skill Locally](#testing-your-skill-locally))
+- [ ] **Skill category compliance** — skill belongs to Authoring, Consumption, or Operations (see [Skill Category Governance](#skill-category-governance))
 - [ ] Skill folder and `SKILL.md` created
 - [ ] `.github/skill-ownership.yml` updated for every added/renamed/moved skill
 - [ ] `.github/coverage-policy.yml` updated if a new coverage exemption is added or tracked debt is paid down
-- [ ] Agent file `{persona}.agent.md` created in `agents/` (if introducing cross-endpoint orchestration)
+- [ ] **No agent files modified** — agents under `agents/` are core-team-owned; gaps must be raised via issue, not PR
 - [ ] Description is clear and discoverable
 - [ ] Reference documentation links are valid
 - [ ] At least one example provided
+- [ ] **Minimum 5 eval prompts** submitted in `tests/full-eval-tests/plan/03-individual-skills/`
+- [ ] **Baseline validation** — prompts tested without the skill to confirm the skill adds value (delta documented in PR)
 - [ ] Tested locally with Copilot CLI
 - [ ] Smoke coverage added/updated when a fast sanity check is appropriate
 - [ ] Individual eval coverage added/updated for new or changed skill behavior
@@ -232,7 +336,7 @@ quality checker.
 | **Examples** | Should include code or prompt/response examples |
 | **Code Block Tags** | All code blocks should have language tags (```bash, ```sql, etc.) |
 | **Description Quality** | Should start with action verb, mention technologies |
-| **Naming Convention** | Should follow `{endpoint}-authoring-{access}`, `{endpoint}-consumption-{access}`, or `{endpoint}-monitoring-{access}` pattern |
+| **Naming Convention** | Should follow `{endpoint}-authoring-{access}`, `{endpoint}-consumption-{access}`, or `{endpoint}-operations-{access}` pattern |
 | **External Links** | URLs should be accessible (sampled, rate-limited) |
 
 ### Running Locally
