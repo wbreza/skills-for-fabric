@@ -52,6 +52,10 @@ rules:
     description: Authoring skill is eventhouse-authoring-cli, consumption skill is eventhouse-consumption-cli
     reference: skills/eventhouse-authoring-cli/SKILL.md
 
+  - name: eventstream_skills
+    description: Authoring skill is eventstream-authoring-cli, consumption skill is eventstream-consumption-cli
+    reference: skills/eventstream-authoring-cli/SKILL.md
+
   # Warehouse Monitoring
   - name: sqldw_skills
     description: Authoring skill is sqldw-authoring-cli, consumption skill is sqldw-consumption-cli, monitoring skill is sqldw-monitoring-cli

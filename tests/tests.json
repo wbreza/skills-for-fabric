@@ -64,5 +64,53 @@
     "prompt": "Using the MSSales warehouse in the MSSales workspace on my MSIT Fabric, run a DW slow query analysis from queryinsights and show me the top 5 slowest queries.",
     "expectedSkills": ["sqldw-monitoring-cli"],
     "expectedResults": ["long_running_queries", "elapsed_time"]
+  },
+  {
+    "name": "eventstream-authoring-create-basic",
+    "prompt": "Create a new Eventstream called sensor-pipeline in my TestWorkspace workspace",
+    "expectedSkills": ["eventstream-authoring-cli"],
+    "expectedResults": []
+  },
+  {
+    "name": "eventstream-authoring-add-source",
+    "prompt": "Add an Azure Event Hub source to my sensor-pipeline Eventstream in TestWorkspace",
+    "expectedSkills": ["eventstream-authoring-cli"],
+    "expectedResults": []
+  },
+  {
+    "name": "eventstream-authoring-add-filter",
+    "prompt": "Add a Filter operator to my sensor-pipeline Eventstream that filters events where temperature > 30",
+    "expectedSkills": ["eventstream-authoring-cli"],
+    "expectedResults": []
+  },
+  {
+    "name": "eventstream-authoring-deploy-topology",
+    "prompt": "Deploy an Eventstream called iot-pipeline with a SampleData source, a Filter operator, and a Lakehouse destination writing to raw_events table",
+    "expectedSkills": ["eventstream-authoring-cli"],
+    "expectedResults": []
+  },
+  {
+    "name": "eventstream-consumption-list",
+    "prompt": "List all Eventstreams in my TestWorkspace workspace",
+    "expectedSkills": ["eventstream-consumption-cli"],
+    "expectedResults": []
+  },
+  {
+    "name": "eventstream-consumption-inspect",
+    "prompt": "Inspect the topology of my sensor-pipeline Eventstream and show me all sources and destinations",
+    "expectedSkills": ["eventstream-consumption-cli"],
+    "expectedResults": []
+  },
+  {
+    "name": "eventstream-consumption-health",
+    "prompt": "Check the retention and throughput settings for my sensor-pipeline Eventstream",
+    "expectedSkills": ["eventstream-consumption-cli"],
+    "expectedResults": []
+  },
+  {
+    "name": "eventstream-routing-not-eventhouse",
+    "prompt": "Create a KQL table in my Eventhouse for sensor readings",
+    "expectedSkills": ["eventhouse-authoring-cli"],
+    "expectedResults": []
   }
 ]

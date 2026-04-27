@@ -2,7 +2,7 @@
 
 ## Objective
 
-Evaluate all 10 skills-for-fabric for correctness, efficiency, and data consistency. Each skill is tested individually, then in combination with other skills to verify end-to-end workflows.
+Evaluate all skills-for-fabric for correctness, efficiency, and data consistency. Each skill is tested individually, then in combination with other skills to verify end-to-end workflows.
 
 ## Skills Under Test
 
@@ -20,6 +20,8 @@ Evaluate all 10 skills-for-fabric for correctness, efficiency, and data consiste
 | S11 | `synapse-migration` | Migration Guidance | Description | Yes |
 | S12 | `hdinsight-migration` | Migration Guidance | Description | Yes |
 | S13 | `databricks-migration` | Migration Guidance | Description | Yes |
+| S14 | `eventstream-authoring-cli` | Eventstream / Real-Time Intelligence Authoring | Write | Yes |
+| S15 | `eventstream-consumption-cli` | Eventstream / Real-Time Intelligence Consumption | Read | Yes |
 | A1 | `FabricMigrationEngineer` (agent) | Migration Orchestration | Description | No |
 
 ## Evaluation Phases

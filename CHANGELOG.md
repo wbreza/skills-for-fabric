@@ -31,6 +31,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **spark-authoring-cli** SKILL.md: Added 9 new TOC entries pointing to `notebook-api-operations.md` sections.
 - **SPARK-AUTHORING-CORE.md**: Added 4 new gotchas (#11–#14): HTTP 411 empty body, HTTP 400 `updateMetadata` flag, `getDefinition` `/result` suffix, and source line `\n` requirement. Added `getDefinition` read pattern to Quick Reference decision guide.
 - Hybrid architecture documentation updates describing Agents → Skills → Common layering and the skill-vs-agent decision framework.
+- New `skills/eventstream-authoring-cli/` — Create, configure, and deploy Fabric Eventstream real-time ingestion pipelines via CLI (20 source types, 7 operators, 4 destinations)
+- New `skills/eventstream-consumption-cli/` — List, inspect, and monitor Fabric Eventstream pipelines and topologies via CLI
+- New `common/EVENTSTREAM-AUTHORING-CORE.md` — Eventstream resource model, source/operator/destination catalogs, item definitions (base64 pattern), lifecycle APIs
+- New `common/EVENTSTREAM-CONSUMPTION-CORE.md` — Eventstream discovery, topology inspection, health monitoring, validation checklists
 
 ### Changed
 - Updated contributor and compatibility documentation to reflect agent-based orchestration in addition to skills.

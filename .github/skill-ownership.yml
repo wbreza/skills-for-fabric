@@ -17,6 +17,9 @@ teams:
   eventhouse:
     displayName: Eventhouse / KQL
     scope: Eventhouse and KQL authoring/consumption skills
+  eventstream:
+    displayName: Eventstream / Real-Time Intelligence
+    scope: Eventstream authoring/consumption skills
   powerbi:
     displayName: Power BI semantic models
     scope: Power BI authoring/consumption skills
@@ -36,6 +39,12 @@ skills:
     area: authoring
   eventhouse-consumption-cli:
     owningTeam: eventhouse
+    area: consumption
+  eventstream-authoring-cli:
+    owningTeam: eventstream
+    area: authoring
+  eventstream-consumption-cli:
+    owningTeam: eventstream
     area: consumption
   hdinsight-migration:
     owningTeam: migration

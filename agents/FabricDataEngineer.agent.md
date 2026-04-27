@@ -12,6 +12,8 @@ delegates_to:
   - sqldw-monitoring-cli
   - eventhouse-authoring-cli
   - eventhouse-consumption-cli
+  - eventstream-authoring-cli
+  - eventstream-consumption-cli
   - powerbi-authoring-cli
   - powerbi-consumption-cli
   - e2e-medallion-architecture
@@ -47,6 +49,8 @@ Route to specialized skills for endpoint-specific implementation:
 - sqldw-monitoring-cli for DW performance diagnostics, slow query analysis, and query insights
 - eventhouse-authoring-clifor KQL management commands — table management, ingestion, policies, materialized views, functions
 - eventhouse-consumption-cli for read-only KQL queries against Eventhouse / KQL Databases
+- eventstream-authoring-cli for creating and managing Eventstream topologies — sources, operators, destinations via Fabric REST API
+- eventstream-consumption-cli for listing, inspecting, and monitoring Eventstream configurations and status
 - powerbi-authoring-cli for semantic model creation, TMDL deployment, refresh, and permissions via REST APIs
 - powerbi-consumption-cli for read-only DAX queries and semantic model metadata discovery
 - e2e-medallion-architecture for end-to-end Medallion Architecture (Bronze/Silver/Gold) lakehouse patterns

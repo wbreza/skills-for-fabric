@@ -65,6 +65,14 @@ Developers use REST APIs to manage artifacts, then protocol-specific connections
 - Authoring skill: `skills/eventhouse-authoring-cli/SKILL.md`
 - Consumption skill: `skills/eventhouse-consumption-cli/SKILL.md`
 
+### Eventstreams (Real-Time Intelligence)
+- Create and manage Eventstream topologies via Fabric REST API
+- Supports 25 source types, 8 operators (Filter, Aggregate, GroupBy, SQL, etc.), 4 destination types
+- Node names must be alphanumeric PascalCase, 3-63 characters
+- Primary CLI tool: `az rest` against the Fabric REST API (see eventstream skills for patterns)
+- Authoring skill: `skills/eventstream-authoring-cli/SKILL.md`
+- Consumption skill: `skills/eventstream-consumption-cli/SKILL.md`
+
 ### Semantic Models (DAX)
 - Prefer measures over calculated columns
 - Use DIVIDE() for safe division

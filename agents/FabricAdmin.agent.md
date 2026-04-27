@@ -13,6 +13,8 @@ delegates_to:
 - sqldw-monitoring-cli
 - eventhouse-authoring-cli
 - eventhouse-consumption-cli
+- eventstream-authoring-cli
+- eventstream-consumption-cli
 - powerbi-authoring-cli
 - powerbi-consumption-cli
 - e2e-medallion-architecture

@@ -8,7 +8,7 @@
   
   Or commit your changes - the pre-commit hook will regenerate this file.
   
-  Last generated: 2026-04-16 14:28 UTC
+  Last generated: 2026-04-16 20:52 UTC
 -->
 
 # Skill Catalog
@@ -31,6 +31,8 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 | [e2e-medallion-architecture](#e2e-medallion-architecture) | End-to-End | Implement end-to-end Medallion Architecture (Bronze/Silver/G... |
 | [eventhouse-authoring-cli](#eventhouse-authoring-cli) | Authoring | Execute KQL management commands (table management, ingestion... |
 | [eventhouse-consumption-cli](#eventhouse-consumption-cli) | Consumption | Run KQL queries against Fabric Eventhouse for real-time inte... |
+| [eventstream-authoring-cli](#eventstream-authoring-cli) | Authoring | Create, wire, and publish Microsoft Fabric Eventstream real-... |
+| [eventstream-consumption-cli](#eventstream-consumption-cli) | Consumption | List, inspect, and monitor Microsoft Fabric Eventstream real... |
 | [hdinsight-migration](#hdinsight-migration) | Authoring | Port Azure HDInsight Spark clusters and Hive workloads to Mi... |
 | [powerbi-authoring-cli](#powerbi-authoring-cli) | Authoring | Create, manage, and deploy Power BI semantic models inside M... |
 | [powerbi-consumption-cli](#powerbi-consumption-cli) | Consumption | The ONLY supported path for read-only Microsoft Fabric Power... |
@@ -90,6 +92,26 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 **Purpose:** Run KQL queries against Fabric Eventhouse for real-time intelligence and time-series analytics using `az rest` against the Kusto REST API. Covers KQL operators (where, summarize, join, render), Eventhouse schema discovery (.show tables), time-series patterns with bin(), and ingestion monitoring.
 
 **Location:** `skills/eventhouse-consumption-cli/`
+
+---
+
+## eventstream-authoring-cli
+
+**Type:** Authoring
+
+**Purpose:** Create, wire, and publish Microsoft Fabric Eventstream real-time event streaming topologies via the Fabric Items REST API. Build graph-based definitions with 25 source types (Event Hubs, IoT Hub, CDC connectors, Kafka, SampleData), 8 transformation operators (Filter, Aggregate, GroupBy, Join, ManageFields, Union, Expand, SQL), 4 destination types (Lakehouse Delta, Eventhouse, Activator, Custom Endpoint), and DefaultStream/DerivedStream routing.
+
+**Location:** `skills/eventstream-authoring-cli/`
+
+---
+
+## eventstream-consumption-cli
+
+**Type:** Consumption
+
+**Purpose:** List, inspect, and monitor Microsoft Fabric Eventstream real-time event ingestion pipelines via the Fabric Items REST API. Discover Eventstreams across workspaces, decode base64-encoded graph topologies to trace event flow from source through operators to destination nodes. Validate source connection IDs, destination wiring, retention policies (1-90 days), and throughput levels.
+
+**Location:** `skills/eventstream-consumption-cli/`
 
 ---
 
@@ -189,8 +211,8 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 
 | Type | Skills |
 |------|--------|
-| Authoring | eventhouse-authoring-cli, hdinsight-migration, powerbi-authoring-cli, spark-authoring-cli, sqldw-authoring-cli, synapse-migration |
-| Consumption | eventhouse-consumption-cli, powerbi-consumption-cli, spark-consumption-cli, sqldw-consumption-cli |
+| Authoring | eventhouse-authoring-cli, eventstream-authoring-cli, hdinsight-migration, powerbi-authoring-cli, spark-authoring-cli, sqldw-authoring-cli, synapse-migration |
+| Consumption | eventhouse-consumption-cli, eventstream-consumption-cli, powerbi-consumption-cli, spark-consumption-cli, sqldw-consumption-cli |
 | End-to-End | e2e-medallion-architecture |
 | General | databricks-migration |
 | Monitoring | sqldw-monitoring-cli |
