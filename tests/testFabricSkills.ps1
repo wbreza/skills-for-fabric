@@ -4,7 +4,9 @@ param(
     [Parameter(Mandatory = $false)]
     [string]$testName,
     [Parameter(Mandatory = $false)]
-    [string]$workspace
+    [string]$workspace,
+    [Parameter(Mandatory = $false)]
+    [int]$timeoutSeconds = 300
 )
 
 $ErrorActionPreference = "Stop"
@@ -100,15 +102,24 @@ try {
         }
 
         $job = Start-ThreadJob -ScriptBlock {
-            param($testName, $prompt, $outputFile, $expectedSkills, $expectedResults, $dtFormat, $dirPath)
+            param($testName, $prompt, $outputFile, $expectedSkills, $expectedResults, $dtFormat, $dirPath, $timeoutSeconds)
 
             $testStart = Get-Date
             $lines = @()
             $errorMsg = $null
+            $timedOut = $false
 
-            # Run copilot as a separate process, capturing all output
+            # Run copilot as a separate process with a timeout
             try {
-                & copilot --yolo -p "$prompt" 2>&1 | Out-File -FilePath $outputFile -Encoding UTF8
+                $proc = Start-Process -FilePath "cmd.exe" `
+                    -ArgumentList "/c", "copilot --yolo -p `"$prompt`" > `"$outputFile`" 2>&1" `
+                    -NoNewWindow -PassThru
+                if (-not $proc.WaitForExit($timeoutSeconds * 1000)) {
+                    $timedOut = $true
+                    # Kill the entire process tree (cmd.exe + child copilot/node)
+                    try { & taskkill /T /F /PID $proc.Id 2>&1 | Out-Null } catch {}
+                    $errorMsg = "TIMEOUT: test exceeded ${timeoutSeconds}s limit"
+                }
             }
             catch {
                 $errorMsg = $_.ToString()
@@ -132,6 +143,16 @@ try {
 
             if ($errorMsg) {
                 $lines += @{ Text = "  WARNING: copilot process returned an error: $errorMsg"; Color = "Yellow" }
+            }
+
+            # If timed out, mark as failed immediately
+            if ($timedOut) {
+                $lines += @{ Text = "  Test result: N (TIMEOUT)"; Color = "Red" }
+                return @{
+                    TestName = $testName
+                    Passed   = "N"
+                    Lines    = $lines
+                }
             }
 
             # Check expected skills
@@ -167,7 +188,7 @@ try {
                 Passed   = $passed
                 Lines    = $lines
             }
-        } -ArgumentList $currentTestName, $prompt, $outputFile, $expectedSkills, $expectedResults, $dtFormat, $directoryPath
+        } -ArgumentList $currentTestName, $prompt, $outputFile, $expectedSkills, $expectedResults, $dtFormat, $directoryPath, $timeoutSeconds
 
         $jobs += $job
     }

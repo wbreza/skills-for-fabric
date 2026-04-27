@@ -15,6 +15,16 @@ This guide explains how to test skills-for-fabric before submitting changes.
 
 > Current automated tests target `skills/` content. Agent definitions should still be validated manually for routing boundaries, reference integrity, and delegation clarity.
 
+### Smoke Test Principles
+
+Smoke tests (`tests/run-smoke-tests.ps1` → `tests/tests.json`) validate each skill end-to-end against a live Fabric workspace via `copilot --yolo`.
+
+1. **Dynamic test data only.** All test data (lakehouses, tables, notebooks, semantic models, eventhouses) must be provisioned dynamically during test setup — never rely on pre-existing static data. The setup script (`tests/testdata/setup_test_env.py`) creates a fresh, timestamped workspace with all required artifacts so tests are self-contained and reproducible.
+
+2. **Use the shared test tenant only.** All smoke tests must target the tenant configured in the setup script (`E2EAPIMSIT2.onmicrosoft.com`), authenticated via certificate from Azure Key Vault. Do **not** use personal Microsoft tenants or any other environment. Every test prompt should reference the dynamically provisioned workspace name (injected via the `{{WORKSPACE}}` placeholder in `tests.json`), not a hardcoded workspace on a separate tenant.
+
+3. **Fast, single-skill, major-scenario coverage.** Smoke tests must be fast-running and limited to the core scenarios each skill is expected to handle — typically one or two prompts per skill. They should invoke only a single skill per test case. Each smoke test has a hard timeout of **5 minutes** — if a test exceeds this limit, it is automatically failed with a timeout error. Slower, more detailed tests — including multi-skill workflows and cross-skill handoffs — belong in the full eval suite (`tests/full-eval-tests/`), not in smoke.
+
 ## Quick Start
 
 ### Install Dependencies
