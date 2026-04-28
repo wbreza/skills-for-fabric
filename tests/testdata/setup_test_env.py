@@ -9,6 +9,7 @@ End-to-end smoke test environment setup.
 5. Create a test notebook attached to the lakehouse
 6. Upload sample data and load into Delta table
 7. Create an Eventhouse with KQL database and load Storm Events data
+8. Create a Dataflow Gen2 with a simple Power Query M definition
 
 Usage:
     python setup_test_env.py
@@ -39,6 +40,7 @@ WEATHER_TABLE = "Weather"
 STORM_EVENTS_URL = "https://kustosamples.blob.core.windows.net/samplefiles/StormEvents.csv"
 NOTEBOOK_NAME = "sparkauthoring_notebook_check"
 SEMANTIC_MODEL_NAME = "nyctaxi_yellow_directlake"
+DATAFLOW_NAME = "SkillsTestDataflow"
 
 
 def _build_notebook_ipynb(workspace_id: str, lakehouse_id: str, lakehouse_name: str) -> str:
@@ -767,13 +769,81 @@ def main():
     else:
         print(f"WARNING: {WEATHER_TABLE} row count is {row_count}. Data may not have loaded.", file=sys.stderr)
 
+    # ------------------------------------------------------------------
+    # Step 9: Create a Dataflow Gen2 with a simple Power Query M definition
+    # ------------------------------------------------------------------
+    dataflow_id = None
+    print(f"=== Step 9: Create Dataflow Gen2 '{DATAFLOW_NAME}' ===\n")
+
+    df = api("post", f"/workspaces/{workspace_id}/items", token, {
+        "displayName": DATAFLOW_NAME,
+        "type": "Dataflow",
+        "description": "Test dataflow for smoke tests",
+    })
+    if df and "id" in df:
+        dataflow_id = df["id"]
+        print(f"  Created: {DATAFLOW_NAME}")
+        print(f"  ID: {dataflow_id}")
+
+        # Now update definition with Power Query M content
+        mashup_pq = (
+            'section Section1;\n'
+            'shared Output = let\n'
+            '    Source = #table(type table [City = text, Population = number],\n'
+            '        {{"Seattle", 749256}, {"Portland", 652573}, {"Vancouver", 702000}})\n'
+            'in Source;'
+        )
+        query_metadata = json.dumps({
+            "formatVersion": "202502",
+            "name": DATAFLOW_NAME,
+            "queryGroups": [],
+            "documentLocale": "en-US",
+            "queriesMetadata": {
+                "Output": {
+                    "queryId": "00000000-0000-0000-0000-000000000001",
+                    "queryName": "Output",
+                    "loadEnabled": True,
+                }
+            }
+        })
+
+        update_payload = {
+            "definition": {
+                "parts": [
+                    {
+                        "path": "mashup.pq",
+                        "payload": base64.b64encode(mashup_pq.encode()).decode(),
+                        "payloadType": "InlineBase64",
+                    },
+                    {
+                        "path": "queryMetadata.json",
+                        "payload": base64.b64encode(query_metadata.encode()).decode(),
+                        "payloadType": "InlineBase64",
+                    },
+                ]
+            },
+        }
+
+        upd = api_lro("post",
+                       f"/workspaces/{workspace_id}/dataflows/{dataflow_id}/updateDefinition",
+                       token, update_payload)
+        if upd is not None:
+            print(f"  Definition updated with Power Query M content.\n")
+        else:
+            print(f"  WARNING: Failed to update dataflow definition. Dataflow exists but is empty.\n",
+                  file=sys.stderr)
+    else:
+        print(f"  WARNING: Failed to create dataflow.\n", file=sys.stderr)
+
     print_summary(workspace_name, workspace_id, args.lakehouse_name,
                   lakehouse_id, loaded, semantic_model_id,
-                  eventhouse_name, eventhouse_id, kql_db_name, weather_loaded)
+                  eventhouse_name, eventhouse_id, kql_db_name, weather_loaded,
+                  dataflow_name=DATAFLOW_NAME, dataflow_id=dataflow_id)
 
 
 def print_summary(ws_name, ws_id, lh_name, lh_id, loaded, sm_id=None,
-                  eh_name=None, eh_id=None, kql_db_name=None, weather_loaded=False):
+                  eh_name=None, eh_id=None, kql_db_name=None, weather_loaded=False,
+                  dataflow_name=None, dataflow_id=None):
     """Print a machine-parseable summary."""
     print("=" * 50)
     print("SETUP SUMMARY")
@@ -792,6 +862,9 @@ def print_summary(ws_name, ws_id, lh_name, lh_id, loaded, sm_id=None,
         print(f"  Eventhouse ID: {eh_id}")
         print(f"  KQL Database: {kql_db_name}")
         print(f"  Weather loaded: {'YES' if weather_loaded else 'NO'}")
+    if dataflow_name:
+        print(f"  Dataflow: {dataflow_name}")
+        print(f"  Dataflow ID: {dataflow_id or 'N/A'}")
 
     # Write output JSON for downstream scripts
     output = {
@@ -805,6 +878,8 @@ def print_summary(ws_name, ws_id, lh_name, lh_id, loaded, sm_id=None,
         "eventhouse_id": eh_id,
         "kql_database_name": kql_db_name,
         "weather_loaded": weather_loaded,
+        "dataflow_name": dataflow_name,
+        "dataflow_id": dataflow_id,
     }
     out_path = Path(__file__).parent / "last_setup.json"
     with open(out_path, "w") as f:

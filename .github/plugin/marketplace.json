@@ -23,6 +23,8 @@
         "./skills/spark-authoring-cli",
         "./skills/eventhouse-consumption-cli",
         "./skills/eventhouse-authoring-cli",
+        "./skills/dataflows-consumption-cli",
+        "./skills/dataflows-authoring-cli",
         "./skills/e2e-medallion-architecture"
       ],
       "agents": [
@@ -53,6 +55,7 @@
         "./skills/sqldw-authoring-cli",
         "./skills/spark-authoring-cli",
         "./skills/eventhouse-authoring-cli",
+        "./skills/dataflows-authoring-cli",
         "./skills/e2e-medallion-architecture"
       ],
       "agents": [
@@ -83,7 +86,8 @@
         "./skills/powerbi-consumption-cli",
         "./skills/sqldw-consumption-cli",
         "./skills/spark-consumption-cli",
-        "./skills/eventhouse-consumption-cli"
+        "./skills/eventhouse-consumption-cli",
+        "./skills/dataflows-consumption-cli"
       ],
       "agents": [
         "./agents/FabricAdmin.agent.md",

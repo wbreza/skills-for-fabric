@@ -68,6 +68,9 @@ https://learn.microsoft.com/en-us/rest/api/fabric/articles/
   - Docs: https://learn.microsoft.com/en-us/fabric/data-factory/data-factory-overview
 - **Dataflows Gen2**: Low-code transformations with Power Query
   - Docs: https://learn.microsoft.com/en-us/fabric/data-factory/dataflows-gen2-overview
+  - Authoring skill: `skills/dataflows-authoring-cli/SKILL.md` — dataflow lifecycle management, Power Query M mashup authoring
+  - Consumption skill: `skills/dataflows-consumption-cli/SKILL.md` — read-only dataflow exploration, monitoring, status queries
+  - Primary CLI tool: `az rest` via Fabric REST API
 
 ### Real-Time Intelligence
 - **Eventstreams**: Real-time data ingestion

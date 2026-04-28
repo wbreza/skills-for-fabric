@@ -60,6 +60,18 @@
     "expectedResults": ["ViaApi", "Completed", "refreshed < 1 min ago"]
   },
   {
+    "name": "dataflows-authoring-create-basic",
+    "prompt": "In the {{WORKSPACE}} workspace, create a Dataflow Gen2 named 'eval_smoke_dataflow' with a simple inline Power Query M definition that returns a table with columns Name and Value. Then verify it was created by listing dataflows in the workspace. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
+    "expectedSkills": ["dataflows-authoring-cli"],
+    "expectedResults": ["eval_smoke_dataflow", "Dataflow"]
+  },
+  {
+    "name": "dataflows-consumption-list-and-inspect",
+    "prompt": "List all Dataflows Gen2 in the {{WORKSPACE}} workspace. Then pick any one dataflow and decode its definition to show me the Power Query M mashup code. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
+    "expectedSkills": ["dataflows-consumption-cli"],
+    "expectedResults": ["section Section1", "shared"]
+  },
+  {
     "name": "sqldw-monitoring-slow-queries",
     "prompt": "Using the MSSales warehouse in the MSSales workspace on my MSIT Fabric, run a DW slow query analysis from queryinsights and show me the top 5 slowest queries.",
     "expectedSkills": ["sqldw-monitoring-cli"],

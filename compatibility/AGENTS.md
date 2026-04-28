@@ -26,6 +26,7 @@ Fabric REST APIs: https://learn.microsoft.com/en-us/rest/api/fabric/articles/
 | Notebooks | https://learn.microsoft.com/en-us/fabric/data-engineering/how-to-use-notebook |
 | Pipelines | https://learn.microsoft.com/en-us/fabric/data-factory/data-factory-overview |
 | KQL Database / Eventhouse | https://learn.microsoft.com/en-us/fabric/real-time-intelligence/create-database |
+| Dataflows Gen2 | https://learn.microsoft.com/en-us/fabric/data-factory/dataflows-gen2-overview |
 | Eventstream | https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/overview |
 | Semantic Models | https://learn.microsoft.com/en-us/power-bi/connect-data/service-datasets-understand |
 | Data Agents | https://learn.microsoft.com/en-us/fabric/data-science/concept-data-agent |
@@ -42,6 +43,7 @@ Fabric REST APIs: https://learn.microsoft.com/en-us/rest/api/fabric/articles/
 - PySpark with mssparkutils for notebooks
 - T-SQL with surface area limitations for Warehouse
 - KQL for real-time analytics (always use time filters)
+- Power Query M for Dataflows Gen2 transformations (see `dataflows-authoring-cli` and `dataflows-consumption-cli` skills)
 - Eventstream for real-time event ingestion (graph-based topology with sources, operators, destinations)
 - DAX for Semantic Model measures
 

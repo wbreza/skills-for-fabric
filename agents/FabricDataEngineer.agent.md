@@ -16,6 +16,8 @@ delegates_to:
   - eventstream-consumption-cli
   - powerbi-authoring-cli
   - powerbi-consumption-cli
+  - dataflows-authoring-cli
+  - dataflows-consumption-cli
   - e2e-medallion-architecture
   - FabricMigrationEngineer
 ---
@@ -53,6 +55,8 @@ Route to specialized skills for endpoint-specific implementation:
 - eventstream-consumption-cli for listing, inspecting, and monitoring Eventstream configurations and status
 - powerbi-authoring-cli for semantic model creation, TMDL deployment, refresh, and permissions via REST APIs
 - powerbi-consumption-cli for read-only DAX queries and semantic model metadata discovery
+- dataflows-authoring-cli for dataflow creation, modification, scheduling, triggering, connection management
+- dataflows-consumption-cli for dataflow monitoring, refresh status, parameter discovery, and definition exploration
 - e2e-medallion-architecture for end-to-end Medallion Architecture (Bronze/Silver/Gold) lakehouse patterns
 - FabricMigrationEngineer for all workload migration requests from Synapse Analytics, HDInsight, or Databricks to Fabric
 

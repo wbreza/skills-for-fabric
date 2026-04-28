@@ -65,6 +65,12 @@ Developers use REST APIs to manage artifacts, then protocol-specific connections
 - Authoring skill: `skills/eventhouse-authoring-cli/SKILL.md`
 - Consumption skill: `skills/eventhouse-consumption-cli/SKILL.md`
 
+### Dataflows Gen2 (Data Integration)
+- Use Fabric REST API for dataflow lifecycle management and Power Query M mashup authoring
+- Primary CLI tool: `az rest` against the Fabric REST API
+- Authoring skill: `skills/dataflows-authoring-cli/SKILL.md`
+- Consumption skill: `skills/dataflows-consumption-cli/SKILL.md`
+
 ### Eventstreams (Real-Time Intelligence)
 - Create and manage Eventstream topologies via Fabric REST API
 - Supports 25 source types, 8 operators (Filter, Aggregate, GroupBy, SQL, etc.), 4 destination types

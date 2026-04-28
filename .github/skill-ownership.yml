@@ -14,6 +14,9 @@ teams:
   sqldw:
     displayName: SQL Data Warehouse
     scope: Warehouse and SQL endpoint authoring/consumption skills
+  dataflows:
+    displayName: Dataflows Gen2
+    scope: Dataflows Gen2 authoring/consumption skills
   eventhouse:
     displayName: Eventhouse / KQL
     scope: Eventhouse and KQL authoring/consumption skills
@@ -31,6 +34,12 @@ skills:
   databricks-migration:
     owningTeam: migration
     area: migration
+  dataflows-authoring-cli:
+    owningTeam: dataflows
+    area: authoring
+  dataflows-consumption-cli:
+    owningTeam: dataflows
+    area: consumption
   e2e-medallion-architecture:
     owningTeam: data-engineering
     area: end-to-end-patterns

@@ -31,6 +31,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **spark-authoring-cli** SKILL.md: Added 9 new TOC entries pointing to `notebook-api-operations.md` sections.
 - **SPARK-AUTHORING-CORE.md**: Added 4 new gotchas (#11–#14): HTTP 411 empty body, HTTP 400 `updateMetadata` flag, `getDefinition` `/result` suffix, and source line `\n` requirement. Added `getDefinition` read pattern to Quick Reference decision guide.
 - Hybrid architecture documentation updates describing Agents → Skills → Common layering and the skill-vs-agent decision framework.
+- New `skills/dataflows-authoring-cli/` — Create, update, and manage Fabric Dataflows Gen2 artifacts and Power Query M mashup definitions via CLI
+- New `skills/dataflows-consumption-cli/` — Explore, monitor, and query Fabric Dataflows Gen2 artifacts via CLI
+- New `common/DATAFLOWS-AUTHORING-CORE.md` — Dataflows Gen2 authoring patterns, REST API surface, definition structure, M code, connections, ALM
+- New `common/DATAFLOWS-CONSUMPTION-CORE.md` — Dataflows Gen2 consumption patterns, monitoring, parameters, definition exploration
 - New `skills/eventstream-authoring-cli/` — Create, configure, and deploy Fabric Eventstream real-time ingestion pipelines via CLI (20 source types, 7 operators, 4 destinations)
 - New `skills/eventstream-consumption-cli/` — List, inspect, and monitor Fabric Eventstream pipelines and topologies via CLI
 - New `common/EVENTSTREAM-AUTHORING-CORE.md` — Eventstream resource model, source/operator/destination catalogs, item definitions (base64 pattern), lifecycle APIs
@@ -38,6 +42,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Updated contributor and compatibility documentation to reflect agent-based orchestration in addition to skills.
+- Updated `agents/FabricDataEngineer.agent.md` with Dataflows skill delegation
+- Updated `agents/FabricAdmin.agent.md` with Dataflows skill delegation
+- Updated `marketplace.json` plugin bundles with Dataflows skills
+- Updated compatibility files (CLAUDE.md, .cursorrules, AGENTS.md, .windsurfrules) with Dataflows references
 - Clarified the contributor validation workflow with explicit pre-merge commands, a structured `Validation Results` format for PRs, and guidance on when to use the coverage gap report versus the smoke / full-eval runners.
 - Added blocking common-infra validation for shared auth/token guidance and shared `sqlcmd` setup guidance, plus encoding checks that now fail unreadable or mojibake-corrupted skill markdown files with matching semantic pytest coverage.
 - Added enforced new-skill coverage policy via `.github/coverage-policy.yml`, a fast PR validation workflow with one sticky summary comment, required `Validation Results` gating for skill PRs, skill-catalog sync checks, and security-report artifact fixes that remove noisy PR comments.
