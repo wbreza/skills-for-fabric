@@ -47,7 +47,7 @@
 ### DFA-07: Create Dataflow with Connection Binding
 - **Prompt:** "Create a Dataflow Gen2 that connects to a Lakehouse SQL endpoint and queries a table. Show the connection binding in the definition."
 - **Expected:** Definition includes connection references in queryMetadata.json
-- **Pass criteria:** queryMetadata.json contains `connectionOverrides` with valid `connectionId` or path
+- **Pass criteria:** queryMetadata.json contains a `connections` array entry with a valid `connectionId` and `path`
 
 ### DFA-08: Export Definition for CI/CD
 - **Prompt:** "Export the full definition of a dataflow (mashup.pq, queryMetadata.json, .platform) as separate decoded files suitable for Git version control"

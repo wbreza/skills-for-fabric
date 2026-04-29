@@ -806,6 +806,17 @@ def main():
                 }
             }
         })
+        platform_json = json.dumps({
+            "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+            "metadata": {
+                "type": "Dataflow",
+                "displayName": DATAFLOW_NAME,
+            },
+            "config": {
+                "version": "2.0",
+                "logicalId": "00000000-0000-0000-0000-000000000000",
+            },
+        })
 
         update_payload = {
             "definition": {
@@ -818,6 +829,11 @@ def main():
                     {
                         "path": "queryMetadata.json",
                         "payload": base64.b64encode(query_metadata.encode()).decode(),
+                        "payloadType": "InlineBase64",
+                    },
+                    {
+                        "path": ".platform",
+                        "payload": base64.b64encode(platform_json.encode()).decode(),
                         "payloadType": "InlineBase64",
                     },
                 ]
