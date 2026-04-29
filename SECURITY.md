@@ -101,7 +101,7 @@ These can be re-enabled by renaming `.disabled` files in `.github/workflows/`.
 
 ### Branch Protection
 
-- Only maintainers can merge to main/bocrivat_main
+- Only maintainers can merge to `main`
 - Require code owner approval
 - All status checks must pass
 - Conversation resolution required
