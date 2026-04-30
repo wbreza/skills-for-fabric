@@ -78,6 +78,54 @@
     "expectedResults": ["long_running_queries", "elapsed_time"]
   },
   {
+    "name": "spark-authoring-notebook-code-lakehouse",
+    "prompt": "Write PySpark code for a Fabric notebook cell that reads a parquet file from the default lakehouse Files folder and displays the first 10 rows.",
+    "expectedSkills": ["spark-authoring-cli"],
+    "expectedResults": ["spark.read", "Files/", "show"]
+  },
+  {
+    "name": "spark-authoring-notebook-code-notebookutils",
+    "prompt": "Write notebook code to mount an ADLS Gen2 storage account to a Fabric Spark notebook using notebookutils.",
+    "expectedSkills": ["spark-authoring-cli"],
+    "expectedResults": ["notebookutils", "mount"]
+  },
+  {
+    "name": "spark-authoring-notebook-code-configure",
+    "prompt": "How do I configure a Fabric Spark notebook session with more memory and enable native execution using %%configure?",
+    "expectedSkills": ["spark-authoring-cli"],
+    "expectedResults": ["%%configure", "driverMemory", "executorMemory"]
+  },
+  {
+    "name": "spark-authoring-notebook-code-sql-crosslh",
+    "prompt": "Write a %%sql cell to query the 'orders' table in schema 'dbo' from lakehouse 'SalesLH' in workspace 'DataTeam'",
+    "expectedSkills": ["spark-authoring-cli"],
+    "expectedResults": ["%%sql", "DataTeam", "SalesLH", "dbo", "orders"]
+  },
+  {
+    "name": "spark-authoring-notebook-code-resource-files",
+    "prompt": "Write notebook code to read a config JSON file from the notebook's builtin resource folder using Spark",
+    "expectedSkills": ["spark-authoring-cli"],
+    "expectedResults": ["notebookutils.nbResPath", "file:", "builtin"]
+  },
+  {
+    "name": "spark-authoring-notebook-code-runtime-context",
+    "prompt": "Write notebook code to check if the notebook is running in a pipeline and log the workspace ID",
+    "expectedSkills": ["spark-authoring-cli"],
+    "expectedResults": ["notebookutils.runtime.context", "isForPipeline"]
+  },
+  {
+    "name": "spark-authoring-notebook-code-connection",
+    "prompt": "Write notebook code to connect to a PostgreSQL database using Fabric connections",
+    "expectedSkills": ["spark-authoring-cli"],
+    "expectedResults": ["notebookutils.connections", "getCredential"]
+  },
+  {
+    "name": "spark-authoring-notebook-code-dag",
+    "prompt": "Write notebook code to run 3 notebooks in parallel then a 4th that depends on all three completing",
+    "expectedSkills": ["spark-authoring-cli"],
+    "expectedResults": ["notebookutils.notebook.runMultiple"]
+  },
+  {
     "name": "eventstream-authoring-create-basic",
     "prompt": "Create a new Eventstream called sensor-pipeline in my TestWorkspace workspace",
     "expectedSkills": ["eventstream-authoring-cli"],

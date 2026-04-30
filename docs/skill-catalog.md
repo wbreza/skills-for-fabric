@@ -38,8 +38,8 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 | [hdinsight-migration](#hdinsight-migration) | Authoring | Port Azure HDInsight Spark clusters and Hive workloads to Mi... |
 | [powerbi-authoring-cli](#powerbi-authoring-cli) | Authoring | Create, manage, and deploy Power BI semantic models inside M... |
 | [powerbi-consumption-cli](#powerbi-consumption-cli) | Consumption | The ONLY supported path for read-only Microsoft Fabric Power... |
-| [spark-authoring-cli](#spark-authoring-cli) | Authoring | Develop Microsoft Fabric Spark/data engineering workflows wi... |
-| [spark-consumption-cli](#spark-consumption-cli) | Consumption | Analyze lakehouse data interactively using Fabric Livy sessi... |
+| [spark-authoring-cli](#spark-authoring-cli) | Authoring | Develop Microsoft Fabric Spark/data engineering workflows an... |
+| [spark-consumption-cli](#spark-consumption-cli) | Consumption | Analyze lakehouse data interactively using Fabric Lakehouse ... |
 | [spark-diagnostics-cli](#spark-diagnostics-cli) | Monitoring | Diagnose Microsoft Fabric Spark job failures, monitor Livy s... |
 | [sqldw-authoring-cli](#sqldw-authoring-cli) | Authoring | Execute authoring T-SQL (DDL, DML, data ingestion, transacti... |
 | [sqldw-consumption-cli](#sqldw-consumption-cli) | Consumption | Execute read-only T-SQL queries against Fabric Data Warehous... |
@@ -172,7 +172,7 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 
 **Type:** Authoring
 
-**Purpose:** Develop Microsoft Fabric Spark/data engineering workflows with intelligent routing to specialized resources. Provides core workspace/lakehouse management and routes to: data engineering patterns, development workflow, or infrastructure orchestration.
+**Purpose:** Develop Microsoft Fabric Spark/data engineering workflows and write code in Fabric Notebook cells with intelligent routing to specialized resources. Provides workspace/lakehouse management, notebook code authoring (PySpark, Scala, SparkR, SQL), and routes to: data engineering patterns, development workflow, or infrastructure orchestration.
 
 **Location:** `skills/spark-authoring-cli/`
 
@@ -182,7 +182,7 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 
 **Type:** Consumption
 
-**Purpose:** Analyze lakehouse data interactively using Fabric Livy sessions and PySpark/Spark SQL for advanced analytics, DataFrames, cross-lakehouse joins, Delta time-travel, and unstructured/JSON data.
+**Purpose:** Analyze lakehouse data interactively using Fabric Lakehouse Livy API sessions and PySpark/Spark SQL for advanced analytics, DataFrames, cross-lakehouse joins, Delta time-travel, and unstructured/JSON data.
 
 **Location:** `skills/spark-consumption-cli/`
 

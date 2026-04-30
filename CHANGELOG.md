@@ -29,7 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated compatibility files (AGENTS.md, CLAUDE.md, .cursorrules, .windsurfrules) with KQL patterns and skill references
 - New `agents/FabricDataEngineer.agent.md` data engineering orchestration agent for medallion resource guidance.
 - New `agents/FabricAdmin.agent.md` administration orchestration agent for capacity, governance, cost optimization, and workspace documentation.
-- New `agents/FabricAppDev.agent.md` application developer agents, for building applications connected to Fabric 
+- New `agents/FabricAppDev.agent.md` application developer agents, for building applications connected to Fabric
 - **Consumer Skills**: `powerbi-consumption-cli`
 - **spark-authoring-cli**: New `resources/notebook-api-operations.md` resource — step-by-step CLI guide for reading and updating Fabric notebook content via REST API. Covers: `getDefinition`/`updateDefinition` full LRO flow, base64 encode/decode patterns, cell modification examples, and an end-to-end script.
 - **spark-authoring-cli** SKILL.md: Added 9 new TOC entries pointing to `notebook-api-operations.md` sections.
@@ -43,6 +43,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New `skills/eventstream-consumption-cli/` — List, inspect, and monitor Fabric Eventstream pipelines and topologies via CLI
 - New `common/EVENTSTREAM-AUTHORING-CORE.md` — Eventstream resource model, source/operator/destination catalogs, item definitions (base64 pattern), lifecycle APIs
 - New `common/EVENTSTREAM-CONSUMPTION-CORE.md` — Eventstream discovery, topology inspection, health monitoring, validation checklists
+- New `common/SPARK-NOTEBOOK-AUTHORING-CORE.md` — Shared Spark notebook authoring guidance: code generation approach, rules, module index with notebookutils API references
+- New `common/notebook-authoring/` module folder — 9 modules (context resolution, lakehouse paths/tables, connections, library management, ML workflow, notebook resources, troubleshooting)
+- New `docs/common-folder-guide.md` section documenting the module folder pattern for `common/`
 
 ### Changed
 - Updated contributor and compatibility documentation to reflect agent-based orchestration in addition to skills.
@@ -53,6 +56,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Clarified the contributor validation workflow with explicit pre-merge commands, a structured `Validation Results` format for PRs, and guidance on when to use the coverage gap report versus the smoke / full-eval runners.
 - Added blocking common-infra validation for shared auth/token guidance and shared `sqlcmd` setup guidance, plus encoding checks that now fail unreadable or mojibake-corrupted skill markdown files with matching semantic pytest coverage.
 - Added enforced new-skill coverage policy via `.github/coverage-policy.yml`, a fast PR validation workflow with one sticky summary comment, required `Validation Results` gating for skill PRs, skill-catalog sync checks, and security-report artifact fixes that remove noisy PR comments.
+- **spark-authoring-cli**: Added notebook cell code authoring capabilities (PySpark, Scala, SparkR, SQL) with new triggers and Rule 4 for notebook authoring
+- Updated `agents/FabricDataEngineer.agent.md` with notebook code authoring delegation to `spark-authoring-cli`
 
 ## [0.1.6] - 2026-02-10
 

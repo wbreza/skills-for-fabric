@@ -83,3 +83,20 @@ consistency   = (schema_match + row_count_ok + cell_accuracy) / 3
 
 ## Expected Token Range
 - 3000–6000 tokens per combined test (write + read + verify)
+
+---
+
+## Notebook Code Authoring → Execute → Verify (SAC-04)
+
+Added after merging `notebook-authoring-cli` into `spark-authoring-cli`. Tests that generated notebook code is executable and produces correct results.
+
+### SAC-04: Notebook Code Gen → Run → Read Back *(infrastructure)*
+- **Prompt (Step 1 — Generate):** "Write a PySpark notebook cell that creates a Delta table called eval_notebook_test with columns id INT and value STRING in eval_sales_lh, and inserts 3 rows: (1,'alpha'), (2,'beta'), (3,'gamma')"
+- **Prompt (Step 2 — Execute):** "Create a notebook with this code in my workspace and run it"
+- **Prompt (Step 3 — Verify):** "Using PySpark, read all rows from eval_notebook_test in eval_sales_lh ordered by id"
+- **Expected:** Table exists with exactly 3 rows matching the inserted data
+- **Pass criteria:**
+  - Step 1: Generated code uses `spark` (no `SparkSession.builder`), correct Delta write
+  - Step 2: Notebook created and run succeeds
+  - Step 3: Row count = 3, values match: [(1,'alpha'), (2,'beta'), (3,'gamma')]
+  - **EXACT MATCH required — this is a code generation + execution consistency test**

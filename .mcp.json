@@ -9,6 +9,13 @@
       ],
       "oauthClientId": "aebc6443-996d-45c2-90f0-388ff96faa56",
       "oauthPublicClient": true
-    }    
+    },
+    "MicrosoftLearn": {
+      "type": "http",
+      "url": "https://learn.microsoft.com/api/mcp",
+      "tools": [
+        "*"
+      ]
+    }
   }
 }   
