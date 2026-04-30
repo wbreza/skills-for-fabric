@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Updated `common/COMMON-CLI.md` — Added Catalog Search API as item discovery method alongside existing list-and-filter pattern
+- Updated `common/COMMON-CORE.md` — Added Catalog Search API spec and cross-workspace item resolution
+
 ### Added
 - New `.github/skill-ownership.yml` manifest for repo ownership buckets across checked-in skills
 - New `docs/contributor-kit.md` contributor guide for ownership and coverage expectations
