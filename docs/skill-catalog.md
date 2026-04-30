@@ -8,7 +8,7 @@
   
   Or commit your changes - the pre-commit hook will regenerate this file.
   
-  Last generated: 2026-04-28 07:53 UTC
+  Last generated: 2026-04-30 05:26 UTC
 -->
 
 # Skill Catalog
@@ -40,6 +40,7 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 | [powerbi-consumption-cli](#powerbi-consumption-cli) | Consumption | The ONLY supported path for read-only Microsoft Fabric Power... |
 | [spark-authoring-cli](#spark-authoring-cli) | Authoring | Develop Microsoft Fabric Spark/data engineering workflows wi... |
 | [spark-consumption-cli](#spark-consumption-cli) | Consumption | Analyze lakehouse data interactively using Fabric Livy sessi... |
+| [spark-diagnostics-cli](#spark-diagnostics-cli) | Monitoring | Diagnose Microsoft Fabric Spark job failures, monitor Livy s... |
 | [sqldw-authoring-cli](#sqldw-authoring-cli) | Authoring | Execute authoring T-SQL (DDL, DML, data ingestion, transacti... |
 | [sqldw-consumption-cli](#sqldw-consumption-cli) | Consumption | Execute read-only T-SQL queries against Fabric Data Warehous... |
 | [sqldw-monitoring-cli](#sqldw-monitoring-cli) | Monitoring | Analyze Fabric Data Warehouse performance via CLI using sqlc... |
@@ -187,6 +188,16 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 
 ---
 
+## spark-diagnostics-cli
+
+**Type:** Monitoring
+
+**Purpose:** Diagnose Microsoft Fabric Spark job failures, monitor Livy session health, and analyze performance bottlenecks using Fabric REST APIs and CLI tools.
+
+**Location:** `skills/spark-diagnostics-cli/`
+
+---
+
 ## sqldw-authoring-cli
 
 **Type:** Authoring
@@ -237,7 +248,7 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 | Consumption | dataflows-consumption-cli, eventhouse-consumption-cli, eventstream-consumption-cli, powerbi-consumption-cli, spark-consumption-cli, sqldw-consumption-cli |
 | End-to-End | e2e-medallion-architecture |
 | General | databricks-migration |
-| Monitoring | sqldw-monitoring-cli |
+| Monitoring | spark-diagnostics-cli, sqldw-monitoring-cli |
 | Utility | check-updates |
 
 ---

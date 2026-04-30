@@ -85,10 +85,16 @@ For interactive operations via MCP servers - no SDK/driver setup needed.
 | Skill | Description |
 |-------|-------------|
 | `sqldw-consumption-cli` | Query Warehouses, Lakehouse SQL Endpoints, and Mirrored Databases from CLI environments |
-| `sqldw-monitoring-cli` | Analyze Fabric Data Warehouse performance and diagnose slow queries via CLI using sqlcmd and queryinsights views |
 | `spark-consumption-cli` | Query and analyze Microsoft Fabric Lakehouse tables  |
 | `powerbi-consumption-cli` | Query semantic model metadata and run DAX against Power BI models |
 | `eventhouse-consumption-cli` | Run read-only KQL queries against Fabric Eventhouse and KQL Databases via `az rest` |
+
+### Monitoring Skills
+
+| Skill | Description |
+|-------|-------------|
+| `sqldw-monitoring-cli` | Analyze Fabric Data Warehouse performance and diagnose slow queries via CLI using sqlcmd and queryinsights views |
+| `spark-diagnostics-cli` | Diagnose Spark job failures, monitor Livy session health, and analyze performance bottlenecks |
 
 ### Utility Skills
 

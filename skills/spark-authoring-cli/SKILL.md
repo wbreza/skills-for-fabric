@@ -7,7 +7,7 @@ description: >
   (2) develop notebooks and PySpark applications, (3) design data pipelines and orchestration,
   (4) provision infrastructure as code. Triggers: "develop notebook", "data engineering", "workspace setup",
   "pipeline design", "infrastructure provisioning", "Delta Lake patterns", "Spark development", 
-  "lakehouse configuration", "organize lakehouse tables", "create Livy session", "notebook deployment".
+  "lakehouse configuration", "organize lakehouse tables", "create Livy session", "run notebook", "notebook deployment".
 ---
 
 > **Update Check — ONCE PER SESSION (mandatory)**

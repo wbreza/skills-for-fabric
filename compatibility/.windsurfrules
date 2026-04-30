@@ -52,6 +52,10 @@ rules:
     description: Authoring skill is eventhouse-authoring-cli, consumption skill is eventhouse-consumption-cli
     reference: skills/eventhouse-authoring-cli/SKILL.md
 
+  - name: spark_diagnostics
+    description: Use spark-diagnostics-cli for read-only Spark job diagnosis, session health, and performance triage
+    reference: skills/spark-diagnostics-cli/SKILL.md
+
   # Dataflows Gen2 (Data Integration)
   - name: dataflows_skills
     description: Authoring skill is dataflows-authoring-cli, consumption skill is dataflows-consumption-cli

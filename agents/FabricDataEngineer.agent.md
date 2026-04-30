@@ -7,6 +7,7 @@ description: >
 delegates_to:
   - spark-authoring-cli
   - spark-consumption-cli
+  - spark-diagnostics-cli
   - sqldw-authoring-cli
   - sqldw-consumption-cli
   - sqldw-monitoring-cli
@@ -46,6 +47,7 @@ Route to specialized skills for endpoint-specific implementation:
 
 - spark-authoring-cli for notebook development, Spark engineering, and Lakehouse authoring
 - spark-consumption-cli for interactive Spark analysis
+- spark-diagnostics-cli for read-only diagnosis of Spark job failures, session health monitoring, and performance triage
 - sqldw-authoring-cli for T-SQL authoring and warehouse object changes
 - sqldw-consumption-cli for read-only T-SQL analytics and exploration
 - sqldw-monitoring-cli for DW performance diagnostics, slow query analysis, and query insights
