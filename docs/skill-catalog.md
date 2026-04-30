@@ -8,7 +8,7 @@
   
   Or commit your changes - the pre-commit hook will regenerate this file.
   
-  Last generated: 2026-04-30 05:26 UTC
+  Last generated: 2026-04-30 12:26 UTC
 -->
 
 # Skill Catalog
@@ -38,12 +38,12 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 | [hdinsight-migration](#hdinsight-migration) | Authoring | Port Azure HDInsight Spark clusters and Hive workloads to Mi... |
 | [powerbi-authoring-cli](#powerbi-authoring-cli) | Authoring | Create, manage, and deploy Power BI semantic models inside M... |
 | [powerbi-consumption-cli](#powerbi-consumption-cli) | Consumption | The ONLY supported path for read-only Microsoft Fabric Power... |
-| [spark-authoring-cli](#spark-authoring-cli) | Authoring | Develop Microsoft Fabric Spark/data engineering workflows an... |
-| [spark-consumption-cli](#spark-consumption-cli) | Consumption | Analyze lakehouse data interactively using Fabric Lakehouse ... |
-| [spark-diagnostics-cli](#spark-diagnostics-cli) | Monitoring | Diagnose Microsoft Fabric Spark job failures, monitor Livy s... |
+| [spark-authoring-cli](#spark-authoring-cli) | Authoring | Develop Microsoft Fabric Spark/data engineering workflows wi... |
+| [spark-consumption-cli](#spark-consumption-cli) | Consumption | Analyze lakehouse data interactively using Fabric Livy sessi... |
+| [spark-diagnostics-cli](#spark-diagnostics-cli) | Operations | Diagnose Microsoft Fabric Spark job failures, monitor Livy s... |
 | [sqldw-authoring-cli](#sqldw-authoring-cli) | Authoring | Execute authoring T-SQL (DDL, DML, data ingestion, transacti... |
 | [sqldw-consumption-cli](#sqldw-consumption-cli) | Consumption | Execute read-only T-SQL queries against Fabric Data Warehous... |
-| [sqldw-monitoring-cli](#sqldw-monitoring-cli) | Monitoring | Analyze Fabric Data Warehouse performance via CLI using sqlc... |
+| [sqldw-operations-cli](#sqldw-operations-cli) | Operations | Analyze Fabric Data Warehouse performance via CLI using sqlc... |
 | [synapse-migration](#synapse-migration) | Authoring | Port Azure Synapse Analytics notebooks, SQL pools, and pipel... |
 
 ---
@@ -190,7 +190,7 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 
 ## spark-diagnostics-cli
 
-**Type:** Monitoring
+**Type:** Operations
 
 **Purpose:** Diagnose Microsoft Fabric Spark job failures, monitor Livy session health, and analyze performance bottlenecks using Fabric REST APIs and CLI tools.
 
@@ -218,13 +218,13 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 
 ---
 
-## sqldw-monitoring-cli
+## sqldw-operations-cli
 
-**Type:** Monitoring
+**Type:** Operations
 
 **Purpose:** Analyze Fabric Data Warehouse performance via CLI using sqlcmd and queryinsights views. Diagnose slow queries, SQL pool pressure, cache coldness, and recommend clustering keys.
 
-**Location:** `skills/sqldw-monitoring-cli/`
+**Location:** `skills/sqldw-operations-cli/`
 
 ---
 
@@ -248,7 +248,7 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 | Consumption | dataflows-consumption-cli, eventhouse-consumption-cli, eventstream-consumption-cli, powerbi-consumption-cli, spark-consumption-cli, sqldw-consumption-cli |
 | End-to-End | e2e-medallion-architecture |
 | General | databricks-migration |
-| Monitoring | spark-diagnostics-cli, sqldw-monitoring-cli |
+| Operations | spark-diagnostics-cli, sqldw-operations-cli |
 | Utility | check-updates |
 
 ---

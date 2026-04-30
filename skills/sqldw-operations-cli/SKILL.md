@@ -1,5 +1,5 @@
 ---
-name: sqldw-monitoring-cli
+name: sqldw-operations-cli
 description: >
   Analyze Fabric Data Warehouse performance via CLI using sqlcmd and queryinsights views.
   Diagnose slow queries, SQL pool pressure, cache coldness, and recommend clustering keys.

@@ -11,10 +11,21 @@ param(
 
 $ErrorActionPreference = "Stop"
 $testsRoot = $PSScriptRoot
+$repoRoot = Split-Path -Parent $testsRoot
 $testdataDir = Join-Path $testsRoot "testdata"
 $setupScript = Join-Path $testdataDir "setup_test_env.py"
 $lastSetupJson = Join-Path $testdataDir "last_setup.json"
 $testRunner = Join-Path $testsRoot "testFabricSkills.ps1"
+
+# -------------------------------------------------------------------
+# Validate build_plugins.py has been run
+# -------------------------------------------------------------------
+$pluginSkillsDir = Join-Path $repoRoot "plugins" "fabric-skills" "skills"
+if (-not (Test-Path $pluginSkillsDir)) {
+    Write-Host "ERROR: Plugin skills not materialized. Run 'python build/build_plugins.py' first." -ForegroundColor Red
+    Write-Error "build_plugins.py must be run before executing tests."
+    return
+}
 
 # -------------------------------------------------------------------
 # Prerequisites

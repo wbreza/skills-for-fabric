@@ -1,5 +1,5 @@
 """
-CLI smoke tests for sqldw-monitoring-cli.
+CLI smoke tests for sqldw-operations-cli.
 Validates the skill structure, query references, and content alignment.
 No external dependencies or MCP server required.
 """
@@ -9,15 +9,15 @@ from pathlib import Path
 
 @pytest.fixture(scope="module")
 def skill_content():
-    """Load sqldw-monitoring-cli SKILL.md content."""
-    skill_path = Path(__file__).resolve().parent.parent / "skills" / "sqldw-monitoring-cli" / "SKILL.md"
+    """Load sqldw-operations-cli SKILL.md content."""
+    skill_path = Path(__file__).resolve().parent.parent / "skills" / "sqldw-operations-cli" / "SKILL.md"
     return skill_path.read_text(encoding="utf-8")
 
 
 @pytest.fixture(scope="module")
 def query_reference_content():
-    """Load sqldw-monitoring-cli query-reference.md content."""
-    ref_path = Path(__file__).resolve().parent.parent / "skills" / "sqldw-monitoring-cli" / "references" / "query-reference.md"
+    """Load sqldw-operations-cli query-reference.md content."""
+    ref_path = Path(__file__).resolve().parent.parent / "skills" / "sqldw-operations-cli" / "references" / "query-reference.md"
     return ref_path.read_text(encoding="utf-8")
 
 

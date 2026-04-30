@@ -571,8 +571,20 @@ def main():
         print(f"  WARNING: Failed to create notebook.", file=sys.stderr)
 
     # ------------------------------------------------------------------
-    # Step 6: Upload CSV and load into Delta table
+    # Step 6: Generate sample CSV if missing, then upload and load
     # ------------------------------------------------------------------
+    if not args.csv.exists():
+        print(f"  Sample CSV not found at {args.csv}, generating...")
+        gen_script = Path(__file__).parent / "generate_nyctlc_sample.py"
+        gen_result = subprocess.run(
+            [sys.executable, str(gen_script)],
+            cwd=str(gen_script.parent),
+        )
+        if gen_result.returncode != 0:
+            print("WARNING: generate_nyctlc_sample.py failed. Data will not be loaded.")
+        elif not args.csv.exists():
+            print("WARNING: generate script succeeded but CSV still missing.")
+
     loaded = _load_lakehouse_data(workspace_id, lakehouse_id, args.csv, token)
 
     # Wait for SQL endpoint to sync the new table

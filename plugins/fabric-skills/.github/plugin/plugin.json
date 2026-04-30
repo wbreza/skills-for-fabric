@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema",
+  "name": "fabric-skills",
+  "description": "Complete bundle: all Microsoft Skills for Fabric for developers and consumers",
+  "version": "0.3.0",
+  "license": "MIT",
+  "repository": "https://github.com/gim-home/skills-for-fabric",
+  "keywords": [
+    "fabric",
+    "microsoft-fabric",
+    "medallion",
+    "data-warehouse",
+    "lakehouse",
+    "analytics",
+    "kql",
+    "kusto",
+    "eventhouse",
+    "real-time-intelligence"
+  ],
+  "skills": [
+    "./skills/check-updates",
+    "./skills/powerbi-consumption-cli",
+    "./skills/powerbi-authoring-cli",
+    "./skills/sqldw-consumption-cli",
+    "./skills/sqldw-authoring-cli",
+    "./skills/spark-consumption-cli",
+    "./skills/spark-authoring-cli",
+    "./skills/eventhouse-consumption-cli",
+    "./skills/eventhouse-authoring-cli",
+    "./skills/eventstream-consumption-cli",
+    "./skills/eventstream-authoring-cli",
+    "./skills/sqldw-operations-cli",
+    "./skills/dataflows-consumption-cli",
+    "./skills/dataflows-authoring-cli",
+    "./skills/databricks-migration",
+    "./skills/synapse-migration",
+    "./skills/hdinsight-migration",
+    "./skills/e2e-medallion-architecture"
+  ],
+  "agents": [
+    "./agents/FabricAdmin.agent.md",
+    "./agents/FabricDataEngineer.agent.md",
+    "./agents/FabricAppDev.agent.md"
+  ],
+  "mcpServers": {
+    "PowerBIQuery": {
+      "type": "http",
+      "url": "https://api.fabric.microsoft.com/v1/mcp/powerbi",
+      "headers": {},
+      "tools": ["ExecuteQuery"]
+    }
+  }
+}

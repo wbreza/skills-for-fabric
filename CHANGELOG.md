@@ -8,10 +8,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Renamed `sqldw-monitoring-cli` → `sqldw-operations-cli`** to align with the three-category governance (`-authoring-`, `-consumption-`, `-operations-`). Folder, SKILL.md `name:`, ownership manifest, agents, README, docs, compatibility files, and tests updated.
+- **Manifest-driven plugin builds (Stage 2 — partial)** — plugins are now declared via `plugins/<name>/plugin.json` manifests listing the skills, agents, and MCP servers each plugin includes. The materialized plugin trees (`plugins/<name>/{skills,agents,common,.mcp.json}`) are produced by `build/build_plugins.py` from the canonical `skills/`, `agents/`, `common/` sources and are gitignored — only the manifest is checked in. The `common/*.md` closure is auto-derived by parsing `../../common/X.md` references inside each included skill, so `common/` files no longer need to be hand-mirrored per plugin. CI workflow and marketplace generation deferred to a follow-up.
+- **Plugin installation granularity (Stage 1)** — each plugin now ships from its own self-contained source directory under `plugins/<name>/`, instead of all plugins sharing `"source": "./"`. Installing `fabric-authoring` no longer copies consumption skills (and vice versa). Internal repo files (`tests/`, `docs/`, `compatibility/`, `ReleaseScripts/`, dev configs) are no longer shipped to users.
+- Each plugin now carries its own `.mcp.json` scoped to the MCP servers it actually needs (`fabric-authoring` and `fabric-operations` are empty; `fabric-consumption` and `fabric-skills` keep `PowerBIQuery`).
+- Both `.claude-plugin/marketplace.json` and `.github/plugin/marketplace.json` updated to the new per-plugin `source` paths and remain byte-identical.
+- Version bumped to `0.3.0` to reflect the distribution change.
 - Updated `common/COMMON-CLI.md` — Added Catalog Search API as item discovery method alongside existing list-and-filter pattern
 - Updated `common/COMMON-CORE.md` — Added Catalog Search API spec and cross-workspace item resolution
 
 ### Added
+- New `fabric-operations` plugin — bundles `sqldw-operations-cli` (and `check-updates`) for users who only need diagnostics and performance investigation skills.
+- `powerbi-authoring-cli` is now declared in `fabric-authoring` and `fabric-skills` (previously only existed canonically in `skills/`).
+- `sqldw-operations-cli` is also included in the `fabric-skills` mega-bundle.
 - New `.github/skill-ownership.yml` manifest for repo ownership buckets across checked-in skills
 - New `docs/contributor-kit.md` contributor guide for ownership and coverage expectations
 - New `tests/test_skill_ownership_manifest.py` validation for keeping the ownership manifest in sync with checked-in skills

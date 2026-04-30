@@ -34,7 +34,7 @@ DEFAULT_AMBIGUOUS_PATTERNS = [
 GENERAL_NAMING_PATTERNS = [
     r"^[a-z]+-authoring-[a-z]+$",
     r"^[a-z]+-consumption-[a-z]+$",
-    r"^[a-z]+-monitoring-[a-z]+$",
+    r"^[a-z]+-operations-[a-z]+$",
     r"^e2e-[a-z-]+$",
     r"^[a-z-]+$",
 ]
@@ -42,7 +42,7 @@ GENERAL_NAMING_PATTERNS = [
 RECOMMENDED_NAMING_PATTERNS = [
     r"^[a-z]+-authoring-[a-z]+$",
     r"^[a-z]+-consumption-[a-z]+$",
-    r"^[a-z]+-monitoring-[a-z]+$",
+    r"^[a-z]+-operations-[a-z]+$",
     r"^e2e-[a-z-]+$",
 ]
 

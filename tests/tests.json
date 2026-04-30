@@ -21,7 +21,7 @@
     "name": "spark-authoring-notebook-sanity",
     "prompt": "Run the notebook named 'sparkauthoring_notebook_check' in the {{WORKSPACE}} workspace and wait for it to complete. Report the execution status. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
     "expectedSkills": ["spark-authoring-cli"],
-    "expectedResults": ["sparkauthoring_notebook_check", "success"]
+    "expectedResults": ["sparkauthoring_notebook_check", "Completed"]
   },
   {
     "name": "document-workspace-agent",
@@ -72,9 +72,9 @@
     "expectedResults": ["section Section1", "shared"]
   },
   {
-    "name": "sqldw-monitoring-slow-queries",
+    "name": "sql-operations-slow-queries",
     "prompt": "Using the MSSales warehouse in the MSSales workspace on my MSIT Fabric, run a DW slow query analysis from queryinsights and show me the top 5 slowest queries.",
-    "expectedSkills": ["sqldw-monitoring-cli"],
+    "expectedSkills": ["sqldw-operations-cli"],
     "expectedResults": ["long_running_queries", "elapsed_time"]
   },
   {
@@ -127,49 +127,49 @@
   },
   {
     "name": "eventstream-authoring-create-basic",
-    "prompt": "Create a new Eventstream called sensor-pipeline in my TestWorkspace workspace",
+    "prompt": "Create a new Eventstream called sensor-pipeline in my {{WORKSPACE}} workspace. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
     "expectedSkills": ["eventstream-authoring-cli"],
     "expectedResults": []
   },
   {
     "name": "eventstream-authoring-add-source",
-    "prompt": "Add an Azure Event Hub source to my sensor-pipeline Eventstream in TestWorkspace",
+    "prompt": "Add an Azure Event Hub source to my sensor-pipeline Eventstream in {{WORKSPACE}}. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
     "expectedSkills": ["eventstream-authoring-cli"],
     "expectedResults": []
   },
   {
     "name": "eventstream-authoring-add-filter",
-    "prompt": "Add a Filter operator to my sensor-pipeline Eventstream that filters events where temperature > 30",
+    "prompt": "Add a Filter operator to my sensor-pipeline Eventstream that filters events where temperature > 30 in my {{WORKSPACE}} workspace. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
     "expectedSkills": ["eventstream-authoring-cli"],
     "expectedResults": []
   },
   {
     "name": "eventstream-authoring-deploy-topology",
-    "prompt": "Deploy an Eventstream called iot-pipeline with a SampleData source, a Filter operator, and a Lakehouse destination writing to raw_events table",
+    "prompt": "Deploy an Eventstream called iot-pipeline with a SampleData source, a Filter operator, and a Lakehouse destination writing to raw_events table in my {{WORKSPACE}} workspace. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
     "expectedSkills": ["eventstream-authoring-cli"],
     "expectedResults": []
   },
   {
     "name": "eventstream-consumption-list",
-    "prompt": "List all Eventstreams in my TestWorkspace workspace",
+    "prompt": "List all Eventstreams in my {{WORKSPACE}} workspace. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
     "expectedSkills": ["eventstream-consumption-cli"],
     "expectedResults": []
   },
   {
     "name": "eventstream-consumption-inspect",
-    "prompt": "Inspect the topology of my sensor-pipeline Eventstream and show me all sources and destinations",
+    "prompt": "Inspect the topology of my sensor-pipeline Eventstream and show me all sources and destinations in my {{WORKSPACE}} workspace. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
     "expectedSkills": ["eventstream-consumption-cli"],
     "expectedResults": []
   },
   {
     "name": "eventstream-consumption-health",
-    "prompt": "Check the retention and throughput settings for my sensor-pipeline Eventstream",
+    "prompt": "Check the retention and throughput settings for my sensor-pipeline Eventstream in my {{WORKSPACE}} workspace. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
     "expectedSkills": ["eventstream-consumption-cli"],
     "expectedResults": []
   },
   {
     "name": "eventstream-routing-not-eventhouse",
-    "prompt": "Create a KQL table in my Eventhouse for sensor readings",
+    "prompt": "Create a KQL table in my Eventhouse for sensor readings in my {{WORKSPACE}} workspace. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
     "expectedSkills": ["eventhouse-authoring-cli"],
     "expectedResults": []
   }

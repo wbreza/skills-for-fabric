@@ -19,11 +19,18 @@ import argparse
 import csv
 import json
 import shutil
+import ssl
 import sys
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
+
+try:
+    import certifi
+    _SSL_CONTEXT = ssl.create_default_context(cafile=certifi.where())
+except ImportError:
+    _SSL_CONTEXT = None
 
 try:
     import pyarrow.parquet as pq
@@ -91,8 +98,19 @@ def download_parquet(month: str, dest: Path) -> None:
     print(f"Downloading {url} ...")
     req = Request(url, headers={"User-Agent": "skills-for-fabric-testdata/1.0"})
     try:
-        with urlopen(req, timeout=300) as resp, open(dest, "wb") as f:
+        ctx = _SSL_CONTEXT
+        with urlopen(req, timeout=300, context=ctx) as resp, open(dest, "wb") as f:
             shutil.copyfileobj(resp, f)
+    except URLError as e:
+        if "CERTIFICATE_VERIFY_FAILED" in str(e):
+            print("  SSL verification failed, retrying without verification...")
+            ctx = ssl.create_default_context()
+            ctx.check_hostname = False
+            ctx.verify_mode = ssl.CERT_NONE
+            with urlopen(req, timeout=300, context=ctx) as resp, open(dest, "wb") as f:
+                shutil.copyfileobj(resp, f)
+        else:
+            raise
     except HTTPError as e:
         raise RuntimeError(f"Download failed (HTTP {e.code}): {url}") from e
     print(f"  -> saved to {dest} ({dest.stat().st_size / 1024 / 1024:.1f} MB)")

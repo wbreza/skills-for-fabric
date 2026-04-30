@@ -14,6 +14,15 @@ $ErrorActionPreference = "Stop"
 # Resolve the repository root (script lives under tests/)
 $repoRoot = Split-Path -Parent $PSScriptRoot
 
+# Validate that build_plugins.py has been run (materializes skills into plugin directories)
+$pluginSkillsDir = Join-Path $repoRoot "plugins" "fabric-skills" "skills"
+if (-not (Test-Path $pluginSkillsDir)) {
+    Write-Host "ERROR: Plugin skills not materialized. Run 'python build/build_plugins.py' first." -ForegroundColor Red
+    Write-Host "  Expected directory not found: $pluginSkillsDir" -ForegroundColor Red
+    Write-Error "build_plugins.py must be run before executing tests."
+    return
+}
+
 # Step 1-2: If directoryPath not provided, create a GUID-named temp directory
 if (-not $directoryPath) {
     $guid = [System.Guid]::NewGuid().ToString()
@@ -26,8 +35,11 @@ else {
         New-Item -ItemType Directory -Path $directoryPath -Force | Out-Null
     }
 }
-# Step 3 : Reinstall the local plugin
-copilot plugin marketplace remove fabric-collection --force
+# Step 3 : Reinstall the local plugin (remove only if already registered)
+$marketplaceList = copilot plugin marketplace list 2>&1 | Out-String
+if ($marketplaceList -match 'fabric-collection') {
+    copilot plugin marketplace remove fabric-collection --force
+}
 copilot plugin marketplace add $repoRoot
 copilot plugin install fabric-skills@fabric-collection
 
@@ -89,6 +101,8 @@ try {
         if ($resolvedWorkspace) {
             $prompt = $prompt -replace '{{WORKSPACE}}', $resolvedWorkspace
         }
+        # Instruct the agent to use 'az rest' (Azure CLI) for authentication, not PowerShell Az module
+        $prompt += " IMPORTANT: For authentication, use 'az rest' with '--resource https://api.fabric.microsoft.com' (Azure CLI). Do NOT use Get-AzAccessToken or the PowerShell Az module."
         $expectedSkills = $test.expectedSkills
         $expectedResults = @($test.expectedResults | ForEach-Object {
             $r = $_

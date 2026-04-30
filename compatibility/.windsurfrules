@@ -65,10 +65,10 @@ rules:
     description: Authoring skill is eventstream-authoring-cli, consumption skill is eventstream-consumption-cli
     reference: skills/eventstream-authoring-cli/SKILL.md
 
-  # Warehouse Monitoring
+  # Warehouse Operations
   - name: sqldw_skills
-    description: Authoring skill is sqldw-authoring-cli, consumption skill is sqldw-consumption-cli, monitoring skill is sqldw-monitoring-cli
-    reference: skills/sqldw-monitoring-cli/SKILL.md
+    description: Authoring skill is sqldw-authoring-cli, consumption skill is sqldw-consumption-cli, operations skill is sqldw-operations-cli
+    reference: skills/sqldw-operations-cli/SKILL.md
     
   # Security
   - name: no_hardcoded_secrets

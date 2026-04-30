@@ -1,0 +1,17 @@
+{
+  "$comment": "Marketplace-level metadata that is NOT derived from per-plugin manifests. Edited by hand; combined with each plugin's manifest by build/build_plugins.py to produce .github/plugin/marketplace.json and .claude-plugin/marketplace.json (byte-identical).",
+  "name": "fabric-collection",
+  "metadata": {
+    "description": "Microsoft Skills for Fabric collection for GitHub Copilot CLI"
+  },
+  "owner": {
+    "name": "bocrivat_microsoft",
+    "email": "bocrivat@microsoft.com"
+  },
+  "pluginOrder": [
+    "fabric-skills",
+    "fabric-authoring",
+    "fabric-consumption",
+    "fabric-operations"
+  ]
+}

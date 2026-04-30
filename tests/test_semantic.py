@@ -270,13 +270,13 @@ def test_quality_checker_fails_invalid_utf8_skill_markdown(tmp_path, repo_root, 
 
 @pytest.mark.semantic
 class TestMonitoringCliSkill:
-    """Validate sqldw-monitoring-cli covers the required queryinsights domain."""
+    """Validate sqldw-operations-cli covers the required queryinsights domain."""
 
     def test_skill_exists(self, all_skills):
-        assert "sqldw-monitoring-cli" in all_skills
+        assert "sqldw-operations-cli" in all_skills
 
     def test_references_queryinsights_views(self, all_skills):
-        content = all_skills["sqldw-monitoring-cli"]["content"]
+        content = all_skills["sqldw-operations-cli"]["content"]
         expected_views = [
             "queryinsights.exec_requests_history",
             "queryinsights.long_running_queries",
@@ -285,9 +285,9 @@ class TestMonitoringCliSkill:
             assert view in content, f"Missing queryinsights view: {view}"
 
     def test_has_fabric_constraints_section(self, all_skills):
-        content = all_skills["sqldw-monitoring-cli"]["content"]
+        content = all_skills["sqldw-operations-cli"]["content"]
         assert "Fabric DW Constraints" in content
 
     def test_has_agentic_workflows(self, all_skills):
-        content = all_skills["sqldw-monitoring-cli"]["content"]
+        content = all_skills["sqldw-operations-cli"]["content"]
         assert "Agentic Workflows" in content

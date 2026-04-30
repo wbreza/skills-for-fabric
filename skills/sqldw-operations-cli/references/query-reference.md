@@ -1,4 +1,4 @@
-# Query Reference — sqldw-monitoring-cli
+# Query Reference — sqldw-operations-cli
 
 Detailed T-SQL queries for all monitoring and diagnostic analyses. All queries target the built-in `queryinsights` schema and system DMVs available in Fabric Data Warehouse.
 

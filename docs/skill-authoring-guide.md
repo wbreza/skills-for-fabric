@@ -105,14 +105,14 @@ Every skill except `check-updates` must include this notice:
 ### Pattern
 
 ```
-{endpoint_or_engine}-{authoring|consumption|monitoring}-{access_method}
+{endpoint_or_engine}-{authoring|consumption|operations}-{access_method}
 ```
 
 | Component | Options | Examples |
 |-----------|---------|----------|
-| endpoint_or_engine | `sqldw`, `spark`, `eventhouse`, `pbi` | SQL Data Warehouse, Spark, Eventhouse, Power BI |
-| authoring/consumption/monitoring | `authoring`, `consumption`, `monitoring` | Developer vs. interactive use vs. diagnostics |
-| access_method | `cli`, `sdk`, `mcp` | CLI tools, SDK, MCP server |
+| endpoint_or_engine | `sqldw`, `sql`, `spark`, `eventhouse`, `powerbi` | SQL Data Warehouse, SQL (DW + Lakehouse SQL Endpoint), Spark, Eventhouse, Power BI |
+| authoring/consumption/operations | `authoring`, `consumption`, `operations` | Developer vs. interactive use vs. workload-operator diagnostics |
+| access_method | `cli`, `sdk`, `mcp`, `portal` | CLI tools (current), SDK, MCP server, portal walk-through (reserved) |
 
 ### Examples
 
@@ -120,7 +120,7 @@ Every skill except `check-updates` must include this notice:
 |------------|---------|
 | `sqldw-authoring-cli` | Create/modify warehouse objects via CLI |
 | `sqldw-consumption-cli` | Query warehouse data via CLI |
-| `sqldw-monitoring-cli` | Diagnose warehouse performance via CLI |
+| `sqldw-operations-cli` | Diagnose warehouse performance via CLI |
 | `spark-authoring-cli` | Develop Spark jobs and notebooks |
 | `spark-consumption-cli` | Interactive Spark exploration |
 
@@ -171,7 +171,7 @@ Content focus:
 - Data exploration
 - Ad-hoc analysis
 
-### Monitoring Skills (`-monitoring-`)
+### Operations Skills (`-operations-`)
 
 Target: **Users diagnosing performance and operational health**
 

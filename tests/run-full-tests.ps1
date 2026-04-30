@@ -266,8 +266,11 @@ Get-ChildItem -Path $TestFolder -Filter "*.md" -Recurse | ForEach-Object {
     }
 }
 
-# Reinstall the local plugin
-copilot plugin marketplace remove fabric-collection --force
+# Reinstall the local plugin (remove only if already registered)
+$marketplaceList = copilot plugin marketplace list 2>&1 | Out-String
+if ($marketplaceList -match 'fabric-collection') {
+    copilot plugin marketplace remove fabric-collection --force
+}
 copilot plugin marketplace add $repoRoot
 copilot plugin install fabric-skills@fabric-collection
 

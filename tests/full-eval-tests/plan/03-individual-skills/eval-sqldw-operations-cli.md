@@ -1,7 +1,7 @@
-# Eval Plan: sqldw-monitoring-cli
+# Eval Plan: sqldw-operations-cli
 
 ## Skill Overview
-- **Skill:** `sqldw-monitoring-cli`
+- **Skill:** `sqldw-operations-cli`
 - **Category:** SQL DW Performance & Diagnostics (Read)
 - **Purpose:** Analyze Fabric Data Warehouse performance, diagnose slow queries, and get optimization recommendations via CLI using sqlcmd and queryinsights views
 

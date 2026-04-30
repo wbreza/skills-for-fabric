@@ -106,7 +106,7 @@ class TestPromptRouting:
 
 @pytest.mark.semantic
 class TestMonitoringCliRouting:
-    """Verify monitoring-specific prompts route to sqldw-monitoring-cli."""
+    """Verify monitoring-specific prompts route to sqldw-operations-cli."""
 
     MONITORING_PROMPTS = [
         "What are the slowest queries in my warehouse?",
@@ -120,14 +120,14 @@ class TestMonitoringCliRouting:
     ]
 
     def test_monitoring_prompts_route_correctly(self, all_skills):
-        """Monitoring-themed prompts should route to sqldw-monitoring-cli."""
+        """Monitoring-themed prompts should route to sqldw-operations-cli."""
         failures = []
         for prompt in self.MONITORING_PROMPTS:
             routed = _route_prompt(prompt, all_skills)
-            if not routed or routed[0] != "sqldw-monitoring-cli":
+            if not routed or routed[0] != "sqldw-operations-cli":
                 failures.append(f"  '{prompt}' → {routed[:3]}")
         assert not failures, (
-            "Prompts not routed to sqldw-monitoring-cli:\n" + "\n".join(failures)
+            "Prompts not routed to sqldw-operations-cli:\n" + "\n".join(failures)
         )
 
 
@@ -168,7 +168,7 @@ class TestNoRoutingCollisions:
         """CLI consumption prompts should not route to the monitoring skill."""
         for prompt in self.CLI_ONLY_PROMPTS:
             routed = _route_prompt(prompt, all_skills)
-            if routed and routed[0] == "sqldw-monitoring-cli":
+            if routed and routed[0] == "sqldw-operations-cli":
                 pytest.fail(
                     f"CLI prompt incorrectly routed to monitoring: '{prompt}' → {routed[:3]}"
                 )

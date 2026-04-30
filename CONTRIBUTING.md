@@ -45,9 +45,13 @@ All skills MUST belong to one of the three approved skill categories:
 
 | Category | Naming Pattern | Purpose |
 |----------|---------------|---------|
-| **Authoring** | `{endpoint}-authoring-cli` | Developer workflows — DDL/DML, CI/CD, SDK, deployment |
-| **Consumption** | `{endpoint}-consumption-cli` | Interactive data exploration — read-only queries, schema discovery, ad-hoc analysis |
-| **Operations** | `{endpoint}-operations-cli` | Workload operator workflows — monitoring, diagnostics, performance investigation, system views, DMVs, troubleshooting within a single workload |
+| **Authoring** | `{endpoint}-authoring-{access_method}` | Developer workflows — DDL/DML, CI/CD, SDK, deployment |
+| **Consumption** | `{endpoint}-consumption-{access_method}` | Interactive data exploration — read-only queries, schema discovery, ad-hoc analysis |
+| **Operations** | `{endpoint}-operations-{access_method}` | Workload operator workflows — monitoring, diagnostics, performance investigation, system views, DMVs, troubleshooting within a single workload |
+
+> **What does the `{access_method}` slot mean?** It is the third segment of the full pattern `{endpoint}-{category}-{access_method}` and identifies *how* the skill drives Fabric. Today every shipping skill uses `cli` — meaning the skill drives Fabric through command-line tools (`az rest`, `az login`, `sqlcmd`, `curl`, `jq`) and delegates auth/tooling to [`common/COMMON-CLI.md`](common/COMMON-CLI.md).
+>
+> The slot is a **discriminator**, not decoration. It exists so the same endpoint and category can ship parallel skills for other access methods later — e.g., `sqldw-authoring-sdk` (Fabric Python/.NET SDK), `sqldw-authoring-mcp` (MCP server tools), or `sqldw-authoring-portal` (Fabric portal walk-throughs). Do not invent new access-method values without first adding the corresponding `common/` documentation and updating the validators.
 
 New skills MUST fit within one of these three categories. Do **not** create skills in other categories (e.g., security, migration, upgrade, GPU acceleration) without explicit approval from the core team.
 
@@ -82,12 +86,12 @@ If you believe a scenario genuinely cannot be served by Authoring, Consumption, 
 If a scenario needs specialization (e.g., SQL security, GPU acceleration), the preferred pattern is a **compound-endpoint skill** that still fits within the three categories:
 
 ```
-{endpoint}-{specialization}-{authoring|consumption|operations}-cli
+{endpoint}-{specialization}-{authoring|consumption|operations}-{access_method}
 ```
 
 **Examples:**
-- `sqldw-security-authoring-cli` — SQL security authoring workflows
-- `spark-gpu-authoring-cli` — GPU-accelerated Spark authoring
+- `sqldw-security-authoring-cli` — SQL security authoring workflows (CLI access)
+- `spark-gpu-authoring-cli` — GPU-accelerated Spark authoring (CLI access)
 
 This is preferred over:
 - ❌ A new top-level category (e.g., `sqldw-security-cli` as a 4th category)
@@ -118,20 +122,81 @@ skills/my-skill/
 
 ### Naming Convention
 
-- **Developer skills**: `{endpoint}-authoring-cli` (e.g., `sqldw-authoring-cli`)
-- **Consumer skills**: `{endpoint}-consumption-cli` (e.g., `sqldw-consumption-cli`)
-- **Operations skills**: `{endpoint}-operations-cli` (e.g., `sqldw-operations-cli`)
+- **Developer skills**: `{endpoint}-authoring-{access_method}` (e.g., `sqldw-authoring-cli`)
+- **Consumer skills**: `{endpoint}-consumption-{access_method}` (e.g., `sqldw-consumption-cli`)
+- **Operations skills**: `{endpoint}-operations-{access_method}` (e.g., `sqldw-operations-cli`)
 - **Agents** (core team only, not contributor-authored): `{persona}` (e.g., `FabricDataEngineer`, `FabricAdmin`) for cross-endpoint orchestration — workload teams must not add or modify these
 
 ### What Goes Where
 
-| Content Type | Location | See Guide |
-|--------------|----------|-----------|
-| Agent definition (core team only — read-only for contributors) | `agents/{persona}.agent.md` | [Architecture Overview](docs/architecture-overview.md) |
-| Skill definition | `skills/{name}/SKILL.md` | [Skill Authoring](docs/skill-authoring-guide.md) |
-| Shared reference docs | `common/` | [Common Folder](docs/common-folder-guide.md) |
-| Plugin bundles | `plugins/` | [Plugins](docs/plugins-guide.md) |
-| MCP server config | `mcp-setup/` | [MCP Servers](docs/mcp-servers-guide.md) |
+| Content Type | Location | Editable by | See Guide |
+|--------------|----------|-------------|-----------|
+| Agent definition | `agents/{persona}.agent.md` | Core team only | [Architecture Overview](docs/architecture-overview.md) |
+| Skill definition | `skills/{name}/SKILL.md` | Contributors | [Skill Authoring](docs/skill-authoring-guide.md) |
+| Shared reference docs | `common/` | Core team only | [Common Folder](docs/common-folder-guide.md) |
+| Plugin manifest (`skills` / `mcpServers` arrays of existing plugins) | `plugins/<name>/.github/plugin/plugin.json` | Contributors (existing plugins only) | [Plugins](docs/plugins-guide.md) |
+| Creating a new plugin | `plugins/<new-name>/...` | Core team only — file an issue | [Plugins](docs/plugins-guide.md) |
+| Marketplace files | `.claude-plugin/marketplace.json`, `.github/plugin/marketplace.json` | **Auto-generated** by `python build/build_plugins.py` from per-plugin manifests | [Plugins](docs/plugins-guide.md) |
+| Marketplace-level metadata (collection name, owner) | `build/marketplace.config.json` | Core team only | [Plugins](docs/plugins-guide.md) |
+| MCP server config | `mcp-setup/` and `mcpServers` block in plugin manifests | Contributors (when their skill needs one) | [MCP Servers](docs/mcp-servers-guide.md) |
+
+### Plugin Manifest Update (Required For New Skills)
+
+Adding a skill to `skills/` is not enough — it must also be referenced from at least one plugin manifest, otherwise it does not ship to users.
+
+When you add a new skill, edit the relevant plugin manifest(s) per this routing table:
+
+| Skill suffix | Add `"./skills/<name>"` to these manifests |
+|---|---|
+| `-authoring-cli` | `plugins/fabric-authoring/.github/plugin/plugin.json` **and** `plugins/fabric-skills/.github/plugin/plugin.json` |
+| `-consumption-cli` | `plugins/fabric-consumption/...` **and** `plugins/fabric-skills/...` |
+| `-operations-cli` | `plugins/fabric-operations/...` **and** `plugins/fabric-skills/...` |
+| `e2e-*` (cross-workload) | `plugins/fabric-skills/...` and the relevant axis if applicable |
+| Migration / project-shaped (sanctioned exceptions) | `plugins/fabric-skills/...` only |
+
+Always include `fabric-skills` (the union bundle) in addition to the axis plugin. Forgetting the union is the most common contribution mistake.
+
+After editing the manifest(s), **run the build** — this regenerates the marketplace files and materializes the plugin trees so you can install locally:
+
+```bash
+python build/build_plugins.py
+```
+
+The build does two things:
+
+1. **Materializes** `plugins/<name>/{skills,agents,common,.mcp.json}` (gitignored — used for local install testing).
+2. **Regenerates** `.github/plugin/marketplace.json` and `.claude-plugin/marketplace.json` from your manifest changes (committed, byte-identical, kept in sync automatically).
+
+**You must commit the regenerated marketplace files** along with your manifest change. Do **not** edit the marketplace files by hand — your edits will be reverted on the next build.
+
+#### Test the plugin locally
+
+After running the build, install your repo as a local marketplace and verify your skill shows up:
+
+```bash
+# In Copilot CLI / Claude Code, register this repo as a marketplace
+/plugin marketplace add D:\FabricSkills
+
+# Browse the collection — your new skill should appear under the right plugin
+/plugin marketplace browse fabric-collection
+
+# Install the plugin you added the skill to
+/plugin install fabric-authoring@fabric-collection
+```
+
+If your skill does **not** show up in `browse`, you forgot to re-run `python build/build_plugins.py` after editing the manifest — the marketplace was not regenerated.
+
+#### Clean up the materialized plugin trees
+
+The build writes `plugins/<name>/{skills,agents,common,.mcp.json}` for local install. These are gitignored, but you can delete them when you're done testing to keep your working tree tidy:
+
+```bash
+python build/build_plugins.py --purge
+```
+
+This removes only the materialized content. Manifests, marketplace files, and tracked files are untouched.
+
+See [docs/plugins-guide.md](docs/plugins-guide.md) for full details.
 
 ### What to Avoid
 
@@ -250,14 +315,33 @@ The hook runs on your machine (Windows/Linux/Mac) and blocks commits with critic
 
 ### GitHub Copilot CLI
 
+There are two ways to test a skill locally — use both at different stages.
+
+**1. Symlink the canonical skill (fast iteration on content):**
+
 ```bash
-# Symlink to personal skills
 # Windows
 New-Item -ItemType SymbolicLink -Path "$env:USERPROFILE\.copilot\skills\{skill-name}" -Target ".\skills\{skill-name}"
 
 # macOS/Linux
 ln -s $(pwd)/skills/{skill-name} ~/.copilot/skills/{skill-name}
 ```
+
+Use this while iterating on `SKILL.md` content. Edits take effect on the next session.
+
+**2. Install through the materialized plugin (validates manifest + plugin shape — required before PR):**
+
+```bash
+python build/build_plugins.py --clean
+```
+
+This materializes `plugins/<plugin>/{skills,agents,common,.mcp.json}` on disk (gitignored). Then point your CLI at the plugin folder, e.g. for Copilot CLI dev:
+
+```
+/plugin install file://<repo-root>/plugins/fabric-authoring
+```
+
+Use this once before opening the PR. It is the only test that catches a missing manifest entry — the symlink path bypasses plugins entirely.
 
 Then start a new Copilot CLI session and test prompts that should trigger your skill.
 
@@ -283,9 +367,13 @@ When adding a new skill or agent, update these compatibility files if needed:
 - [ ] **Pre-PR testing passed** (quality checker, coverage audit, pytest — see [Testing Your Skill Locally](#testing-your-skill-locally))
 - [ ] **Skill category compliance** — skill belongs to Authoring, Consumption, or Operations (see [Skill Category Governance](#skill-category-governance))
 - [ ] Skill folder and `SKILL.md` created
+- [ ] **Plugin manifest(s) updated** — skill added to the appropriate `plugins/<name>/.github/plugin/plugin.json` per the [routing table](#plugin-manifest-update-required-for-new-skills); `python build/build_plugins.py` succeeds locally
+- [ ] **Regenerated marketplace files committed** — the build updates `.github/plugin/marketplace.json` and `.claude-plugin/marketplace.json`; commit those changes alongside your manifest edits
 - [ ] `.github/skill-ownership.yml` updated for every added/renamed/moved skill
 - [ ] `.github/coverage-policy.yml` updated if a new coverage exemption is added or tracked debt is paid down
 - [ ] **No agent files modified** — agents under `agents/` are core-team-owned; gaps must be raised via issue, not PR
+- [ ] **No `common/` files modified** — `common/` is core-team-owned; coordinate via issue for changes
+- [ ] **Marketplace files NOT hand-edited** — they are generated from per-plugin manifests by `build/build_plugins.py`; manual edits will be reverted
 - [ ] Description is clear and discoverable
 - [ ] Reference documentation links are valid
 - [ ] At least one example provided
@@ -351,6 +439,9 @@ pip install PyYAML requests pytest
 
 # Run quality check
 python .github/workflows/quality_checker.py
+
+# Verify plugin manifests resolve (catches typos, missing common refs, forgotten union-bundle entry)
+python build/build_plugins.py
 
 # Audit smoke / eval asset coverage
 python tests/coverage_gap_report.py

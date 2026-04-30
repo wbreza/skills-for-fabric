@@ -43,7 +43,7 @@ Developers use REST APIs to manage artifacts, then protocol-specific connections
 - Always include TOP/LIMIT when exploring data
 - Authoring skill: `skills/sqldw-authoring-cli/SKILL.md`
 - Consumption skill: `skills/sqldw-consumption-cli/SKILL.md`
-- Monitoring skill: `skills/sqldw-monitoring-cli/SKILL.md`
+- Operations skill: `skills/sqldw-operations-cli/SKILL.md`
 
 ### Notebooks
 - Tag first cell as "parameters" for parameterized notebooks
