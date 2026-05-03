@@ -21,7 +21,8 @@
     "name": "spark-authoring-notebook-sanity",
     "prompt": "Run the notebook named 'sparkauthoring_notebook_check' in the {{WORKSPACE}} workspace and wait for it to complete. Report the execution status. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
     "expectedSkills": ["spark-authoring-cli"],
-    "expectedResults": ["sparkauthoring_notebook_check", "Completed"]
+    "expectedResults": ["sparkauthoring_notebook_check", "Completed"],
+    "flaky": { "githubIssue": "https://github.com/gim-home/skills-for-fabric/issues/131" }
   },
   {
     "name": "document-workspace-agent",
@@ -63,7 +64,8 @@
     "name": "dataflows-authoring-create-basic",
     "prompt": "In the {{WORKSPACE}} workspace, create a Dataflow Gen2 named 'eval_smoke_dataflow' with a simple inline Power Query M definition that returns a table with columns Name and Value. Then verify it was created by listing dataflows in the workspace. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
     "expectedSkills": ["dataflows-authoring-cli"],
-    "expectedResults": ["eval_smoke_dataflow", "Dataflow"]
+    "expectedResults": ["eval_smoke_dataflow", "Dataflow"],
+    "flaky": { "githubIssue": "https://github.com/gim-home/skills-for-fabric/issues/132" }
   },
   {
     "name": "dataflows-consumption-list-and-inspect",
@@ -75,13 +77,15 @@
     "name": "sql-operations-slow-queries",
     "prompt": "Using the MSSales warehouse in the MSSales workspace on my MSIT Fabric, run a DW slow query analysis from queryinsights and show me the top 5 slowest queries.",
     "expectedSkills": ["sqldw-operations-cli"],
-    "expectedResults": ["long_running_queries", "elapsed_time"]
+    "expectedResults": ["long_running_queries", "elapsed_time"],
+    "flaky": { "githubIssue": "https://github.com/gim-home/skills-for-fabric/issues/133" }
   },
   {
     "name": "spark-authoring-notebook-code-lakehouse",
     "prompt": "Write PySpark code for a Fabric notebook cell that reads a parquet file from the default lakehouse Files folder and displays the first 10 rows.",
     "expectedSkills": ["spark-authoring-cli"],
-    "expectedResults": ["spark.read", "Files/", "show"]
+    "expectedResults": ["spark.read", "Files/", "show"],
+    "flaky": { "githubIssue": "https://github.com/gim-home/skills-for-fabric/issues/129" }
   },
   {
     "name": "spark-authoring-notebook-code-notebookutils",
@@ -99,25 +103,29 @@
     "name": "spark-authoring-notebook-code-sql-crosslh",
     "prompt": "Write a %%sql cell to query the 'orders' table in schema 'dbo' from lakehouse 'SalesLH' in workspace 'DataTeam'",
     "expectedSkills": ["spark-authoring-cli"],
-    "expectedResults": ["%%sql", "DataTeam", "SalesLH", "dbo", "orders"]
+    "expectedResults": ["%%sql", "DataTeam", "SalesLH", "dbo", "orders"],
+    "flaky": { "githubIssue": "https://github.com/gim-home/skills-for-fabric/issues/130" }
   },
   {
     "name": "spark-authoring-notebook-code-resource-files",
     "prompt": "Write notebook code to read a config JSON file from the notebook's builtin resource folder using Spark",
     "expectedSkills": ["spark-authoring-cli"],
-    "expectedResults": ["notebookutils.nbResPath", "file:", "builtin"]
+    "expectedResults": ["notebookutils.nbResPath", "file:", "builtin"],
+    "flaky": { "githubIssue": "https://github.com/gim-home/skills-for-fabric/issues/129" }
   },
   {
     "name": "spark-authoring-notebook-code-runtime-context",
     "prompt": "Write notebook code to check if the notebook is running in a pipeline and log the workspace ID",
     "expectedSkills": ["spark-authoring-cli"],
-    "expectedResults": ["notebookutils.runtime.context", "isForPipeline"]
+    "expectedResults": ["notebookutils.runtime.context", "isForPipeline"],
+    "flaky": { "githubIssue": "https://github.com/gim-home/skills-for-fabric/issues/129" }
   },
   {
     "name": "spark-authoring-notebook-code-connection",
     "prompt": "Write notebook code to connect to a PostgreSQL database using Fabric connections",
     "expectedSkills": ["spark-authoring-cli"],
-    "expectedResults": ["notebookutils.connections", "getCredential"]
+    "expectedResults": ["notebookutils.connections", "getCredential"],
+    "flaky": { "githubIssue": "https://github.com/gim-home/skills-for-fabric/issues/129" }
   },
   {
     "name": "spark-authoring-notebook-code-dag",

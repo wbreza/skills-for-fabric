@@ -25,6 +25,50 @@ Smoke tests (`tests/run-smoke-tests.ps1` → `tests/tests.json`) validate each s
 
 3. **Fast, single-skill, major-scenario coverage.** Smoke tests must be fast-running and limited to the core scenarios each skill is expected to handle — typically one or two prompts per skill. They should invoke only a single skill per test case. Each smoke test has a hard timeout of **5 minutes** — if a test exceeds this limit, it is automatically failed with a timeout error. Slower, more detailed tests — including multi-skill workflows and cross-skill handoffs — belong in the full eval suite (`tests/full-eval-tests/`), not in smoke.
 
+### Marking Tests as Flaky
+
+When a smoke test is known to fail due to a tracked issue (skill defect, routing conflict, environment limitation, or test design gap), mark it as **flaky** in `tests/tests.json` so that everyone running the tests can distinguish known-flaky failures from new regressions.
+
+#### Schema
+
+Add an optional `flaky` object to the test entry with a required `githubIssue` field pointing to the tracking issue:
+
+```json
+{
+  "name": "my-test-name",
+  "prompt": "...",
+  "expectedSkills": ["my-skill"],
+  "expectedResults": ["expected-output"],
+  "flaky": {
+    "githubIssue": "https://github.com/gim-home/skills-for-fabric/issues/NNN"
+  }
+}
+```
+
+Omit the `flaky` field entirely for tests that are not flaky. Do **not** use `"flaky": null`.
+
+#### Behavior in the test runner
+
+| Scenario | Result code | Console output |
+|----------|-------------|----------------|
+| Non-flaky test passes | `Y` | Green |
+| Non-flaky test fails | `N` | Red — **this is a real regression** |
+| Flaky test fails | `F` | Yellow — shows the GitHub issue link |
+| Flaky test passes | `Y` | Green — note that the test passed despite being marked flaky |
+
+- **Flaky failures (`F`) do not count as hard failures** — they will not turn the summary red or block CI.
+- The `testsResults.json` output includes a `flakyIssue` field for flaky tests so downstream reports can distinguish them.
+
+#### When to use
+
+- A test consistently fails due to a known skill or platform issue that is being tracked.
+- A test is environment-dependent and cannot run in the shared test tenant.
+- A routing conflict causes non-deterministic skill selection.
+
+#### When to remove
+
+Remove the `flaky` field once the underlying issue is resolved and the test passes reliably.
+
 ## Quick Start
 
 ### Install Dependencies

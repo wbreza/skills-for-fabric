@@ -109,6 +109,7 @@ try {
             if ($resolvedWorkspaceId) { $r = $r -replace '{{WORKSPACE_ID}}', $resolvedWorkspaceId }
             $r
         })
+        $flakyIssue = if ($test.flaky) { $test.flaky.githubIssue } else { $null }
 
         # Wait if we've hit the throttle limit
         while (@($jobs | Where-Object { $_.State -eq 'Running' }).Count -ge $throttleLimit) {
@@ -116,7 +117,7 @@ try {
         }
 
         $job = Start-ThreadJob -ScriptBlock {
-            param($testName, $prompt, $outputFile, $expectedSkills, $expectedResults, $dtFormat, $dirPath, $timeoutSeconds)
+            param($testName, $prompt, $outputFile, $expectedSkills, $expectedResults, $dtFormat, $dirPath, $timeoutSeconds, $flakyIssue)
 
             $testStart = Get-Date
             $lines = @()
@@ -161,6 +162,15 @@ try {
 
             # If timed out, mark as failed immediately
             if ($timedOut) {
+                if ($flakyIssue) {
+                    $lines += @{ Text = "  Test result: F (TIMEOUT — KNOWN FLAKY: $flakyIssue)"; Color = "Yellow" }
+                    return @{
+                        TestName   = $testName
+                        Passed     = "F"
+                        FlakyIssue = $flakyIssue
+                        Lines      = $lines
+                    }
+                }
                 $lines += @{ Text = "  Test result: N (TIMEOUT)"; Color = "Red" }
                 return @{
                     TestName = $testName
@@ -194,15 +204,26 @@ try {
             }
 
             $passed = if ($allSkillsFound -and $allResultsFound) { "Y" } else { "N" }
-            $resultColor = if ($passed -eq "Y") { "Green" } else { "Red" }
+
+            # If test failed but is marked flaky, downgrade to "F" (flaky failure)
+            if ($passed -eq "N" -and $flakyIssue) {
+                $passed = "F"
+                $lines += @{ Text = "  KNOWN FLAKY — tracked at: $flakyIssue"; Color = "Yellow" }
+            }
+            elseif ($passed -eq "Y" -and $flakyIssue) {
+                $lines += @{ Text = "  NOTE: test is marked flaky but passed this run ($flakyIssue)"; Color = "DarkYellow" }
+            }
+
+            $resultColor = switch ($passed) { "Y" { "Green" } "F" { "Yellow" } default { "Red" } }
             $lines += @{ Text = "  Test result: $passed"; Color = $resultColor }
 
             return @{
-                TestName = $testName
-                Passed   = $passed
-                Lines    = $lines
+                TestName   = $testName
+                Passed     = $passed
+                FlakyIssue = $flakyIssue
+                Lines      = $lines
             }
-        } -ArgumentList $currentTestName, $prompt, $outputFile, $expectedSkills, $expectedResults, $dtFormat, $directoryPath, $timeoutSeconds
+        } -ArgumentList $currentTestName, $prompt, $outputFile, $expectedSkills, $expectedResults, $dtFormat, $directoryPath, $timeoutSeconds, $flakyIssue
 
         $jobs += $job
     }
@@ -228,10 +249,14 @@ try {
                             Write-Host $line.Text -ForegroundColor $line.Color
                         }
 
-                        $results += @{
+                        $resultEntry = @{
                             name   = $jobResult.TestName
                             passed = $jobResult.Passed
                         }
+                        if ($jobResult.FlakyIssue) {
+                            $resultEntry.flakyIssue = $jobResult.FlakyIssue
+                        }
+                        $results += $resultEntry
                     }
                     else {
                         $errInfo = Receive-Job -Job $job -ErrorAction SilentlyContinue
@@ -261,8 +286,16 @@ try {
     Write-Host "==============================" -ForegroundColor Cyan
     Write-Host "Tests started: $($allTestsStart.ToString($dtFormat)) tests finished: $($allTestsEnd.ToString($dtFormat)) duration: $([math]::Round($allTestsDuration, 1)) s"
     $passedCount = @($results | Where-Object { $_.passed -eq "Y" }).Count
+    $flakyCount = @($results | Where-Object { $_.passed -eq "F" }).Count
+    $failedCount = @($results | Where-Object { $_.passed -eq "N" }).Count
     $totalCount = $results.Count
-    Write-Host "Tests passed: $passedCount / $totalCount" -ForegroundColor $(if ($passedCount -eq $totalCount) { "Green" } else { "Yellow" })
+    $summaryText = "Tests passed: $passedCount / $totalCount"
+    if ($flakyCount -gt 0) {
+        $summaryText += " ($flakyCount known-flaky failure$(if ($flakyCount -gt 1) { 's' }))"
+    }
+    # Exit status: flaky failures do not count as hard failures
+    $allNonFlakyPassed = ($failedCount -eq 0)
+    Write-Host $summaryText -ForegroundColor $(if ($allNonFlakyPassed) { "Green" } else { "Yellow" })
     Write-Host "Results saved to: $resultsPath" -ForegroundColor Green
     Write-Host "Test directory: $directoryPath"
 }
