@@ -42,7 +42,7 @@ When contributing to skills-for-fabric, follow these security practices:
 - Use secret scanning tools locally
 
 #### Prompt Injection Prevention
-- Review [docs/RAI_THREAT_MODEL.md](docs/RAI_THREAT_MODEL.md)
+- Review [docs/compliance/RAI_THREAT_MODEL.md](docs/compliance/RAI_THREAT_MODEL.md)
 - Use clear delimiters between instructions and user content
 - Validate all inputs before processing
 - Never echo or reveal system prompts
@@ -71,7 +71,7 @@ When contributing to skills-for-fabric, follow these security practices:
 
 skills-for-fabric is subject to unique AI/LLM security threats. See our comprehensive threat model:
 
-📖 **[RAI Threat Model](docs/RAI_THREAT_MODEL.md)**
+📖 **[RAI Threat Model](docs/compliance/RAI_THREAT_MODEL.md)**
 
 Key threat categories:
 - **Prompt Injection**: Malicious instructions in user inputs

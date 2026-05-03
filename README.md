@@ -187,7 +187,7 @@ Skills are designed to resist prompt injection and other AI-specific attacks:
 - Secret redaction in outputs
 - Red-team tested against OWASP LLM Top 10
 
-**Learn more**: [docs/RAI_THREAT_MODEL.md](docs/RAI_THREAT_MODEL.md)
+**Learn more**: [docs/compliance/RAI_THREAT_MODEL.md](docs/compliance/RAI_THREAT_MODEL.md)
 
 ### Data Handling
 

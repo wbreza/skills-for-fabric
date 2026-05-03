@@ -24,7 +24,7 @@ assignees: ''
 ## Checklist
 
 ### General
-- [ ] I have read [CONTRIBUTING.md](../CONTRIBUTING.md)
+- [ ] I have read [CONTRIBUTING.md](../../CONTRIBUTING.md)
 - [ ] My code follows the project's coding standards
 - [ ] I have updated relevant documentation
 - [ ] I have added tests for my changes
@@ -42,7 +42,7 @@ assignees: ''
 
 ### Security (Required)
 - [ ] No hardcoded secrets, API keys, or credentials
-- [ ] I have reviewed [docs/RAI_THREAT_MODEL.md](../docs/RAI_THREAT_MODEL.md)
+- [ ] I have reviewed [docs/RAI_THREAT_MODEL.md](../../docs/compliance/RAI_THREAT_MODEL.md)
 - [ ] Input validation implemented for external data
 - [ ] Output redaction for sensitive information
 - [ ] No arbitrary code execution vulnerabilities
