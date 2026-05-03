@@ -40,10 +40,11 @@ from __future__ import annotations
 import argparse
 import filecmp
 import json
+import posixpath
 import re
 import shutil
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PLUGINS_DIR = REPO_ROOT / "plugins"
@@ -58,7 +59,7 @@ MARKETPLACE_FILES = [
     REPO_ROOT / ".claude-plugin" / "marketplace.json",
 ]
 
-COMMON_LINK_RE = re.compile(r"(?:\.\./)+common/([A-Z0-9_-]+\.md)", re.IGNORECASE)
+COMMON_LINK_RE = re.compile(r"(?:\.\./)+common/((?:[a-z0-9_-]+/)*[a-z0-9_-]+\.md)", re.IGNORECASE)
 
 
 MANIFEST_REL = Path(".github") / "plugin" / "plugin.json"
@@ -87,14 +88,41 @@ def _strip_prefix(value: str, prefix: str) -> str:
     return v
 
 
+# Matches relative markdown links to local .md files (used inside common files for transitive closure)
+_LOCAL_MD_LINK_RE = re.compile(r"\]\((?!https?://|mailto:)([^)#\s]+\.md)(?:#[^)]*)?\)")
+
+
 def collect_common_closure(skill_dirs: list[Path]) -> set[str]:
-    """Walk every markdown file under each skill dir and collect referenced common file names."""
+    """Walk every markdown file under each skill dir and collect referenced common
+    file relative paths (e.g. 'FILE.md' or 'subdir/file.md'), then transitively
+    scan those common files for further relative links within the common tree."""
     referenced: set[str] = set()
     for skill_dir in skill_dirs:
         for md_path in skill_dir.rglob("*.md"):
             text = md_path.read_text(encoding="utf-8", errors="replace")
             for match in COMMON_LINK_RE.finditer(text):
                 referenced.add(match.group(1))
+
+    # Transitive closure: common files may reference other files within common/
+    queue = list(referenced)
+    visited = set(referenced)
+    while queue:
+        rel_path = queue.pop()
+        common_file = COMMON_SRC / rel_path
+        if not common_file.is_file():
+            continue
+        text = common_file.read_text(encoding="utf-8", errors="replace")
+        parent = PurePosixPath(rel_path).parent
+        for match in _LOCAL_MD_LINK_RE.finditer(text):
+            link = match.group(1)
+            resolved = posixpath.normpath(str(parent / link))
+            if resolved.startswith(".."):
+                continue  # outside common tree
+            if resolved not in visited and (COMMON_SRC / resolved).is_file():
+                visited.add(resolved)
+                referenced.add(resolved)
+                queue.append(resolved)
+
     return referenced
 
 
@@ -144,13 +172,13 @@ def build_plugin(plugin_dir: Path, manifest: dict, *, clean: bool = False) -> li
 
     # Compute common closure from referenced links inside the included skills
     referenced_common = collect_common_closure(skill_src_dirs)
-    common_src_files: list[Path] = []
-    for fname in sorted(referenced_common):
-        src = COMMON_SRC / fname
+    common_rel_paths: list[str] = []
+    for rel_path in sorted(referenced_common):
+        src = COMMON_SRC / rel_path
         if not src.is_file():
-            issues.append(f"[{name}] skill references missing common/{fname}")
+            issues.append(f"[{name}] skill references missing common/{rel_path}")
             continue
-        common_src_files.append(src)
+        common_rel_paths.append(rel_path)
 
     if issues:
         return issues
@@ -185,14 +213,12 @@ def build_plugin(plugin_dir: Path, manifest: dict, *, clean: bool = False) -> li
     for src in agent_src_files:
         copy_file(src, agents_out / src.name)
 
-    # Common (computed closure)
+    # Common (computed closure — wipe and rebuild to handle subdirectories)
+    if common_out.exists():
+        shutil.rmtree(common_out)
     common_out.mkdir(parents=True, exist_ok=True)
-    keep = {p.name for p in common_src_files}
-    for existing in common_out.iterdir():
-        if existing.is_file() and existing.name not in keep:
-            existing.unlink()
-    for src in common_src_files:
-        copy_file(src, common_out / src.name)
+    for rel_path in common_rel_paths:
+        copy_file(COMMON_SRC / rel_path, common_out / rel_path)
 
     # .mcp.json: write a minimal envelope from manifest's mcpServers
     mcp_payload = {"mcpServers": mcp_servers or {}}
