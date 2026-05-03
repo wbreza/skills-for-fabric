@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New `fabric-operations` plugin — bundles `sqldw-operations-cli` (and `check-updates`) for users who only need diagnostics and performance investigation skills.
 - `powerbi-authoring-cli` is now declared in `fabric-authoring` and `fabric-skills` (previously only existed canonically in `skills/`).
 - `sqldw-operations-cli` is also included in the `fabric-skills` mega-bundle.
+- New `skills/search-consumption-cli/` — Search the OneLake catalog to find Fabric items by name, description, workspace name, or type via `az rest`
 - New `.github/skill-ownership.yml` manifest for repo ownership buckets across checked-in skills
 - New `docs/contributor-kit.md` contributor guide for ownership and coverage expectations
 - New `tests/test_skill_ownership_manifest.py` validation for keeping the ownership manifest in sync with checked-in skills

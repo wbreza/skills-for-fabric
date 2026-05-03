@@ -8,7 +8,7 @@
   
   Or commit your changes - the pre-commit hook will regenerate this file.
   
-  Last generated: 2026-04-30 12:26 UTC
+  Last generated: 2026-05-01 18:55 UTC
 -->
 
 # Skill Catalog
@@ -38,8 +38,9 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 | [hdinsight-migration](#hdinsight-migration) | Authoring | Port Azure HDInsight Spark clusters and Hive workloads to Mi... |
 | [powerbi-authoring-cli](#powerbi-authoring-cli) | Authoring | Create, manage, and deploy Power BI semantic models inside M... |
 | [powerbi-consumption-cli](#powerbi-consumption-cli) | Consumption | The ONLY supported path for read-only Microsoft Fabric Power... |
-| [spark-authoring-cli](#spark-authoring-cli) | Authoring | Develop Microsoft Fabric Spark/data engineering workflows wi... |
-| [spark-consumption-cli](#spark-consumption-cli) | Consumption | Analyze lakehouse data interactively using Fabric Livy sessi... |
+| [search-consumption-cli](#search-consumption-cli) | Consumption | Search the OneLake catalog to find Fabric items by name, des... |
+| [spark-authoring-cli](#spark-authoring-cli) | Authoring | Develop Microsoft Fabric Spark/data engineering workflows an... |
+| [spark-consumption-cli](#spark-consumption-cli) | Consumption | Analyze lakehouse data interactively using Fabric Lakehouse ... |
 | [spark-diagnostics-cli](#spark-diagnostics-cli) | Operations | Diagnose Microsoft Fabric Spark job failures, monitor Livy s... |
 | [sqldw-authoring-cli](#sqldw-authoring-cli) | Authoring | Execute authoring T-SQL (DDL, DML, data ingestion, transacti... |
 | [sqldw-consumption-cli](#sqldw-consumption-cli) | Consumption | Execute read-only T-SQL queries against Fabric Data Warehous... |
@@ -168,6 +169,16 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 
 ---
 
+## search-consumption-cli
+
+**Type:** Consumption
+
+**Purpose:** Search the OneLake catalog to find Fabric items by name, description, workspace name, or type from CLI environments.
+
+**Location:** `skills/search-consumption-cli/`
+
+---
+
 ## spark-authoring-cli
 
 **Type:** Authoring
@@ -245,7 +256,7 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 | Type | Skills |
 |------|--------|
 | Authoring | dataflows-authoring-cli, eventhouse-authoring-cli, eventstream-authoring-cli, hdinsight-migration, powerbi-authoring-cli, spark-authoring-cli, sqldw-authoring-cli, synapse-migration |
-| Consumption | dataflows-consumption-cli, eventhouse-consumption-cli, eventstream-consumption-cli, powerbi-consumption-cli, spark-consumption-cli, sqldw-consumption-cli |
+| Consumption | dataflows-consumption-cli, eventhouse-consumption-cli, eventstream-consumption-cli, powerbi-consumption-cli, search-consumption-cli, spark-consumption-cli, sqldw-consumption-cli |
 | End-to-End | e2e-medallion-architecture |
 | General | databricks-migration |
 | Operations | spark-diagnostics-cli, sqldw-operations-cli |

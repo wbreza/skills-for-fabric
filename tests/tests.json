@@ -172,5 +172,11 @@
     "prompt": "Create a KQL table in my Eventhouse for sensor readings in my {{WORKSPACE}} workspace. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
     "expectedSkills": ["eventhouse-authoring-cli"],
     "expectedResults": []
+  },
+  {
+    "name": "search-consumption-find-lakehouse",
+    "prompt": "Use the Catalog Search API to find a lakehouse called LSEGDemo. Show me its ID and which workspace it belongs to.",
+    "expectedSkills": ["search-consumption-cli"],
+    "expectedResults": ["LSEGDemo", "{{WORKSPACE}}"]
   }
 ]

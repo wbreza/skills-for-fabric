@@ -23,6 +23,9 @@ teams:
   eventstream:
     displayName: Eventstream / Real-Time Intelligence
     scope: Eventstream authoring/consumption skills
+  catalog:
+    displayName: OneLake Catalog
+    scope: Catalog search and item discovery skills
   powerbi:
     displayName: Power BI semantic models
     scope: Power BI authoring/consumption skills
@@ -82,6 +85,9 @@ skills:
   sqldw-operations-cli:
     owningTeam: sqldw
     area: operations
+  search-consumption-cli:
+    owningTeam: catalog
+    area: consumption
   synapse-migration:
     owningTeam: migration
     area: migration

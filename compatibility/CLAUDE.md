@@ -86,6 +86,13 @@ https://learn.microsoft.com/en-us/rest/api/fabric/articles/
   - Primary CLI tool: `az rest` via Kusto REST API (`/v1/rest/query` and `/v1/rest/mgmt`)
   - Token audience: `https://kusto.kusto.windows.net/.default`
 
+### OneLake Catalog Search
+- **Catalog Search API**: Cross-workspace item discovery
+  - Docs: https://learn.microsoft.com/en-us/rest/api/fabric/core/catalog/search
+  - Consumption skill: `skills/search-consumption-cli/SKILL.md` — find items by name, description, workspace name, or type
+  - Primary CLI tool: `az rest` via `POST /v1/catalog/search`
+  - Token audience: `https://api.fabric.microsoft.com/.default`
+
 ### Business Intelligence
 - **Semantic Models**: DAX, XMLA, Power BI integration
   - Docs: https://learn.microsoft.com/en-us/power-bi/connect-data/service-datasets-understand
