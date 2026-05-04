@@ -162,7 +162,7 @@ Write-Step "Cloning public repo"
 $tempDir = Join-Path ([System.IO.Path]::GetTempPath()) "publish-public-$(Get-Random)"
 $publicDir = Join-Path $tempDir "public"
 
-gh repo clone $PublicRepo $publicDir -- --depth 1 2>&1 | Out-Null
+gh repo clone $PublicRepo $publicDir 2>&1 | Out-Null
 if ($LASTEXITCODE -ne 0) { Write-Fail "Failed to clone $PublicRepo" }
 Write-Ok "Cloned to $publicDir"
 
