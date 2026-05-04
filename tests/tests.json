@@ -183,7 +183,7 @@
   },
   {
     "name": "search-consumption-find-lakehouse",
-    "prompt": "Use the Catalog Search API to find a lakehouse called LSEGDemo. Show me its ID and which workspace it belongs to.",
+    "prompt": "Find a lakehouse called LSEGDemo in my Fabric tenant. Show me its ID and which workspace it belongs to.",
     "expectedSkills": ["search-consumption-cli"],
     "expectedResults": ["LSEGDemo", "{{WORKSPACE}}"],
     "flaky": { "githubIssue": "https://github.com/gim-home/skills-for-fabric/issues/135" }

@@ -8,7 +8,7 @@
   
   Or commit your changes - the pre-commit hook will regenerate this file.
   
-  Last generated: 2026-05-01 18:55 UTC
+  Last generated: 2026-05-03 18:53 UTC
 -->
 
 # Skill Catalog
@@ -38,7 +38,7 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 | [hdinsight-migration](#hdinsight-migration) | Authoring | Port Azure HDInsight Spark clusters and Hive workloads to Mi... |
 | [powerbi-authoring-cli](#powerbi-authoring-cli) | Authoring | Create, manage, and deploy Power BI semantic models inside M... |
 | [powerbi-consumption-cli](#powerbi-consumption-cli) | Consumption | The ONLY supported path for read-only Microsoft Fabric Power... |
-| [search-consumption-cli](#search-consumption-cli) | Consumption | Search the OneLake catalog to find Fabric items by name, des... |
+| [search-consumption-cli](#search-consumption-cli) | Consumption | Find and discover Microsoft Fabric items across workspaces w... |
 | [spark-authoring-cli](#spark-authoring-cli) | Authoring | Develop Microsoft Fabric Spark/data engineering workflows an... |
 | [spark-consumption-cli](#spark-consumption-cli) | Consumption | Analyze lakehouse data interactively using Fabric Lakehouse ... |
 | [spark-diagnostics-cli](#spark-diagnostics-cli) | Operations | Diagnose Microsoft Fabric Spark job failures, monitor Livy s... |
@@ -173,7 +173,7 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 
 **Type:** Consumption
 
-**Purpose:** Search the OneLake catalog to find Fabric items by name, description, workspace name, or type from CLI environments.
+**Purpose:** Find and discover Microsoft Fabric items across workspaces when the workspace is unknown.
 
 **Location:** `skills/search-consumption-cli/`
 
