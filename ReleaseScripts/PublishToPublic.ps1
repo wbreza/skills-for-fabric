@@ -70,15 +70,13 @@ $SyncItems = @(
     "LICENSE",
     "CHANGELOG.md",
     "CONTRIBUTING.md",
+    "CODE_OF_CONDUCT.md",
     "AGENTS.md",
     "CLAUDE.md",
     ".cursorrules",
     ".windsurfrules",
     ".gitignore",
-    ".gitleaks.toml",
-    "install.ps1",
-    "install.sh",
-    "pytest.ini"
+    ".gitleaks.toml"
 )
 
 # Files/folders to EXCLUDE (never sync)
@@ -92,9 +90,18 @@ $ExcludePatterns = @(
     ".github/coverage-policy.yml",
     ".github/skill-ownership.yml",
     ".github/copilot-instructions.md",
+    ".github/CODEOWNERS",
     "testdata/",
     "quality-report.json",
-    "skill_validation.py"
+    "skill_validation.py",
+    "pytest.ini",
+    "docs/skill-authoring-guide.md",
+    "docs/step-by-step-create-a-skill.md",
+    "docs/contributor-kit.md",
+    "docs/quality-requirements.md",
+    "docs/common-folder-guide.md",
+    "docs/testing-guide.md",
+    "docs/compliance/"
 )
 
 # Internal references to scrub

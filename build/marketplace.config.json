@@ -5,8 +5,8 @@
     "description": "Microsoft Skills for Fabric collection for GitHub Copilot CLI"
   },
   "owner": {
-    "name": "bocrivat_microsoft",
-    "email": "bocrivat@microsoft.com"
+    "name": "Microsoft",
+    "email": "copilot@microsoft.com"
   },
   "pluginOrder": [
     "fabric-skills",

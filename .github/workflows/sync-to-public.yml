@@ -51,9 +51,8 @@ jobs:
             agents/ common/ compatibility/ skills/ docs/ \
             mcp-setup/ prompt_examples/ \
             package.json README.md LICENSE CHANGELOG.md CONTRIBUTING.md \
-            AGENTS.md CLAUDE.md \
-            .cursorrules .windsurfrules .gitignore .gitleaks.toml \
-            install.ps1 install.sh pytest.ini
+            CODE_OF_CONDUCT.md AGENTS.md CLAUDE.md \
+            .cursorrules .windsurfrules .gitignore .gitleaks.toml
           do
             if [ -e "$item" ]; then
               dest="/tmp/public-staging/$item"
@@ -69,7 +68,13 @@ jobs:
             .github/workflows/ .github/scripts/ .github/skills/ \
             .github/coverage-policy.yml .github/skill-ownership.yml \
             .github/copilot-instructions.md \
-            testdata/ quality-report.json skill_validation.py
+            .github/CODEOWNERS \
+            testdata/ quality-report.json skill_validation.py \
+            pytest.ini \
+            docs/skill-authoring-guide.md docs/step-by-step-create-a-skill.md \
+            docs/contributor-kit.md docs/quality-requirements.md \
+            docs/common-folder-guide.md docs/testing-guide.md \
+            docs/compliance/
           do
             target="/tmp/public-staging/$excluded"
             if [ -e "$target" ]; then

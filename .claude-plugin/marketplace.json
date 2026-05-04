@@ -5,8 +5,8 @@
     "version": "0.3.0"
   },
   "owner": {
-    "name": "bocrivat_microsoft",
-    "email": "bocrivat@microsoft.com"
+    "name": "Microsoft",
+    "email": "copilot@microsoft.com"
   },
   "plugins": [
     {
@@ -27,11 +27,12 @@
         "./skills/eventstream-consumption-cli",
         "./skills/eventstream-authoring-cli",
         "./skills/sqldw-operations-cli",
+        "./skills/dataflows-consumption-cli",
+        "./skills/dataflows-authoring-cli",
+        "./skills/search-consumption-cli",
         "./skills/databricks-migration",
         "./skills/synapse-migration",
         "./skills/hdinsight-migration",
-        "./skills/dataflows-consumption-cli",
-        "./skills/dataflows-authoring-cli",
         "./skills/e2e-medallion-architecture"
       ],
       "agents": [
@@ -109,7 +110,8 @@
         "./skills/spark-consumption-cli",
         "./skills/eventhouse-consumption-cli",
         "./skills/eventstream-consumption-cli",
-        "./skills/dataflows-consumption-cli"
+        "./skills/dataflows-consumption-cli",
+        "./skills/search-consumption-cli"
       ],
       "agents": [
         "./agents/FabricAdmin.agent.md",
