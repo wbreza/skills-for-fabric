@@ -43,6 +43,9 @@ skills:
   dataflows-consumption-cli:
     owningTeam: dataflows
     area: consumption
+  dataflows-save-as-authoring-cli:
+    owningTeam: dataflows
+    area: authoring
   e2e-medallion-architecture:
     owningTeam: data-engineering
     area: end-to-end-patterns

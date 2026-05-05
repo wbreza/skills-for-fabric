@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated `common/COMMON-CORE.md` — Added Catalog Search API spec and cross-workspace item resolution
 
 ### Added
+- New `skills/dataflows-save-as-authoring-cli/` — Dataflows Gen1 → Gen2 CI/CD save-as authoring skill with 4-phase workflow (Readiness Assessment, Pre-flight Checks, Execute Save-As via `saveAsNativeArtifact` API, Post-Save-As Validation). Includes risk assessment framework for 7 signal types (incremental refresh, BYOSA storage, Power Automate triggers, pipeline dependencies, linked entities, DirectQuery, caller-not-owner), platform-specific gotchas (Windows az.cmd JSON output, envelope wrapping, idempotency), and end-to-end CLI recipes for tenant-wide and per-dataflow save-as operations. Included in `fabric-authoring` and `fabric-skills` plugin manifests.
+- New `skills/dataflows-save-as-authoring-cli/references/risk-assessment-guide.md` — Detailed detection logic, API calls, and classification criteria for 7 risk signals evaluated during readiness scan.
+- New `skills/dataflows-save-as-authoring-cli/references/upgrade-cli-quickref.md` — API reference for `saveAsNativeArtifact` (request/response, parameters, error codes), gotchas (inline body envelope wrapping, Windows az.cmd `-o json` failures, non-idempotency), and step-by-step save-as examples.
+- New eval test plan `tests/full-eval-tests/plan/03-individual-skills/eval-dataflows-save-as-authoring.md` with coverage for readiness scan accuracy, save-as success paths, error handling, and tenant-wide Admin API workflows.
 - New `fabric-operations` plugin — bundles `sqldw-operations-cli` (and `check-updates`) for users who only need diagnostics and performance investigation skills.
 - `powerbi-authoring-cli` is now declared in `fabric-authoring` and `fabric-skills` (previously only existed canonically in `skills/`).
 - `sqldw-operations-cli` is also included in the `fabric-skills` mega-bundle.
@@ -63,10 +67,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Updated contributor and compatibility documentation to reflect agent-based orchestration in addition to skills.
-- Updated `agents/FabricDataEngineer.agent.md` with Dataflows skill delegation
-- Updated `agents/FabricAdmin.agent.md` with Dataflows skill delegation
-- Updated `marketplace.json` plugin bundles with Dataflows skills
-- Updated compatibility files (CLAUDE.md, .cursorrules, AGENTS.md, .windsurfrules) with Dataflows references
+- Updated `agents/FabricDataEngineer.agent.md` with Dataflows skill delegation and `dataflows-save-as-authoring-cli` save-as delegation
+- Updated `agents/FabricAdmin.agent.md` with Dataflows skill delegation and Gen1→Gen2 save-as oversight delegation
+- Updated `marketplace.json` plugin bundles with Dataflows skills (including `dataflows-save-as-authoring-cli`)
+- Updated compatibility files (CLAUDE.md, .cursorrules, AGENTS.md, .windsurfrules) with Dataflows references (Gen1→Gen2 save-as patterns)
 - Clarified the contributor validation workflow with explicit pre-merge commands, a structured `Validation Results` format for PRs, and guidance on when to use the coverage gap report versus the smoke / full-eval runners.
 - Added blocking common-infra validation for shared auth/token guidance and shared `sqlcmd` setup guidance, plus encoding checks that now fail unreadable or mojibake-corrupted skill markdown files with matching semantic pytest coverage.
 - Added enforced new-skill coverage policy via `.github/coverage-policy.yml`, a fast PR validation workflow with one sticky summary comment, required `Validation Results` gating for skill PRs, skill-catalog sync checks, and security-report artifact fixes that remove noisy PR comments.

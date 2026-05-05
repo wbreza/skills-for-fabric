@@ -74,6 +74,12 @@
     "expectedResults": ["section Section1", "shared"]
   },
   {
+    "name": "dataflows-save-as-authoring-readiness-snapshot",
+    "prompt": "In the {{WORKSPACE}} workspace, use the dataflows save-as authoring flow to assess Gen1 to Gen2 CI/CD readiness and produce a Migration Readiness Snapshot in markdown and JSON. Include risk signal checks (incremental refresh, BYOSA storage, Power Automate triggers, pipeline dependencies, linked entities, DirectQuery), but do not execute migration or refresh. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
+    "expectedSkills": ["dataflows-save-as-authoring-cli"],
+    "expectedResults": ["Migration Readiness Snapshot", "readiness", "riskSignals", "safe"]
+  },
+  {
     "name": "sql-operations-slow-queries",
     "prompt": "Using the MSSales warehouse in the MSSales workspace on my MSIT Fabric, run a DW slow query analysis from queryinsights and show me the top 5 slowest queries.",
     "expectedSkills": ["sqldw-operations-cli"],
