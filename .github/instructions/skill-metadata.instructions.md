@@ -19,6 +19,8 @@ For any PR adding, renaming, removing, or materially expanding a skill, `CHANGEL
 
 The entry must name the skill explicitly (e.g. `spark-operations-cli` not "the Spark skill"). Flag PRs that touch `skills/` but do not update `CHANGELOG.md`.
 
+Do NOT require `public/CHANGELOG.md` updates for normal skill PRs. That file is a release-curated consumer changelog; only flag it when a PR specifically changes public release notes, public release packaging, or `ReleaseScripts/PublishToPublic.ps1` in a way that affects public-facing release content.
+
 ## README.md skill catalog
 
 The README skill-catalog tables (Authoring Skills / Consumption Skills / Operations Skills) are hand-edited and not auto-generated.

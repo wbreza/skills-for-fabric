@@ -56,19 +56,17 @@ function Write-Fail  { param([string]$msg) Write-Host "  ❌ $msg" -ForegroundCo
 $SyncItems = @(
     "plugins/",
     ".github/plugin/",
+    ".github/copilot-instructions.md",
     ".claude-plugin/",
     ".mcp.json",
     "agents/",
     "common/",
-    "compatibility/",
     "skills/",
     "docs/",
     "mcp-setup/",
     "prompt_examples/",
     "package.json",
-    "README.md",
     "LICENSE",
-    "CHANGELOG.md",
     "CODE_OF_CONDUCT.md",
     "CLAUDE.md",
     ".cursorrules",
@@ -85,13 +83,24 @@ $ExcludePatterns = @(
     ".github/workflows/",
     ".github/scripts/",
     ".github/skills/",
+    ".github/acl/",
+    ".github/instructions/",
     ".github/coverage-policy.yml",
     ".github/skill-ownership.yml",
+    ".github/ISSUE_TEMPLATE/",
     ".github/CODEOWNERS",
+    ".github/SECURITY-WORKFLOW.md",
+    ".github/compliance/",
+    ".github/dependabot.yml.disabled",
+    ".github/hooks/",
+    ".github/policies/",
     "testdata/",
     "quality-report.json",
     "skill_validation.py",
     "pytest.ini",
+    "install.ps1",
+    "install.sh",
+    "plugin.json",
     "docs/skill-authoring-guide.md",
     "docs/step-by-step-create-a-skill.md",
     "docs/contributor-kit.md",
@@ -103,6 +112,10 @@ $ExcludePatterns = @(
     "SUPPORT.md",
     ".github/PULL_REQUEST_TEMPLATE/",
     "AGENTS.md",
+    "SECURITY.md",
+    "SECURITY-GUIDELINES.md",
+    "compatibility/",
+    "public/",
     "docs/architecture-overview.md",
     "docs/plugins-guide.md",
     "docs/README.md",
@@ -144,6 +157,18 @@ if (-not (Test-Path 'build/build_plugins.py')) {
     Write-Fail "build/build_plugins.py not found. Are you running from the repo root?"
 }
 
+if (-not (Test-Path 'public/README.md')) {
+    Write-Fail "public/README.md not found. This file is required as the public repo README source."
+}
+
+if (-not (Test-Path 'public/CHANGELOG.md')) {
+    Write-Fail "public/CHANGELOG.md not found. This file is required as the public repo changelog source."
+}
+
+if (-not (Test-Path 'public/SECURITY.md')) {
+    Write-Fail "public/SECURITY.md not found. This file is required as the public repo security policy source."
+}
+
 # Read version
 if (-not $Version) {
     $pkg = Get-Content 'package.json' -Raw | ConvertFrom-Json
@@ -151,6 +176,8 @@ if (-not $Version) {
 }
 Write-Ok "Version: $Version"
 Write-Ok "Target: $PublicRepo"
+
+$branchName = "release/v$Version"
 
 # ── 2. Build plugin packages ────────────────────────────────────────────────
 
@@ -171,14 +198,30 @@ gh repo clone $PublicRepo $publicDir 2>&1 | Out-Null
 if ($LASTEXITCODE -ne 0) { Write-Fail "Failed to clone $PublicRepo" }
 Write-Ok "Cloned to $publicDir"
 
+# Check out the target branch before syncing so retries update the existing
+# public release branch instead of discarding copied content afterward.
+Push-Location $publicDir
+$remoteBranch = git ls-remote --heads origin $branchName 2>$null
+if ($LASTEXITCODE -ne 0) { Write-Fail "Failed to check for branch $branchName on origin" }
+if ($remoteBranch) {
+    git fetch origin $branchName 2>&1 | Out-Null
+    if ($LASTEXITCODE -ne 0) { Write-Fail "Failed to fetch branch $branchName from origin" }
+    git checkout -f $branchName
+    if ($LASTEXITCODE -ne 0) { Write-Fail "Failed to check out existing branch $branchName" }
+} else {
+    git checkout -b $branchName
+    if ($LASTEXITCODE -ne 0) { Write-Fail "Failed to create and check out branch $branchName" }
+}
+Pop-Location
+
 # ── 4. Sync content ─────────────────────────────────────────────────────────
 
 Write-Step "Syncing publishable content"
 
 $internalRoot = Get-Location
 
-# Clear existing plugin content in public repo (will be replaced)
-$clearDirs = @("plugins", "skills", "agents", "common", "compatibility", "docs", ".github/plugin", ".claude-plugin", "mcp-setup", "prompt_examples")
+# Clear existing generated/public content in public repo (will be replaced)
+$clearDirs = @("plugins", "skills", "agents", "common", "compatibility", "docs", ".github", ".claude-plugin", "mcp-setup", "prompt_examples")
 foreach ($dir in $clearDirs) {
     $target = Join-Path $publicDir $dir
     if (Test-Path $target) {
@@ -220,6 +263,36 @@ foreach ($pattern in $ExcludePatterns) {
     }
 }
 
+$publicReadmeSource = Join-Path $internalRoot "public/README.md"
+$publicReadmeTarget = Join-Path $publicDir "README.md"
+Copy-Item $publicReadmeSource $publicReadmeTarget -Force
+Write-Host "  Published: public/README.md -> README.md" -ForegroundColor DarkGray
+
+$publicChangelogSource = Join-Path $internalRoot "public/CHANGELOG.md"
+$publicChangelogTarget = Join-Path $publicDir "CHANGELOG.md"
+Copy-Item $publicChangelogSource $publicChangelogTarget -Force
+Write-Host "  Published: public/CHANGELOG.md -> CHANGELOG.md" -ForegroundColor DarkGray
+
+$publicSecuritySource = Join-Path $internalRoot "public/SECURITY.md"
+$publicSecurityTarget = Join-Path $publicDir "SECURITY.md"
+Copy-Item $publicSecuritySource $publicSecurityTarget -Force
+Write-Host "  Published: public/SECURITY.md -> SECURITY.md" -ForegroundColor DarkGray
+
+$publicPackagePath = Join-Path $publicDir "package.json"
+if (Test-Path $publicPackagePath) {
+    $publicPackage = Get-Content $publicPackagePath -Raw | ConvertFrom-Json
+    if ($publicPackage.PSObject.Properties.Name -contains "files") {
+        $removedPackageFiles = @("compatibility/**", "install.ps1", "install.sh", "plugin.json")
+        $originalPackageFiles = @($publicPackage.files)
+        $filteredPackageFiles = @($originalPackageFiles | Where-Object { $removedPackageFiles -notcontains $_ })
+        if ($filteredPackageFiles.Count -ne $originalPackageFiles.Count) {
+            $publicPackage.files = $filteredPackageFiles
+            $publicPackage | ConvertTo-Json -Depth 10 | Set-Content $publicPackagePath -NoNewline
+            Write-Host "  Removed stale files entries from package.json" -ForegroundColor DarkGray
+        }
+    }
+}
+
 Write-Ok "Content synced"
 
 # ── 4b. Strip plugin gitignore lines ─────────────────────────────────────────
@@ -230,7 +303,13 @@ Write-Ok "Content synced"
 $gitignorePath = Join-Path $publicDir ".gitignore"
 if (Test-Path $gitignorePath) {
     $lines = Get-Content $gitignorePath
-    $filtered = $lines | Where-Object { $_ -notmatch '^plugins/\*/' }
+    $filtered = $lines | Where-Object {
+        $_ -notmatch '^plugins/\*/' -and
+        $_ -notmatch '^# Plugin build artifacts' -and
+        $_ -notmatch '^# by build/build_plugins\.py\. Internal repo' -and
+        $_ -notmatch '^# manifests \+ canonical sources/' -and
+        $_ -notmatch '^# today\) runs the build'
+    }
     Set-Content $gitignorePath $filtered
     Write-Host "  Stripped plugin gitignore lines from .gitignore" -ForegroundColor DarkGray
 }
@@ -241,18 +320,37 @@ Write-Step "Scrubbing internal references"
 
 $scrubCount = 0
 $textExtensions = @("*.json", "*.md", "*.yml", "*.yaml", "*.ps1", "*.sh", "*.py", "*.txt")
+$textFileNames = @(".cursorrules", ".windsurfrules", ".gitignore", ".gitleaks.toml")
+
+function Get-PublicTextFiles {
+    $filesByPath = @{}
+
+    foreach ($ext in $textExtensions) {
+        $files = Get-ChildItem $publicDir -Recurse -Force -Filter $ext -File -ErrorAction SilentlyContinue
+        foreach ($f in $files) {
+            $filesByPath[$f.FullName] = $f
+        }
+    }
+
+    $namedFiles = Get-ChildItem $publicDir -Recurse -Force -File -ErrorAction SilentlyContinue |
+        Where-Object { $textFileNames -contains $_.Name }
+    foreach ($f in $namedFiles) {
+        $filesByPath[$f.FullName] = $f
+    }
+
+    return $filesByPath.Values
+}
+
+$textFiles = @(Get-PublicTextFiles)
 
 foreach ($scrub in $Scrubs) {
-    foreach ($ext in $textExtensions) {
-        $files = Get-ChildItem $publicDir -Recurse -Filter $ext -File -ErrorAction SilentlyContinue
-        foreach ($f in $files) {
-            $content = Get-Content $f.FullName -Raw -ErrorAction SilentlyContinue
-            if ($content -and $content.Contains($scrub.Find)) {
-                $content = $content.Replace($scrub.Find, $scrub.Replace)
-                Set-Content $f.FullName $content -NoNewline
-                $scrubCount++
-                Write-Host "  Scrubbed '$($scrub.Find)' in: $($f.FullName.Replace($publicDir, '.'))" -ForegroundColor DarkGray
-            }
+    foreach ($f in $textFiles) {
+        $content = Get-Content $f.FullName -Raw -ErrorAction SilentlyContinue
+        if ($content -and $content.Contains($scrub.Find)) {
+            $content = $content.Replace($scrub.Find, $scrub.Replace)
+            Set-Content $f.FullName $content -NoNewline
+            $scrubCount++
+            Write-Host "  Scrubbed '$($scrub.Find)' in: $($f.FullName.Replace($publicDir, '.'))" -ForegroundColor DarkGray
         }
     }
 }
@@ -264,14 +362,11 @@ Write-Step "Checking for remaining internal references"
 
 $warnings = 0
 foreach ($pattern in $WarnPatterns) {
-    foreach ($ext in $textExtensions) {
-        $files = Get-ChildItem $publicDir -Recurse -Filter $ext -File -ErrorAction SilentlyContinue
-        foreach ($f in $files) {
-            $content = Get-Content $f.FullName -Raw -ErrorAction SilentlyContinue
-            if ($content -and $content.Contains($pattern)) {
-                $warnings++
-                Write-Warn "Found '$pattern' in: $($f.FullName.Replace($publicDir, '.'))"
-            }
+    foreach ($f in $textFiles) {
+        $content = Get-Content $f.FullName -Raw -ErrorAction SilentlyContinue
+        if ($content -and $content.Contains($pattern)) {
+            $warnings++
+            Write-Warn "Found '$pattern' in: $($f.FullName.Replace($publicDir, '.'))"
         }
     }
 }
@@ -287,7 +382,7 @@ if ($warnings -eq 0) {
 Write-Step "Validating markdown links (no broken references to excluded files)"
 
 $brokenLinks = 0
-$mdFiles = Get-ChildItem $publicDir -Recurse -Filter "*.md" -File
+$mdFiles = Get-ChildItem $publicDir -Recurse -Force -Filter "*.md" -File
 foreach ($md in $mdFiles) {
     $content = Get-Content $md.FullName -Raw -ErrorAction SilentlyContinue
     if (-not $content) { continue }
@@ -337,18 +432,7 @@ if ($DryRun) {
 
 Write-Step "Creating PR on $PublicRepo"
 
-$branchName = "release/v$Version"
-
 Push-Location $publicDir
-
-# Idempotent branch creation (handles retries / hotfixes)
-$remoteBranch = git ls-remote --heads origin $branchName 2>$null
-if ($remoteBranch) {
-    git fetch origin $branchName 2>&1 | Out-Null
-    git checkout -f $branchName
-} else {
-    git checkout -b $branchName
-}
 git add -A
 git add -f plugins/ 2>&1 | Out-Null  # force-add gitignored plugin content
 $changes = git diff --cached --stat
@@ -361,15 +445,19 @@ if (-not $changes) {
 git commit -m "Release v$Version from internal repo"
 git push origin $branchName 2>&1
 
-$prUrl = gh pr create `
-    --title "Release v$Version" `
-    --body "Auto-synced from internal repo release v$Version.`n`nChanges:`n$changes" `
-    --base main `
-    --head $branchName
+$prUrl = gh pr list --repo $PublicRepo --head $branchName --state open --json url --jq '.[0].url // empty'
+if (-not $prUrl) {
+    $prUrl = gh pr create `
+        --repo $PublicRepo `
+        --title "Release v$Version" `
+        --body "Auto-synced from internal repo release v$Version.`n`nChanges:`n$changes" `
+        --base main `
+        --head $branchName
+}
 
 Pop-Location
 
-Write-Ok "PR created: $prUrl"
+Write-Ok "PR ready: $prUrl"
 
 # ── 10. Cleanup ───────────────────────────────────────────────────────────────
 

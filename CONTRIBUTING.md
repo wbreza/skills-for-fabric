@@ -513,7 +513,7 @@ Notes:
 
 ## Maintaining the Changelog
 
-When adding or modifying skills, update `CHANGELOG.md` at the repository root:
+When adding or modifying skills, update the internal `CHANGELOG.md` at the repository root:
 
 1. Add your changes under the `[Unreleased]` section
 2. Use these categories:
@@ -522,6 +522,8 @@ When adding or modifying skills, update `CHANGELOG.md` at the repository root:
    - **Fixed** - Bug fixes
    - **Removed** - Removed skills or features
 3. Keep entries concise and user-focused
+
+`public/CHANGELOG.md` is different: it is curated by release maintainers for public consumers during public release preparation. Normal skill PRs should not update it unless the PR is specifically changing public release notes or the public publishing flow.
 
 Example:
 ```markdown
@@ -534,7 +536,7 @@ Example:
 - Updated `warehouse-dev` with new COPY INTO examples
 ```
 
-When a release is made, maintainers will move `[Unreleased]` entries to a versioned section.
+When a release is made, maintainers will move internal `[Unreleased]` entries to a versioned section, then curate the consumer-facing highlights into `public/CHANGELOG.md`.
 
 ## Creating a Release (Maintainers)
 

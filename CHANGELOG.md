@@ -7,7 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-05-06
+
 ### Changed
+- **Public release documentation** — public publishing now uses curated `public/README.md`, `public/CHANGELOG.md`, and `public/SECURITY.md` sources for the Microsoft repo while keeping the internal contributor-focused files private.
 - **Renamed `sqldw-monitoring-cli` → `sqldw-operations-cli`** to align with the three-category governance (`-authoring-`, `-consumption-`, `-operations-`). Folder, SKILL.md `name:`, ownership manifest, agents, README, docs, compatibility files, and tests updated.
 - **Manifest-driven plugin builds (Stage 2 — partial)** — plugins are now declared via `plugins/<name>/plugin.json` manifests listing the skills, agents, and MCP servers each plugin includes. The materialized plugin trees (`plugins/<name>/{skills,agents,common,.mcp.json}`) are produced by `build/build_plugins.py` from the canonical `skills/`, `agents/`, `common/` sources and are gitignored — only the manifest is checked in. The `common/*.md` closure is auto-derived by parsing `../../common/X.md` references inside each included skill, so `common/` files no longer need to be hand-mirrored per plugin. CI workflow and marketplace generation deferred to a follow-up.
 - **Plugin installation granularity (Stage 1)** — each plugin now ships from its own self-contained source directory under `plugins/<name>/`, instead of all plugins sharing `"source": "./"`. Installing `fabric-authoring` no longer copies consumption skills (and vice versa). Internal repo files (`tests/`, `docs/`, `compatibility/`, `ReleaseScripts/`, dev configs) are no longer shipped to users.
@@ -140,7 +143,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Installation scripts for Windows (`install.ps1`) and Unix (`install.sh`)
 - MCP server registration scripts
 
-[Unreleased]: https://github.com/gim-home/skills-for-fabric/compare/v0.1.6...HEAD
+[Unreleased]: https://github.com/gim-home/skills-for-fabric/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/gim-home/skills-for-fabric/compare/v0.1.6...v0.3.0
 [0.1.6]: https://github.com/gim-home/skills-for-fabric/compare/v0.1.5...v0.1.6
 [0.1.5]: https://github.com/gim-home/skills-for-fabric/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/gim-home/skills-for-fabric/compare/v0.1.0...v0.1.4
