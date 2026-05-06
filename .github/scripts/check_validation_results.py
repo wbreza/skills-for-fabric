@@ -10,6 +10,7 @@ import json
 import os
 import re
 from collections.abc import Mapping, Sequence
+from http.client import HTTPMessage
 from pathlib import Path
 from typing import Any
 from urllib import error, request
@@ -48,6 +49,37 @@ def load_json_file(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def fetch_github_json(
+    *,
+    url: str,
+    token: str,
+    purpose: str,
+) -> tuple[Any, HTTPMessage]:
+    """Fetch JSON from the GitHub API."""
+    if not token:
+        raise ValueError(f"A GitHub token is required for {purpose}.")
+
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "Authorization": f"Bearer {token}",
+        "X-GitHub-Api-Version": GITHUB_API_VERSION,
+    }
+    http_request = request.Request(url, headers=headers)
+    try:
+        with request.urlopen(http_request) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+            return payload, response.headers
+    except error.HTTPError as exc:
+        details = exc.read().decode("utf-8", errors="replace").strip()
+        raise RuntimeError(
+            f"GitHub API returned HTTP {exc.code} while {purpose}: {details}"
+        ) from exc
+    except error.URLError as exc:
+        raise RuntimeError(
+            f"Could not reach the GitHub API while {purpose}: {exc.reason}"
+        ) from exc
+
+
 def extract_pull_request_context(event_payload: Mapping[str, Any]) -> tuple[int, str]:
     """Return the pull request number and body from the GitHub event payload."""
     pull_request = event_payload.get("pull_request")
@@ -61,6 +93,28 @@ def extract_pull_request_context(event_payload: Mapping[str, Any]) -> tuple[int,
     return int(number), str(pull_request.get("body") or "")
 
 
+def fetch_pull_request_body(
+    *,
+    repo: str,
+    pull_request_number: int,
+    api_url: str,
+    token: str,
+) -> str:
+    """Fetch the current pull request body from GitHub."""
+    if not repo:
+        raise ValueError("A GitHub repository is required to fetch PR details.")
+
+    url = f"{api_url.rstrip('/')}/repos/{repo}/pulls/{pull_request_number}"
+    payload, _headers = fetch_github_json(
+        url=url,
+        token=token,
+        purpose="fetching pull request details",
+    )
+    if not isinstance(payload, Mapping):
+        raise RuntimeError("GitHub pull request response was not a JSON object.")
+    return str(payload.get("body") or "")
+
+
 def fetch_issue_comments(
     *,
     repo: str,
@@ -69,35 +123,24 @@ def fetch_issue_comments(
     token: str,
 ) -> list[dict[str, Any]]:
     """Fetch all issue comments for the pull request."""
-    if not token:
-        raise ValueError("A GitHub token is required to fetch PR comments.")
+    if not repo:
+        raise ValueError("A GitHub repository is required to fetch PR comments.")
 
-    headers = {
-        "Accept": "application/vnd.github+json",
-        "Authorization": f"Bearer {token}",
-        "X-GitHub-Api-Version": GITHUB_API_VERSION,
-    }
     comments: list[dict[str, Any]] = []
     next_url = (
         f"{api_url.rstrip('/')}/repos/{repo}/issues/{pull_request_number}/comments?per_page=100"
     )
 
     while next_url:
-        http_request = request.Request(next_url, headers=headers)
-        try:
-            with request.urlopen(http_request) as response:
-                payload = json.loads(response.read().decode("utf-8"))
-                if not isinstance(payload, list):
-                    raise RuntimeError("GitHub comments response was not a JSON list.")
-                comments.extend(item for item in payload if isinstance(item, dict))
-                next_url = parse_next_link(response.headers.get("Link"))
-        except error.HTTPError as exc:
-            details = exc.read().decode("utf-8", errors="replace").strip()
-            raise RuntimeError(
-                f"GitHub API returned HTTP {exc.code} while fetching PR comments: {details}"
-            ) from exc
-        except error.URLError as exc:
-            raise RuntimeError(f"Could not reach the GitHub API: {exc.reason}") from exc
+        payload, headers = fetch_github_json(
+            url=next_url,
+            token=token,
+            purpose="fetching PR comments",
+        )
+        if not isinstance(payload, list):
+            raise RuntimeError("GitHub comments response was not a JSON list.")
+        comments.extend(item for item in payload if isinstance(item, dict))
+        next_url = parse_next_link(headers.get("Link"))
 
     return comments
 
@@ -158,16 +201,19 @@ def build_validation_results_report(
     coverage_report: Mapping[str, Any],
     event_payload: Mapping[str, Any],
     comments: Sequence[Mapping[str, Any]],
+    pull_request_body: str | None = None,
 ) -> dict[str, Any]:
     """Build the validation-results report payload."""
-    pull_request_number, pull_request_body = extract_pull_request_context(event_payload)
+    pull_request_number, event_pull_request_body = extract_pull_request_context(event_payload)
     summary = coverage_report.get("summary", {})
     if not isinstance(summary, Mapping):
         summary = {}
 
     report = evaluate_validation_results(
         required=bool(summary.get("validationResultsRequired")),
-        pull_request_body=pull_request_body,
+        pull_request_body=(
+            event_pull_request_body if pull_request_body is None else pull_request_body
+        ),
         comments=comments,
     )
     report["pullRequestNumber"] = pull_request_number
@@ -210,7 +256,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--token",
         default=os.environ.get("GITHUB_TOKEN", ""),
-        help="GitHub token used to read PR comments.",
+        help="GitHub token used to read the current PR body and comments.",
     )
     parser.add_argument(
         "--json-output",
@@ -234,20 +280,28 @@ def main() -> int:
     required = bool(summary.get("validationResultsRequired")) if isinstance(summary, Mapping) else False
 
     comments: list[dict[str, Any]] = []
-    if required and not has_validation_results_section(pull_request_body):
+    if required:
         if not args.repo:
             raise SystemExit("Missing --repo (or GITHUB_REPOSITORY).")
-        comments = fetch_issue_comments(
+        pull_request_body = fetch_pull_request_body(
             repo=args.repo,
             pull_request_number=pull_request_number,
             api_url=args.api_url,
             token=args.token,
         )
+        if not has_validation_results_section(pull_request_body):
+            comments = fetch_issue_comments(
+                repo=args.repo,
+                pull_request_number=pull_request_number,
+                api_url=args.api_url,
+                token=args.token,
+            )
 
     report = build_validation_results_report(
         coverage_report=coverage_report,
         event_payload=event_payload,
         comments=comments,
+        pull_request_body=pull_request_body,
     )
     write_json_report(args.json_output.resolve(), report)
 
