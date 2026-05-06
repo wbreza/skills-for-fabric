@@ -69,9 +69,7 @@ $SyncItems = @(
     "README.md",
     "LICENSE",
     "CHANGELOG.md",
-    "CONTRIBUTING.md",
     "CODE_OF_CONDUCT.md",
-    "AGENTS.md",
     "CLAUDE.md",
     ".cursorrules",
     ".windsurfrules",
@@ -89,7 +87,6 @@ $ExcludePatterns = @(
     ".github/skills/",
     ".github/coverage-policy.yml",
     ".github/skill-ownership.yml",
-    ".github/copilot-instructions.md",
     ".github/CODEOWNERS",
     "testdata/",
     "quality-report.json",
@@ -101,7 +98,15 @@ $ExcludePatterns = @(
     "docs/quality-requirements.md",
     "docs/common-folder-guide.md",
     "docs/testing-guide.md",
-    "docs/compliance/"
+    "docs/compliance/",
+    "CONTRIBUTING.md",
+    "SUPPORT.md",
+    ".github/PULL_REQUEST_TEMPLATE/",
+    "AGENTS.md",
+    "docs/architecture-overview.md",
+    "docs/plugins-guide.md",
+    "docs/README.md",
+    "docs/skill-catalog.md"
 )
 
 # Internal references to scrub
@@ -217,6 +222,19 @@ foreach ($pattern in $ExcludePatterns) {
 
 Write-Ok "Content synced"
 
+# ── 4b. Strip plugin gitignore lines ─────────────────────────────────────────
+# The internal repo gitignores materialized plugin content (build artifacts).
+# The public repo needs these committed so `copilot plugin install` works
+# from a GitHub URL (git clone only gets tracked files).
+
+$gitignorePath = Join-Path $publicDir ".gitignore"
+if (Test-Path $gitignorePath) {
+    $lines = Get-Content $gitignorePath
+    $filtered = $lines | Where-Object { $_ -notmatch '^plugins/\*/' }
+    Set-Content $gitignorePath $filtered
+    Write-Host "  Stripped plugin gitignore lines from .gitignore" -ForegroundColor DarkGray
+}
+
 # ── 5. Scrub internal references ────────────────────────────────────────────
 
 Write-Step "Scrubbing internal references"
@@ -327,11 +345,12 @@ Push-Location $publicDir
 $remoteBranch = git ls-remote --heads origin $branchName 2>$null
 if ($remoteBranch) {
     git fetch origin $branchName 2>&1 | Out-Null
-    git checkout $branchName
+    git checkout -f $branchName
 } else {
     git checkout -b $branchName
 }
 git add -A
+git add -f plugins/ 2>&1 | Out-Null  # force-add gitignored plugin content
 $changes = git diff --cached --stat
 if (-not $changes) {
     Write-Warn "No changes to commit — public repo is already up to date."

@@ -50,8 +50,8 @@ jobs:
             plugins/ .github/plugin/ .claude-plugin/ .mcp.json \
             agents/ common/ compatibility/ skills/ docs/ \
             mcp-setup/ prompt_examples/ \
-            package.json README.md LICENSE CHANGELOG.md CONTRIBUTING.md \
-            CODE_OF_CONDUCT.md AGENTS.md CLAUDE.md \
+            package.json README.md LICENSE CHANGELOG.md \
+            CODE_OF_CONDUCT.md CLAUDE.md \
             .cursorrules .windsurfrules .gitignore .gitleaks.toml
           do
             if [ -e "$item" ]; then
@@ -67,14 +67,17 @@ jobs:
             tests/ ReleaseScripts/ build/ \
             .github/workflows/ .github/scripts/ .github/skills/ \
             .github/coverage-policy.yml .github/skill-ownership.yml \
-            .github/copilot-instructions.md \
             .github/CODEOWNERS \
             testdata/ quality-report.json skill_validation.py \
             pytest.ini \
             docs/skill-authoring-guide.md docs/step-by-step-create-a-skill.md \
             docs/contributor-kit.md docs/quality-requirements.md \
             docs/common-folder-guide.md docs/testing-guide.md \
-            docs/compliance/
+            docs/compliance/ \
+            CONTRIBUTING.md SUPPORT.md .github/PULL_REQUEST_TEMPLATE/ \
+            AGENTS.md \
+            docs/architecture-overview.md docs/plugins-guide.md \
+            docs/README.md docs/skill-catalog.md
           do
             target="/tmp/public-staging/$excluded"
             if [ -e "$target" ]; then
@@ -154,6 +157,16 @@ jobs:
           # Show what changed
           git status --short
 
+      - name: Strip plugin gitignore for public repo
+        working-directory: public-repo
+        run: |
+          # Internal repo gitignores materialized plugin content (build artifacts).
+          # Public repo needs these committed so plugin install works from GitHub URL.
+          if [ -f .gitignore ]; then
+            sed -i '/^plugins\/\*\//d' .gitignore
+            echo "Stripped plugin gitignore lines"
+          fi
+
       - name: Create PR on public repo
         working-directory: public-repo
         env:
@@ -173,6 +186,7 @@ jobs:
             git checkout -b "$BRANCH"
           fi
           git add -A
+          git add -f plugins/ 2>/dev/null || true  # force-add gitignored plugin content
 
           if git diff --cached --quiet; then
             echo "No changes to commit — public repo is already up to date."
