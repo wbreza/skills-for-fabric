@@ -47,7 +47,7 @@ Fabric REST APIs: https://learn.microsoft.com/en-us/rest/api/fabric/articles/
 - Power Query M for Dataflows Gen2 transformations (see `dataflows-authoring-cli` and `dataflows-consumption-cli` skills)
 - Eventstream for real-time event ingestion (graph-based topology with sources, operators, destinations)
 - DAX for Semantic Model measures
-- Spark diagnostics skill: `skills/spark-diagnostics-cli/SKILL.md` — read-only triage for failed jobs, stuck sessions, performance bottlenecks
+- Spark operations skill: `skills/spark-operations-cli/SKILL.md` — read-only triage for failed jobs, stuck sessions, performance bottlenecks
 
 ### Operations
 - REST APIs for programmatic management

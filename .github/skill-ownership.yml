@@ -76,9 +76,9 @@ skills:
   spark-consumption-cli:
     owningTeam: data-engineering
     area: spark-consumption
-  spark-diagnostics-cli:
+  spark-operations-cli:
     owningTeam: data-engineering
-    area: spark-diagnostics
+    area: spark-operations
   sqldw-authoring-cli:
     owningTeam: sqldw
     area: authoring

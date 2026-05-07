@@ -96,7 +96,7 @@ For interactive operations via MCP servers - no SDK/driver setup needed.
 | Skill | Description |
 |-------|-------------|
 | `sqldw-operations-cli` | Analyze Fabric Data Warehouse performance and diagnose slow queries via CLI using sqlcmd and queryinsights views |
-| `spark-diagnostics-cli` | Diagnose Spark job failures, monitor Livy session health, and analyze performance bottlenecks |
+| `spark-operations-cli` | Diagnose Spark job failures, monitor Livy session health, analyze performance bottlenecks, and triage pipeline run failures using Spark Monitoring APIs |
 
 ### Utility Skills
 

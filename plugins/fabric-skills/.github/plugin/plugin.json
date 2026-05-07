@@ -30,6 +30,7 @@
     "./skills/eventstream-consumption-cli",
     "./skills/eventstream-authoring-cli",
     "./skills/sqldw-operations-cli",
+    "./skills/spark-operations-cli",
     "./skills/dataflows-consumption-cli",
     "./skills/dataflows-authoring-cli",
     "./skills/dataflows-save-as-authoring-cli",

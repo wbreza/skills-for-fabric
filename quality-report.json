@@ -1,8 +1,8 @@
 {
   "overall_status": "WARNING",
-  "files_scanned": 20,
+  "files_scanned": 21,
   "critical_count": 0,
-  "warning_count": 29,
+  "warning_count": 31,
   "semantic_conflicts": [],
   "duplicate_triggers": [],
   "ambiguous_triggers": [
@@ -64,19 +64,15 @@
           "match": "description contains \"query\""
         },
         {
-          "skill": "spark-diagnostics-cli",
-          "match": "description contains \"query\""
-        },
-        {
           "skill": "sqldw-consumption-cli",
           "match": "description contains \"sql query\""
         },
         {
-          "skill": "sqldw-monitoring-cli",
+          "skill": "sqldw-operations-cli",
           "match": "description contains \"query\""
         }
       ],
-      "ambiguity": "Could match 8 skills"
+      "ambiguity": "Could match 7 skills"
     },
     {
       "trigger_phrase": "query",
@@ -102,19 +98,15 @@
           "match": "description contains \"query\""
         },
         {
-          "skill": "spark-diagnostics-cli",
-          "match": "description contains \"query\""
-        },
-        {
           "skill": "sqldw-consumption-cli",
           "match": "description contains \"query\""
         },
         {
-          "skill": "sqldw-monitoring-cli",
+          "skill": "sqldw-operations-cli",
           "match": "description contains \"query\""
         }
       ],
-      "ambiguity": "Could match 8 skills"
+      "ambiguity": "Could match 7 skills"
     },
     {
       "trigger_phrase": "explore data",
@@ -153,7 +145,7 @@
     },
     {
       "skill": "databricks-migration",
-      "message": "Consider naming pattern: {endpoint}-authoring-{access}, {endpoint}-consumption-{access}, or {endpoint}-monitoring-{access}"
+      "message": "Consider naming pattern: {endpoint}-authoring-{access}, {endpoint}-consumption-{access}, or {endpoint}-operations-{access}"
     },
     {
       "skill": "databricks-migration",
@@ -164,24 +156,28 @@
       "message": "Description approaching limit (987/1023 chars) - consider shortening"
     },
     {
+      "skill": "dataflows-authoring-cli",
+      "message": "Link may be broken (HTTP 404): https://developer.microsoft.com/json-schemas/fabric/gitInteg..."
+    },
+    {
+      "skill": "dataflows-consumption-cli",
+      "message": "Link may be broken (HTTP 404): https://api.fabric.microsoft.com/v1\"..."
+    },
+    {
       "skill": "dataflows-save-as-authoring-cli",
       "message": "2 code block(s) missing language tag"
     },
     {
       "skill": "dataflows-save-as-authoring-cli",
-      "message": "Description approaching limit (948/1023 chars) - consider shortening"
+      "message": "Description approaching limit (1005/1023 chars) - consider shortening"
     },
     {
       "skill": "dataflows-save-as-authoring-cli",
-      "message": "Consider naming pattern: {endpoint}-authoring-{access}, {endpoint}-consumption-{access}, or {endpoint}-monitoring-{access}"
+      "message": "Consider naming pattern: {endpoint}-authoring-{access}, {endpoint}-consumption-{access}, or {endpoint}-operations-{access}"
     },
     {
       "skill": "dataflows-save-as-authoring-cli",
-      "message": "Link may be broken (HTTP 403): https://api.powerbi.com/v1.0/myorg/groups/$WS_ID/dataflows/$..."
-    },
-    {
-      "skill": "dataflows-save-as-authoring-cli",
-      "message": "Link may be broken (HTTP 404): https://api.powerbi.com/v1.0/myorg/admin/dataflows\"..."
+      "message": "Link may be broken (HTTP 404): https://api.powerbi.com/v1.0/myorg/groups/$WS_ID/dataflows\"..."
     },
     {
       "skill": "dataflows-save-as-authoring-cli",
@@ -201,7 +197,7 @@
     },
     {
       "skill": "hdinsight-migration",
-      "message": "Consider naming pattern: {endpoint}-authoring-{access}, {endpoint}-consumption-{access}, or {endpoint}-monitoring-{access}"
+      "message": "Consider naming pattern: {endpoint}-authoring-{access}, {endpoint}-consumption-{access}, or {endpoint}-operations-{access}"
     },
     {
       "skill": "powerbi-authoring-cli",
@@ -209,19 +205,23 @@
     },
     {
       "skill": "powerbi-authoring-cli",
-      "message": "Link may be broken (HTTP 400): https://learn.microsoft.com/cli/azure/install-azure-cli\"..."
-    },
-    {
-      "skill": "powerbi-authoring-cli",
-      "message": "Link may be broken (HTTP 401): https://onelake.dfs.fabric.microsoft.com/<WorkspaceId..."
+      "message": "Link may be broken (HTTP 403): https://api.powerbi.com/v1.0/myorg/groups/$WS_ID/datasets/$D..."
     },
     {
       "skill": "spark-authoring-cli",
       "message": "Description approaching limit (941/1023 chars) - consider shortening"
     },
     {
-      "skill": "spark-diagnostics-cli",
-      "message": "Consider naming pattern: {endpoint}-authoring-{access}, {endpoint}-consumption-{access}, or {endpoint}-monitoring-{access}"
+      "skill": "spark-operations-cli",
+      "message": "5 code block(s) missing language tag"
+    },
+    {
+      "skill": "spark-operations-cli",
+      "message": "Description approaching limit (945/1023 chars) - consider shortening"
+    },
+    {
+      "skill": "spark-operations-cli",
+      "message": "Link may be broken (HTTP 500): https://app.powerbi.com/workloads/de-ds/sparkmonitor/<notebo..."
     },
     {
       "skill": "sqldw-authoring-cli",
@@ -233,7 +233,7 @@
     },
     {
       "skill": "synapse-migration",
-      "message": "Consider naming pattern: {endpoint}-authoring-{access}, {endpoint}-consumption-{access}, or {endpoint}-monitoring-{access}"
+      "message": "Consider naming pattern: {endpoint}-authoring-{access}, {endpoint}-consumption-{access}, or {endpoint}-operations-{access}"
     },
     {
       "skill": "synapse-migration",
@@ -436,6 +436,21 @@
         "issues": []
       }
     },
+    "search-consumption-cli": {
+      "encoding": [],
+      "has_frontmatter": true,
+      "has_name": true,
+      "has_description": true,
+      "has_update_notice": true,
+      "has_must_prefer_avoid": true,
+      "has_examples": true,
+      "code_blocks_tagged": true,
+      "untagged_code_blocks": 0,
+      "common_infra": {
+        "has_issues": false,
+        "issues": []
+      }
+    },
     "spark-authoring-cli": {
       "encoding": [],
       "has_frontmatter": true,
@@ -466,7 +481,7 @@
         "issues": []
       }
     },
-    "spark-diagnostics-cli": {
+    "spark-operations-cli": {
       "encoding": [],
       "has_frontmatter": true,
       "has_name": true,
@@ -474,8 +489,8 @@
       "has_update_notice": true,
       "has_must_prefer_avoid": true,
       "has_examples": true,
-      "code_blocks_tagged": true,
-      "untagged_code_blocks": 0,
+      "code_blocks_tagged": false,
+      "untagged_code_blocks": 5,
       "common_infra": {
         "has_issues": false,
         "issues": []
@@ -511,7 +526,7 @@
         "issues": []
       }
     },
-    "sqldw-monitoring-cli": {
+    "sqldw-operations-cli": {
       "encoding": [],
       "has_frontmatter": true,
       "has_name": true,
@@ -562,29 +577,29 @@
       ]
     },
     "dataflows-authoring-cli": {
-      "total": 4498,
+      "total": 4473,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 4498
+          "tokens": 4473
         }
       ]
     },
     "dataflows-consumption-cli": {
-      "total": 3783,
+      "total": 3759,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 3783
+          "tokens": 3759
         }
       ]
     },
     "dataflows-save-as-authoring-cli": {
-      "total": 5444,
+      "total": 5538,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 5444
+          "tokens": 5538
         }
       ]
     },
@@ -660,6 +675,15 @@
         }
       ]
     },
+    "search-consumption-cli": {
+      "total": 2232,
+      "files": [
+        {
+          "path": "SKILL.md",
+          "tokens": 2232
+        }
+      ]
+    },
     "spark-authoring-cli": {
       "total": 5688,
       "files": [
@@ -678,12 +702,12 @@
         }
       ]
     },
-    "spark-diagnostics-cli": {
-      "total": 3910,
+    "spark-operations-cli": {
+      "total": 6671,
       "files": [
         {
           "path": "SKILL.md",
-          "tokens": 3910
+          "tokens": 6671
         }
       ]
     },
@@ -705,7 +729,7 @@
         }
       ]
     },
-    "sqldw-monitoring-cli": {
+    "sqldw-operations-cli": {
       "total": 5451,
       "files": [
         {
@@ -736,7 +760,7 @@
       "severity": "WARNING",
       "skill": null,
       "category": "token_cost",
-      "message": "Total token cost across all skills is 89,347 (>50,000)",
+      "message": "Total token cost across all skills is 94,385 (>50,000)",
       "impact": "High aggregate costs if multiple skills are loaded"
     },
     {
@@ -750,14 +774,14 @@
       "severity": "WARNING",
       "skill": null,
       "category": "disambiguation",
-      "message": "Trigger \"run sql\" matches multiple skills: dataflows-authoring-cli, dataflows-consumption-cli, dataflows-save-as-authoring-cli, eventhouse-consumption-cli, powerbi-consumption-cli, spark-diagnostics-cli, sqldw-consumption-cli, sqldw-monitoring-cli",
+      "message": "Trigger \"run sql\" matches multiple skills: dataflows-authoring-cli, dataflows-consumption-cli, dataflows-save-as-authoring-cli, eventhouse-consumption-cli, powerbi-consumption-cli, sqldw-consumption-cli, sqldw-operations-cli",
       "impact": "May cause incorrect skill routing"
     },
     {
       "severity": "WARNING",
       "skill": null,
       "category": "disambiguation",
-      "message": "Trigger \"query\" matches multiple skills: dataflows-authoring-cli, dataflows-consumption-cli, dataflows-save-as-authoring-cli, eventhouse-consumption-cli, powerbi-consumption-cli, spark-diagnostics-cli, sqldw-consumption-cli, sqldw-monitoring-cli",
+      "message": "Trigger \"query\" matches multiple skills: dataflows-authoring-cli, dataflows-consumption-cli, dataflows-save-as-authoring-cli, eventhouse-consumption-cli, powerbi-consumption-cli, sqldw-consumption-cli, sqldw-operations-cli",
       "impact": "May cause incorrect skill routing"
     },
     {
@@ -782,12 +806,13 @@
       "hdinsight-migration",
       "powerbi-authoring-cli",
       "powerbi-consumption-cli",
+      "search-consumption-cli",
       "spark-authoring-cli",
       "spark-consumption-cli",
-      "spark-diagnostics-cli",
+      "spark-operations-cli",
       "sqldw-authoring-cli",
       "sqldw-consumption-cli",
-      "sqldw-monitoring-cli",
+      "sqldw-operations-cli",
       "synapse-migration"
     ],
     "matrix": [
@@ -795,7 +820,7 @@
         1.0,
         0.07,
         0.07,
-        0.07,
+        0.05,
         0.09,
         0.06,
         0.07,
@@ -804,9 +829,10 @@
         0.15,
         0.07,
         0.07,
+        0.04,
         0.12,
         0.05,
-        0.07,
+        0.1,
         0.08,
         0.08,
         0.05,
@@ -816,7 +842,7 @@
         0.07,
         1.0,
         0.27,
-        0.16,
+        0.15,
         0.05,
         0.13,
         0.11,
@@ -826,8 +852,9 @@
         0.18,
         0.08,
         0.05,
+        0.05,
         0.06,
-        0.08,
+        0.06,
         0.11,
         0.11,
         0.06,
@@ -846,6 +873,7 @@
         0.04,
         0.2,
         0.16,
+        0.09,
         0.06,
         0.07,
         0.14,
@@ -855,22 +883,23 @@
         0.07
       ],
       [
-        0.07,
-        0.16,
+        0.05,
+        0.15,
         0.16,
         1.0,
         0.07,
-        0.09,
+        0.11,
         0.09,
         0.06,
         0.09,
         0.07,
-        0.13,
+        0.14,
         0.08,
-        0.07,
-        0.05,
-        0.07,
         0.08,
+        0.06,
+        0.06,
+        0.07,
+        0.1,
         0.09,
         0.05,
         0.08
@@ -888,9 +917,10 @@
         0.1,
         0.07,
         0.06,
+        0.07,
         0.22,
         0.13,
-        0.08,
+        0.1,
         0.08,
         0.09,
         0.06,
@@ -900,7 +930,7 @@
         0.06,
         0.13,
         0.07,
-        0.09,
+        0.11,
         0.09,
         1.0,
         0.14,
@@ -909,9 +939,10 @@
         0.06,
         0.14,
         0.09,
+        0.04,
         0.1,
         0.04,
-        0.06,
+        0.07,
         0.26,
         0.16,
         0.09,
@@ -930,9 +961,10 @@
         0.03,
         0.12,
         0.15,
+        0.09,
         0.07,
         0.11,
-        0.11,
+        0.08,
         0.11,
         0.23,
         0.08,
@@ -951,9 +983,10 @@
         0.06,
         0.13,
         0.04,
+        0.06,
         0.09,
         0.08,
-        0.06,
+        0.07,
         0.12,
         0.07,
         0.04,
@@ -972,9 +1005,10 @@
         0.05,
         0.1,
         0.07,
+        0.19,
         0.08,
         0.05,
-        0.09,
+        0.07,
         0.06,
         0.08,
         0.03,
@@ -993,9 +1027,10 @@
         1.0,
         0.06,
         0.05,
+        0.05,
         0.11,
         0.05,
-        0.05,
+        0.07,
         0.08,
         0.07,
         0.04,
@@ -1005,7 +1040,7 @@
         0.07,
         0.18,
         0.2,
-        0.13,
+        0.14,
         0.07,
         0.14,
         0.12,
@@ -1014,6 +1049,7 @@
         0.06,
         1.0,
         0.19,
+        0.1,
         0.11,
         0.06,
         0.1,
@@ -1035,19 +1071,42 @@
         0.05,
         0.19,
         1.0,
-        0.06,
-        0.06,
         0.08,
+        0.06,
+        0.06,
+        0.11,
         0.08,
         0.14,
         0.09,
         0.05
       ],
       [
+        0.04,
+        0.05,
+        0.09,
+        0.08,
+        0.07,
+        0.04,
+        0.09,
+        0.06,
+        0.19,
+        0.05,
+        0.1,
+        0.08,
+        1.0,
+        0.08,
+        0.05,
+        0.07,
+        0.04,
+        0.05,
+        0.03,
+        0.07
+      ],
+      [
         0.12,
         0.05,
         0.06,
-        0.07,
+        0.06,
         0.22,
         0.1,
         0.07,
@@ -1056,9 +1115,10 @@
         0.11,
         0.11,
         0.06,
+        0.08,
         1.0,
         0.11,
-        0.09,
+        0.1,
         0.1,
         0.08,
         0.05,
@@ -1068,7 +1128,7 @@
         0.05,
         0.06,
         0.07,
-        0.05,
+        0.06,
         0.13,
         0.04,
         0.11,
@@ -1077,40 +1137,42 @@
         0.05,
         0.06,
         0.06,
+        0.05,
         0.11,
         1.0,
-        0.1,
+        0.11,
         0.08,
         0.14,
         0.1,
         0.08
       ],
       [
-        0.07,
-        0.08,
+        0.1,
+        0.06,
         0.14,
         0.07,
+        0.1,
+        0.07,
         0.08,
-        0.06,
+        0.07,
+        0.07,
+        0.07,
+        0.1,
         0.11,
-        0.06,
-        0.09,
-        0.05,
-        0.1,
-        0.08,
-        0.09,
-        0.1,
-        1.0,
         0.07,
         0.1,
-        0.14,
-        0.06
+        0.11,
+        1.0,
+        0.11,
+        0.12,
+        0.09,
+        0.1
       ],
       [
         0.08,
         0.11,
         0.07,
-        0.08,
+        0.1,
         0.08,
         0.26,
         0.11,
@@ -1119,9 +1181,10 @@
         0.08,
         0.13,
         0.08,
+        0.04,
         0.1,
         0.08,
-        0.07,
+        0.11,
         1.0,
         0.17,
         0.09,
@@ -1140,9 +1203,10 @@
         0.07,
         0.09,
         0.14,
+        0.05,
         0.08,
         0.14,
-        0.1,
+        0.12,
         0.17,
         1.0,
         0.12,
@@ -1161,9 +1225,10 @@
         0.04,
         0.06,
         0.09,
+        0.03,
         0.05,
         0.1,
-        0.14,
+        0.09,
         0.09,
         0.12,
         1.0,
@@ -1182,9 +1247,10 @@
         0.19,
         0.06,
         0.05,
+        0.07,
         0.14,
         0.08,
-        0.06,
+        0.1,
         0.11,
         0.08,
         0.07,

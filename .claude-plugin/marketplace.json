@@ -27,6 +27,7 @@
         "./skills/eventstream-consumption-cli",
         "./skills/eventstream-authoring-cli",
         "./skills/sqldw-operations-cli",
+        "./skills/spark-operations-cli",
         "./skills/dataflows-consumption-cli",
         "./skills/dataflows-authoring-cli",
         "./skills/dataflows-save-as-authoring-cli",
@@ -147,7 +148,8 @@
       "version": "0.3.0",
       "skills": [
         "./skills/check-updates",
-        "./skills/sqldw-operations-cli"
+        "./skills/sqldw-operations-cli",
+        "./skills/spark-operations-cli"
       ],
       "agents": [
         "./agents/FabricAdmin.agent.md",

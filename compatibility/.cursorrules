@@ -65,8 +65,8 @@ Developers use REST APIs to manage artifacts, then protocol-specific connections
 - Authoring skill: `skills/eventhouse-authoring-cli/SKILL.md`
 - Consumption skill: `skills/eventhouse-consumption-cli/SKILL.md`
 
-### Spark Diagnostics
-- Diagnostics skill: `skills/spark-diagnostics-cli/SKILL.md` — read-only triage for failed jobs, stuck sessions, performance bottlenecks
+### Spark Operations
+- Operations skill: `skills/spark-operations-cli/SKILL.md` — read-only triage for failed jobs, stuck sessions, performance bottlenecks
 
 ### Dataflows Gen2 (Data Integration)
 - Use Fabric REST API for dataflow lifecycle management and Power Query M mashup authoring

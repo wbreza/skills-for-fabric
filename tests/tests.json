@@ -193,5 +193,23 @@
     "expectedSkills": ["search-consumption-cli"],
     "expectedResults": ["LSEGDemo", "{{WORKSPACE}}"],
     "flaky": { "githubIssue": "https://github.com/gim-home/skills-for-fabric/issues/135" }
+  },
+  {
+    "name": "spark-operations-failed-notebook",
+    "prompt": "In workspace {{WORKSPACE}}, diagnose the latest failed run for notebook spark_operations_failing_notebook. Retrieve the job instance details and explain the failure reason. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
+    "expectedSkills": ["spark-operations-cli"],
+    "expectedResults": ["Failed"]
+  },
+  {
+    "name": "spark-operations-pipeline-diagnosis",
+    "prompt": "In workspace {{WORKSPACE}}, diagnose the most recent failed pipeline run and identify which Spark activity caused the failure. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
+    "expectedSkills": ["spark-operations-cli"],
+    "expectedResults": []
+  },
+  {
+    "name": "spark-operations-session-health",
+    "prompt": "In workspace {{WORKSPACE}}, check Spark Livy session health and identify idle, stuck, or unhealthy sessions. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
+    "expectedSkills": ["spark-operations-cli"],
+    "expectedResults": []
   }
 ]

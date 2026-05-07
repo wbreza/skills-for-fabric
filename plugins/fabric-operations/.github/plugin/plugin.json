@@ -15,7 +15,8 @@
   ],
   "skills": [
     "./skills/check-updates",
-    "./skills/sqldw-operations-cli"
+    "./skills/sqldw-operations-cli",
+    "./skills/spark-operations-cli"
   ],
   "agents": [
     "./agents/FabricAdmin.agent.md",

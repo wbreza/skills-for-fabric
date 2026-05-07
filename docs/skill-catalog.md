@@ -8,7 +8,7 @@
   
   Or commit your changes - the pre-commit hook will regenerate this file.
   
-  Last generated: 2026-05-05 10:17 UTC
+  Last generated: 2026-05-06 21:46 UTC
 -->
 
 # Skill Catalog
@@ -42,7 +42,7 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 | [search-consumption-cli](#search-consumption-cli) | Consumption | Find and discover Microsoft Fabric items across workspaces w... |
 | [spark-authoring-cli](#spark-authoring-cli) | Authoring | Develop Microsoft Fabric Spark/data engineering workflows an... |
 | [spark-consumption-cli](#spark-consumption-cli) | Consumption | Analyze lakehouse data interactively using Fabric Lakehouse ... |
-| [spark-diagnostics-cli](#spark-diagnostics-cli) | Operations | Diagnose Microsoft Fabric Spark job failures, monitor Livy s... |
+| [spark-operations-cli](#spark-operations-cli) | Operations | Diagnose failed Spark jobs, unhealthy Livy sessions, and per... |
 | [sqldw-authoring-cli](#sqldw-authoring-cli) | Authoring | Execute authoring T-SQL (DDL, DML, data ingestion, transacti... |
 | [sqldw-consumption-cli](#sqldw-consumption-cli) | Consumption | Execute read-only T-SQL queries against Fabric Data Warehous... |
 | [sqldw-operations-cli](#sqldw-operations-cli) | Operations | Analyze Fabric Data Warehouse performance via CLI using sqlc... |
@@ -210,13 +210,13 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 
 ---
 
-## spark-diagnostics-cli
+## spark-operations-cli
 
 **Type:** Operations
 
-**Purpose:** Diagnose Microsoft Fabric Spark job failures, monitor Livy session health, and analyze performance bottlenecks using Fabric REST APIs and CLI tools.
+**Purpose:** Diagnose failed Spark jobs, unhealthy Livy sessions, and performance bottlenecks in Microsoft Fabric via read-only CLI triage.
 
-**Location:** `skills/spark-diagnostics-cli/`
+**Location:** `skills/spark-operations-cli/`
 
 ---
 
@@ -270,7 +270,7 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 | Consumption | dataflows-consumption-cli, eventhouse-consumption-cli, eventstream-consumption-cli, powerbi-consumption-cli, search-consumption-cli, spark-consumption-cli, sqldw-consumption-cli |
 | End-to-End | e2e-medallion-architecture |
 | General | databricks-migration |
-| Operations | spark-diagnostics-cli, sqldw-operations-cli |
+| Operations | spark-operations-cli, sqldw-operations-cli |
 | Utility | check-updates |
 
 ---

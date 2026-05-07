@@ -132,25 +132,28 @@ class TestMonitoringCliRouting:
 
 
 @pytest.mark.semantic
-class TestSparkDiagnosticsRouting:
-    """Verify diagnostic prompts route to spark-diagnostics-cli."""
+class TestSparkOperationsRouting:
+    """Verify diagnostic prompts route to spark-operations-cli."""
 
     DIAGNOSTIC_PROMPTS = [
         "My Fabric notebook run failed; debug the Spark job and show the failure reason.",
         "Check Spark session health because my Livy session is stuck in starting.",
         "Diagnose a slow Spark query with Spark Advisor and resource usage metrics.",
         "Analyze Spark shuffle spill and data skew for a failed notebook execution.",
+        "Diagnose the most recent failed pipeline run and identify which Spark activity caused the failure.",
+        "Review the health and diagnose failures across the past operation runs for my lakehouse.",
+        "Set up a local Spark History Server to inspect DAG and SQL plans for a Fabric Spark session.",
     ]
 
     def test_diagnostic_prompts_route_correctly(self, all_skills):
-        """Diagnostic prompts should route to spark-diagnostics-cli."""
+        """Diagnostic prompts should route to spark-operations-cli."""
         failures = []
         for prompt in self.DIAGNOSTIC_PROMPTS:
             routed = _route_prompt(prompt, all_skills)
-            if not routed or routed[0] != "spark-diagnostics-cli":
+            if not routed or routed[0] != "spark-operations-cli":
                 failures.append(f"  '{prompt}' -> {routed[:3]}")
         assert not failures, (
-            "Prompts not routed to spark-diagnostics-cli:\n" + "\n".join(failures)
+            "Prompts not routed to spark-operations-cli:\n" + "\n".join(failures)
         )
 
 
