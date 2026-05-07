@@ -293,6 +293,61 @@ class CoverageEnforcementTests(unittest.TestCase):
                 )
             )
 
+    def test_new_skill_with_coverage_cannot_keep_allow_missing_entry(self) -> None:
+        """A new skill that already has coverage must not also carry an
+        `allowMissing` entry — the entry would be stale on arrival.
+
+        The baseline stale check only considers entries whose skill exists in
+        the base ref, so without this check a rename PR can land both a new
+        skill name AND a stale exemption for it, then break every subsequent
+        PR (the exemption becomes visible to the baseline check only after
+        the PR is merged into base).
+
+        Regression guard for the issue first observed in
+        gim-home/skills-for-fabric#138 (spark-diagnostics-cli ->
+        spark-operations-cli rename, which kept the exemption while also
+        adding three smoke tests).
+        """
+        with tempfile.TemporaryDirectory() as temp_dir:
+            repo_root = Path(temp_dir)
+            init_repo(repo_root)
+            write_repo_state(
+                repo_root,
+                skills=["alpha-authoring-cli"],
+                smoke_skills=["alpha-authoring-cli"],
+                individual_eval_skills=["alpha-authoring-cli"],
+            )
+            run_git(repo_root, "add", ".")
+            run_git(repo_root, "commit", "-m", "base")
+
+            write_repo_state(
+                repo_root,
+                skills=["alpha-authoring-cli", "epsilon-operations-cli"],
+                smoke_skills=["alpha-authoring-cli", "epsilon-operations-cli"],
+                individual_eval_skills=["alpha-authoring-cli", "epsilon-operations-cli"],
+                smoke_allow_missing={
+                    "epsilon-operations-cli": {
+                        "status": "exempt",
+                        "reason": "Stale-on-arrival entry — this skill already has smoke coverage.",
+                    }
+                },
+            )
+            run_git(repo_root, "add", ".")
+            run_git(repo_root, "commit", "-m", "add epsilon-operations-cli with smoke + stale exemption")
+
+            report = coverage_enforcement.build_enforcement_report(repo_root, base_ref="HEAD~1")
+
+            self.assertEqual(report["overallStatus"], "FAILED")
+            self.assertTrue(
+                any(
+                    violation["skill"] == "epsilon-operations-cli"
+                    and violation["kind"] == "smoke"
+                    and "remove its `allowMissing.smoke` entry" in violation["message"]
+                    for violation in report["violations"]
+                ),
+                msg=f"Expected stale-on-arrival smoke violation; got: {report['violations']}",
+            )
+
     def test_baseline_requires_tracked_existing_gaps(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             repo_root = Path(temp_dir)

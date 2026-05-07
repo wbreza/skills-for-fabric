@@ -221,15 +221,31 @@ def _evaluate_coverage_requirement(
     violations: list[dict[str, str]] = []
 
     if has_coverage:
-        return (
-            {
-                "required": required,
-                "status": "present",
-                "path": GUIDANCE_PATHS[kind],
-                "message": f"`{skill_name}` has {label}.",
-            },
-            violations,
-        )
+        result = {
+            "required": required,
+            "status": "present",
+            "path": GUIDANCE_PATHS[kind],
+            "message": f"`{skill_name}` has {label}.",
+        }
+        # If a NEW skill ships with coverage AND an allow-missing entry, the
+        # entry is stale on arrival — it should never have been added. The
+        # baseline stale check filters new skills out (they aren't in
+        # base_ref yet), so without this check the issue silently merges and
+        # breaks subsequent PRs once the skill is part of the base ref.
+        if is_new_skill and skill_name in allow_missing_entries:
+            violations.append(
+                {
+                    "scope": "changed-skill",
+                    "skill": skill_name,
+                    "kind": kind,
+                    "message": (
+                        f"`{skill_name}` is a new skill that already has {label} — "
+                        f"remove its `allowMissing.{kind}` entry from "
+                        f"`.github/coverage-policy.yml`."
+                    ),
+                }
+            )
+        return result, violations
 
     if allowance:
         allowance_status = allowance["status"]
