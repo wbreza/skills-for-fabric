@@ -133,16 +133,25 @@ To manually check for updates:
 
 ## Cross-Tool Compatibility
 
-These skills work with multiple AI coding tools:
+These skills work with multiple AI coding tools. The canonical sources for the
+non-Copilot tools live under `compatibility/` in this internal repo and are
+**flattened to the project root** of the public repo (`microsoft/skills-for-fabric`)
+by the release flow — so end users get them automatically when they clone the
+public repo. (User-facing copy lives in [`public/README.md`](public/README.md).)
 
-| Tool | Configuration |
-|------|---------------|
-| GitHub Copilot CLI | Automatic via plugin system |
-| VS Code Copilot | Automatic via `.github/skills/` |
-| Claude Code | Copy `compatibility/CLAUDE.md` to project root |
-| Cursor | Copy `compatibility/.cursorrules` to project root |
-| Codex/Jules | Copy `compatibility/AGENTS.md` to project root |
-| Windsurf | Copy `compatibility/.windsurfrules` to project root |
+| Tool | Internal source | Public-repo location (after clone) |
+|------|-----------------|------------------------------------|
+| GitHub Copilot CLI | n/a | Automatic via plugin system |
+| VS Code Copilot | n/a | Automatic via `.github/skills/` |
+| Claude Code | `compatibility/CLAUDE.md` | `CLAUDE.md` |
+| Cursor | `compatibility/.cursorrules` | `.cursorrules` |
+| Codex / Jules | `compatibility/AGENTS.md` | `AGENTS.md` |
+| Windsurf | `compatibility/.windsurfrules` | `.windsurfrules` |
+
+Contributors editing these files: update `compatibility/<file>` only — never
+add a duplicate at the internal repo root. The internal repo's root `AGENTS.md`
+is a separate, contributor-only file (matching `.github/copilot-instructions.md`
+for Copilot) and is replaced by the user-facing version on publish.
 
 ## MCP Server Registration
 

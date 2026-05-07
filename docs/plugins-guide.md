@@ -211,16 +211,24 @@ Stage 3 (planned) automates this.
 
 ## Cross-Tool Compatibility
 
-For non-Copilot-CLI tools, the public repo ships compatibility files maintained alongside the canonical sources:
+For non-Copilot-CLI tools, the public repo ships compatibility files at the
+project root, so they are picked up automatically when the repo is cloned.
+Internally, the canonical sources live under `compatibility/` in this repo and
+are flattened to the public-repo root by the release flow:
 
-| Tool | File |
-|---|---|
-| Claude Code | `compatibility/CLAUDE.md` |
-| Cursor | `compatibility/.cursorrules` |
-| Codex / Jules | `compatibility/AGENTS.md` |
-| Windsurf | `compatibility/.windsurfrules` |
+| Tool | Internal source | Public repo location |
+|---|---|---|
+| Claude Code | `compatibility/CLAUDE.md` | `CLAUDE.md` |
+| Cursor | `compatibility/.cursorrules` | `.cursorrules` |
+| Codex / Jules | `compatibility/AGENTS.md` | `AGENTS.md` |
+| Windsurf | `compatibility/.windsurfrules` | `.windsurfrules` |
 
-The install scripts (`install.ps1`, `install.sh`) automate this setup.
+The internal repo's root `AGENTS.md` is a separate, contributor-only file
+(matching the role of `.github/copilot-instructions.md` for Copilot) and is
+not shipped to the public repo.
+
+End users who clone the public repo get all four files at the project root
+already — no copy step needed.
 
 ## Troubleshooting
 

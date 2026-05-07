@@ -200,7 +200,13 @@ Configuration files for AI coding tools other than GitHub Copilot CLI.
 | `AGENTS.md` | Codex, Jules, OpenCode |
 | `.windsurfrules` | Windsurf |
 
-These files are copied to project roots to provide agent/skill-compatible behavior in other tools.
+This folder is the canonical source for the user-facing tool configs. The
+release flow (`ReleaseScripts/PublishToPublic.ps1`) flattens these files to
+the **root** of the public repo so downstream tools auto-discover them when
+the public repo is cloned. The internal repo keeps a separate root
+`AGENTS.md` for **contributors** working on this repository — it is not
+shipped to the public repo (the user-facing `compatibility/AGENTS.md`
+overwrites it during sync).
 
 ### `tests/` — Quality and Routing Tests
 

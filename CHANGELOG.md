@@ -7,8 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Compatibility files consolidated** — `compatibility/CLAUDE.md`, `compatibility/.cursorrules`, `compatibility/.windsurfrules`, and `compatibility/AGENTS.md` are now the single source of truth for user-facing AI-tool configs. The release flow flattens them to the public repo root (mirroring the `public/README.md → README.md` pattern), so end users get them automatically when cloning the public repo.
+
+### Removed
+- **Stale root duplicates** — deleted internal-repo root `CLAUDE.md`, `.cursorrules`, `.windsurfrules`. They were drift-prone copies of `compatibility/`-equivalent files and served no contributor purpose. Root `AGENTS.md` is retained as a contributor-only file (see line 3 of `AGENTS.md`), matching the role of `.github/copilot-instructions.md` for Copilot.
+- Dropped `compatibility/**` from `package.json` `files` since the folder is no longer part of the public package layout.
+- **Deleted `.github/workflows/sync-to-public.yml`** — `ReleaseScripts/PublishToPublic.ps1` is now the single sync path. The workflow auto-fired on `release: published` while the PS1 (the documented "core-team responsibility" per `docs/plugins-guide.md`) is run manually, so both could race after `CreateFullRelease.ps1 -CommitAndPush` created a release tag. The PS1 also has `-DryRun` for safe preview, structured arrays, and clearer validation — none of which the workflow offered. One implementation eliminates both the race and the recurring drift between the two paths.
+
 ### Fixed
+- **Single release path** — eliminated the silent drift between `ReleaseScripts/PublishToPublic.ps1` and `.github/workflows/sync-to-public.yml` (the latter has now been deleted; see Removed). Previously they disagreed on whether to ship the internal `compatibility/` folder and which `CLAUDE.md` / `.cursorrules` / `.windsurfrules` were copied.
 - `tests/run-smoke-tests.ps1` and `tests/run-full-tests.ps1` — restored the full Azure Key Vault portal URL printed in the prerequisites banner. The `vaultResourceUri` and `vaultId` portal URL segments were missing from the `#view/...` fragment, causing the portal to return "missing the required parameter(s) 'vaultId, vaultResourceUri'" when contributors clicked the link to download the test certificate.
+- `.github/coverage-policy.yml` — removed the stale `spark-operations-cli` smoke allow-missing entry. PR #138 added three smoke tests for `spark-operations-cli` in `tests/tests.json` (`spark-operations-failed-notebook`, `spark-operations-pipeline-diagnosis`, `spark-operations-session-health`) but did not remove the matching exemption, which `coverage_enforcement.py` flagged as a stale tracked allowance on every subsequent PR.
 
 ## [0.3.0] - 2026-05-06
 

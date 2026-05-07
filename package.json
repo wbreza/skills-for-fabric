@@ -28,7 +28,6 @@
     "agents/**",
     "skills/**",
     "mcp-setup/**",
-    "compatibility/**",
     "install.ps1",
     "install.sh",
     "plugin.json"

@@ -68,11 +68,20 @@ $SyncItems = @(
     "package.json",
     "LICENSE",
     "CODE_OF_CONDUCT.md",
-    "CLAUDE.md",
-    ".cursorrules",
-    ".windsurfrules",
     ".gitignore",
     ".gitleaks.toml"
+)
+
+# Compatibility files: live under compatibility/ in the internal repo, but get
+# flattened to the public repo root so downstream tools (Claude Code, Cursor,
+# Codex/Jules, Windsurf) pick them up automatically. The internal AGENTS.md is
+# contributor-focused and never shipped (see $ExcludePatterns); the user-facing
+# version is compatibility/AGENTS.md and replaces it at the public root.
+$CompatibilityFlattens = @(
+    @{ Source = "compatibility/CLAUDE.md";       Target = "CLAUDE.md" },
+    @{ Source = "compatibility/.cursorrules";    Target = ".cursorrules" },
+    @{ Source = "compatibility/.windsurfrules";  Target = ".windsurfrules" },
+    @{ Source = "compatibility/AGENTS.md";       Target = "AGENTS.md" }
 )
 
 # Files/folders to EXCLUDE (never sync)
@@ -277,6 +286,20 @@ $publicSecuritySource = Join-Path $internalRoot "public/SECURITY.md"
 $publicSecurityTarget = Join-Path $publicDir "SECURITY.md"
 Copy-Item $publicSecuritySource $publicSecurityTarget -Force
 Write-Host "  Published: public/SECURITY.md -> SECURITY.md" -ForegroundColor DarkGray
+
+# Flatten compatibility/ files to public repo root. compatibility/ itself is in
+# $ExcludePatterns, so the folder will not be shipped — only these flattened
+# copies remain at the root. AGENTS.md here intentionally overwrites the
+# excluded internal contributor AGENTS.md with the user-facing version.
+foreach ($flatten in $CompatibilityFlattens) {
+    $compatSource = Join-Path $internalRoot $flatten.Source
+    $compatTarget = Join-Path $publicDir $flatten.Target
+    if (-not (Test-Path $compatSource)) {
+        Write-Fail "$($flatten.Source) not found. This file is required for the public repo."
+    }
+    Copy-Item $compatSource $compatTarget -Force
+    Write-Host "  Published: $($flatten.Source) -> $($flatten.Target)" -ForegroundColor DarkGray
+}
 
 $publicPackagePath = Join-Path $publicDir "package.json"
 if (Test-Path $publicPackagePath) {

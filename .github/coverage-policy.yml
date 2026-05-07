@@ -24,9 +24,6 @@ allowMissing:
     sqldw-authoring-cli:
       status: debt
       reason: Existing authoring skill without a dedicated fast smoke case.
-    spark-operations-cli:
-      status: exempt
-      reason: New operations skill has semantic routing coverage and an individual eval plan, but live Spark failure/session smoke requires dynamic Fabric workspace job provisioning not available in this PR.
     synapse-migration:
       status: debt
       reason: Existing migration skill without fast smoke coverage.
