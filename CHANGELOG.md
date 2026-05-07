@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `tests/run-smoke-tests.ps1` and `tests/run-full-tests.ps1` — restored the full Azure Key Vault portal URL printed in the prerequisites banner. The `vaultResourceUri` and `vaultId` portal URL segments were missing from the `#view/...` fragment, causing the portal to return "missing the required parameter(s) 'vaultId, vaultResourceUri'" when contributors clicked the link to download the test certificate.
+
 ## [0.3.0] - 2026-05-06
 
 ### Changed
