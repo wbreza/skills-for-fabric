@@ -6,19 +6,37 @@ Thank you for your interest in contributing to Microsoft Fabric Skills!
 
 ### Fork & Branch
 
-1. **Fork** the repository on GitHub
-2. **Clone** your fork locally:
+> **You must work from a personal fork.** Direct pushes to branches on `gim-home/skills-for-fabric` are not permitted — contributors do not have write access to this repository. All contributions flow through a fork + pull request.
+
+1. **Fork** the repository on GitHub at <https://github.com/gim-home/skills-for-fabric> (click the **Fork** button). This creates `https://github.com/<your-username>/skills-for-fabric` under your account.
+2. **Clone your fork** locally (not the upstream repo):
    ```bash
    git clone https://github.com/<your-username>/skills-for-fabric.git
    cd skills-for-fabric
    ```
-3. **Create a dedicated branch** for your contribution:
+3. **Add the upstream remote** so you can pull in changes from `gim-home`:
+   ```bash
+   git remote add upstream https://github.com/gim-home/skills-for-fabric.git
+   git remote -v   # verify: origin -> your fork, upstream -> gim-home
+   ```
+4. **Create a dedicated branch** for your contribution:
    ```bash
    git checkout -b <your-branch-name>   # e.g., add-realtime-authoring-skill
    ```
-4. Make your changes, test locally, then push and open a PR against `main`.
+5. Make your changes, test locally, then **push to your fork** and open a PR against `gim-home/skills-for-fabric:main`:
+   ```bash
+   git push origin <your-branch-name>
+   ```
 
-> Do **not** commit directly to `main` in your fork. Always work on a feature branch so the PR diff stays clean and reviewable.
+> Do **not** commit directly to `main` — neither on your fork nor (you can't anyway) upstream. Always work on a feature branch so the PR diff stays clean and reviewable.
+>
+> To keep your fork's `main` in sync with upstream:
+> ```bash
+> git fetch upstream
+> git checkout main
+> git reset --hard upstream/main
+> git push origin main --force-with-lease
+> ```
 
 ### Learn the Repo
 
