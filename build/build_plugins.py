@@ -14,8 +14,10 @@ layout) and:
    These are byte-identical and ARE committed. The marketplace's plugin list,
    skills/agents arrays, mcpServers, descriptions, keywords, etc. all derive
    from the per-plugin manifests. Marketplace-level metadata (collection name,
-   owner, plugin order) lives in build/marketplace.config.json. Version comes
-   from package.json.
+   owner, plugin order, aliases) lives in build/marketplace.config.json.
+   Version comes from package.json. Optional `aliases` in the config emit
+   duplicate marketplace entries (e.g., to keep a renamed plugin id resolvable
+   for already-installed users running /plugin update).
 
 Manifest references skills and agents by relative path inside the plugin:
     "skills":  ["./skills/<name>", ...]
@@ -257,6 +259,12 @@ def generate_marketplace(manifests: list[tuple[Path, dict]]) -> str:
 
     Returns the JSON text (with trailing newline) that should be written to BOTH
     .github/plugin/marketplace.json and .claude-plugin/marketplace.json.
+
+    Aliases (optional): if marketplace.config.json defines an `aliases` array, each
+    alias produces an additional plugin entry that mirrors a canonical plugin's
+    fields but under a different name (used to keep deprecated/renamed plugin ids
+    resolvable so already-installed users can `/plugin update` again). The alias
+    entry's description gets a configured `descriptionPrefix` prepended.
     """
     config = json.loads(MARKETPLACE_CONFIG.read_text(encoding="utf-8"))
     version = _read_version()
@@ -273,9 +281,39 @@ def generate_marketplace(manifests: list[tuple[Path, dict]]) -> str:
         if name not in order:
             ordered.append(by_name[name])
 
+    # Group aliases by their target plugin so each alias is emitted immediately
+    # after its canonical entry (semantic grouping in `marketplace browse` output).
+    # Validate alias config before emitting: every alias must have a known target,
+    # alias names must not collide with canonical plugin names, and alias names
+    # themselves must be unique. Each check fails fast with a clear message so a
+    # misconfigured aliases array can't ship a marketplace.json that has two
+    # entries with the same name (which would make /plugin install/update lookups
+    # ambiguous).
+    aliases_by_target: dict[str, list[dict]] = {}
+    seen_alias_names: set[str] = set()
+    for alias_def in config.get("aliases", []):
+        alias_name = alias_def["alias"]
+        of_name = alias_def["of"]
+        if of_name not in by_name:
+            raise SystemExit(
+                f"build/marketplace.config.json: alias '{alias_name}' "
+                f"references unknown plugin '{of_name}'"
+            )
+        if alias_name in by_name:
+            raise SystemExit(
+                f"build/marketplace.config.json: alias '{alias_name}' "
+                f"collides with a canonical plugin of the same name"
+            )
+        if alias_name in seen_alias_names:
+            raise SystemExit(
+                f"build/marketplace.config.json: alias '{alias_name}' is declared more than once"
+            )
+        seen_alias_names.add(alias_name)
+        aliases_by_target.setdefault(of_name, []).append(alias_def)
+
     plugin_entries = []
     for plugin_dir, m in ordered:
-        plugin_entries.append({
+        canonical = {
             "name": m["name"],
             "source": f"./plugins/{plugin_dir.name}",
             "description": m["description"],
@@ -286,7 +324,14 @@ def generate_marketplace(manifests: list[tuple[Path, dict]]) -> str:
             "repository": repo_url,
             "keywords": list(m.get("keywords", [])),
             "license": m.get("license", "MIT"),
-        })
+        }
+        plugin_entries.append(canonical)
+        for alias_def in aliases_by_target.get(m["name"], []):
+            plugin_entries.append({
+                **canonical,
+                "name": alias_def["alias"],
+                "description": alias_def.get("descriptionPrefix", "") + canonical["description"],
+            })
 
     marketplace = {
         "name": config["name"],

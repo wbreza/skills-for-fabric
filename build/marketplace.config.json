@@ -13,5 +13,13 @@
     "fabric-authoring",
     "fabric-consumption",
     "fabric-operations"
+  ],
+  "aliases": [
+    {
+      "$comment": "Pre-0.3.0 plugin id. Kept as a deprecated alias of fabric-skills so already-installed users can /plugin update skills-for-fabric@fabric-collection again and receive the canonical payload.",
+      "alias": "skills-for-fabric",
+      "of": "fabric-skills",
+      "descriptionPrefix": "[DEPRECATED ALIAS of fabric-skills@fabric-collection — pre-0.3.0 users only; new installs should use fabric-skills.] "
+    }
   ]
 }

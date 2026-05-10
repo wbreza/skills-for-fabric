@@ -27,13 +27,10 @@
   "files": [
     "agents/**",
     "skills/**",
-    "mcp-setup/**",
-    "install.ps1",
-    "install.sh",
-    "plugin.json"
+    "mcp-setup/**"
   ],
   "scripts": {
-    "postinstall": "node -e \"console.log('\\n✅ Skills for Fabric installed. Run install.ps1 (Windows) or install.sh (Unix) to configure your AI tools.\\n')\"",
+    "postinstall": "node -e \"console.log('\\n✅ Skills for Fabric installed. Use the GitHub Copilot CLI plugin marketplace, or copy the relevant skills/ folder into your AI tool configuration.\\n')\"",
     "report:coverage-gaps": "python tests/coverage_gap_report.py",
     "test": "pytest",
     "test:semantic": "pytest -m semantic",
