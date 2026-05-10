@@ -8,8 +8,10 @@ End-to-end smoke test environment setup.
 4. Create a lakehouse in the workspace
 5. Create a test notebook attached to the lakehouse
 6. Upload sample data and load into Delta table
-7. Create an Eventhouse with KQL database and load Storm Events data
-8. Create a Dataflow Gen2 with a simple Power Query M definition
+7. Create a Direct Lake semantic model
+8. Create an Eventhouse with KQL database and load Storm Events data
+9. Create a Dataflow Gen2 with a simple Power Query M definition
+10. Create a baseline Activator / Reflex item for smoke tests
 
 Usage:
     python setup_test_env.py
@@ -41,6 +43,7 @@ STORM_EVENTS_URL = "https://kustosamples.blob.core.windows.net/samplefiles/Storm
 NOTEBOOK_NAME = "sparkauthoring_notebook_check"
 SEMANTIC_MODEL_NAME = "nyctaxi_yellow_directlake"
 DATAFLOW_NAME = "SkillsTestDataflow"
+ACTIVATOR_NAME = "SkillsTestActivator"
 
 
 def _build_notebook_ipynb(workspace_id: str, lakehouse_id: str, lakehouse_name: str) -> str:
@@ -863,15 +866,44 @@ def main():
     else:
         print(f"  WARNING: Failed to create dataflow.\n", file=sys.stderr)
 
+    # ------------------------------------------------------------------
+    # Step 10: Create baseline Activator / Reflex item for smoke tests
+    # ------------------------------------------------------------------
+    activator_id = None
+    print(f"=== Step 10: Create Activator '{ACTIVATOR_NAME}' ===\n")
+
+    activator = api_lro("post", f"/workspaces/{workspace_id}/reflexes", token, {
+        "displayName": ACTIVATOR_NAME,
+        "description": "Baseline Activator item for smoke tests",
+    })
+    if activator and "id" in activator:
+        activator_id = activator["id"]
+        print(f"  Created: {ACTIVATOR_NAME}")
+        print(f"  ID: {activator_id}\n")
+    else:
+        print("  WARNING: Failed to create baseline Activator.\n", file=sys.stderr)
+        existing_activators = api("get", f"/workspaces/{workspace_id}/reflexes", token, retries=1)
+        for item in (existing_activators or {}).get("value", []):
+            if item.get("displayName") == ACTIVATOR_NAME:
+                activator_id = item.get("id")
+                print(f"  Found existing Activator: {ACTIVATOR_NAME}")
+                print(f"  ID: {activator_id}\n")
+                break
+        if not activator_id:
+            print("  WARNING: Could not resolve an existing baseline Activator by name.\n",
+                  file=sys.stderr)
+
     print_summary(workspace_name, workspace_id, args.lakehouse_name,
                   lakehouse_id, loaded, semantic_model_id,
                   eventhouse_name, eventhouse_id, kql_db_name, weather_loaded,
-                  dataflow_name=DATAFLOW_NAME, dataflow_id=dataflow_id)
+                  dataflow_name=DATAFLOW_NAME, dataflow_id=dataflow_id,
+                  activator_name=ACTIVATOR_NAME, activator_id=activator_id)
 
 
 def print_summary(ws_name, ws_id, lh_name, lh_id, loaded, sm_id=None,
                   eh_name=None, eh_id=None, kql_db_name=None, weather_loaded=False,
-                  dataflow_name=None, dataflow_id=None):
+                  dataflow_name=None, dataflow_id=None,
+                  activator_name=None, activator_id=None):
     """Print a machine-parseable summary."""
     print("=" * 50)
     print("SETUP SUMMARY")
@@ -893,6 +925,9 @@ def print_summary(ws_name, ws_id, lh_name, lh_id, loaded, sm_id=None,
     if dataflow_name:
         print(f"  Dataflow: {dataflow_name}")
         print(f"  Dataflow ID: {dataflow_id or 'N/A'}")
+    if activator_name:
+        print(f"  Activator: {activator_name}")
+        print(f"  Activator ID: {activator_id or 'N/A'}")
 
     # Write output JSON for downstream scripts
     output = {
@@ -908,6 +943,8 @@ def print_summary(ws_name, ws_id, lh_name, lh_id, loaded, sm_id=None,
         "weather_loaded": weather_loaded,
         "dataflow_name": dataflow_name,
         "dataflow_id": dataflow_id,
+        "activator_name": activator_name,
+        "activator_id": activator_id,
     }
     out_path = Path(__file__).parent / "last_setup.json"
     with open(out_path, "w") as f:

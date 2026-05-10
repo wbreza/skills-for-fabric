@@ -36,6 +36,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated `common/COMMON-CORE.md` — Added Catalog Search API spec and cross-workspace item resolution
 
 ### Added
+- New `skills/activator-authoring-cli/` — Create and manage Fabric Activator (Reflex) items, sources, rules, conditions, and actions via Fabric REST APIs and `az rest`.
+- New `skills/activator-consumption-cli/` — Inspect existing Fabric Activator items, definitions, sources, rules, conditions, and actions via read-only Fabric REST API calls.
+- New Activator smoke, individual eval, and combined eval coverage under `tests/`.
 - New `skills/dataflows-save-as-authoring-cli/` — Dataflows Gen1 → Gen2 CI/CD save-as authoring skill with 4-phase workflow (Readiness Assessment, Pre-flight Checks, Execute Save-As via `saveAsNativeArtifact` API, Post-Save-As Validation). Includes risk assessment framework for 7 signal types (incremental refresh, BYOSA storage, Power Automate triggers, pipeline dependencies, linked entities, DirectQuery, caller-not-owner), platform-specific gotchas (Windows az.cmd JSON output, envelope wrapping, idempotency), and end-to-end CLI recipes for tenant-wide and per-dataflow save-as operations. Included in `fabric-authoring` and `fabric-skills` plugin manifests.
 - New `skills/dataflows-save-as-authoring-cli/references/risk-assessment-guide.md` — Detailed detection logic, API calls, and classification criteria for 7 risk signals evaluated during readiness scan.
 - New `skills/dataflows-save-as-authoring-cli/references/upgrade-cli-quickref.md` — API reference for `saveAsNativeArtifact` (request/response, parameters, error codes), gotchas (inline body envelope wrapping, Windows az.cmd `-o json` failures, non-idempotency), and step-by-step save-as examples.

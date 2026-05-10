@@ -19,6 +19,7 @@
     "./skills/spark-consumption-cli",
     "./skills/eventhouse-consumption-cli",
     "./skills/eventstream-consumption-cli",
+    "./skills/activator-consumption-cli",
     "./skills/dataflows-consumption-cli",
     "./skills/search-consumption-cli"
   ],

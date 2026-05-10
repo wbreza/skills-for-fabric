@@ -74,6 +74,42 @@
     "expectedResults": ["section Section1", "shared"]
   },
   {
+    "name": "activator-authoring-create-basic",
+    "prompt": "In the {{WORKSPACE}} workspace, create an Activator item named 'eval_smoke_activator' with description 'Smoke test activator'. Then confirm the item id. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
+    "expectedSkills": ["activator-authoring-cli"],
+    "expectedResults": ["eval_smoke_activator", "Activator"]
+  },
+  {
+    "name": "activator-consumption-list-baseline",
+    "prompt": "List all Activator items in the {{WORKSPACE}} workspace and show me the one named 'SkillsTestActivator'. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
+    "expectedSkills": ["activator-consumption-cli"],
+    "expectedResults": ["SkillsTestActivator"]
+  },
+  {
+    "name": "activator-authoring-create-alert-routing",
+    "prompt": "In the {{WORKSPACE}} workspace, create an alert named 'eval_smoke_temperature_alert' that would notify me when a monitored temperature becomes greater than 30. Only use the specified workspace. If the required source data is missing, explain what source details are needed before authoring the rule. Do NOT search or use any other workspace.",
+    "expectedSkills": ["activator-authoring-cli"],
+    "expectedResults": ["alert", "temperature"]
+  },
+  {
+    "name": "activator-authoring-notify-me-routing",
+    "prompt": "Notify me when a Fabric workspace event happens in the {{WORKSPACE}} workspace by creating an Activator rule named 'eval_smoke_workspace_event_alert'. Only use the specified workspace. If additional event/action details are required, ask for them explicitly. Do NOT search or use any other workspace.",
+    "expectedSkills": ["activator-authoring-cli"],
+    "expectedResults": ["Activator", "rule"]
+  },
+  {
+    "name": "activator-consumption-show-alerts-routing",
+    "prompt": "Show my alerts in the {{WORKSPACE}} workspace and summarize the Activator items you find. Only use the specified workspace. If none are found, report that clearly. Do NOT search or use any other workspace.",
+    "expectedSkills": ["activator-consumption-cli"],
+    "expectedResults": ["SkillsTestActivator"]
+  },
+  {
+    "name": "activator-consumption-inspect-alert-routing",
+    "prompt": "Inspect this alert named 'SkillsTestActivator' in the {{WORKSPACE}} workspace and show its Activator item details. Only use the specified workspace. Do NOT search or use any other workspace.",
+    "expectedSkills": ["activator-consumption-cli"],
+    "expectedResults": ["SkillsTestActivator"]
+  },
+  {
     "name": "dataflows-save-as-authoring-readiness-snapshot",
     "prompt": "In the {{WORKSPACE}} workspace, use the dataflows save-as authoring flow to assess Gen1 to Gen2 CI/CD readiness and produce a Migration Readiness Snapshot in markdown and JSON. Include risk signal checks (incremental refresh, BYOSA storage, Power Automate triggers, pipeline dependencies, linked entities, DirectQuery), but do not execute migration or refresh. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
     "expectedSkills": ["dataflows-save-as-authoring-cli"],

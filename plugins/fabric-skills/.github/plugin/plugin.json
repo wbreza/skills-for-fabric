@@ -29,6 +29,8 @@
     "./skills/eventhouse-authoring-cli",
     "./skills/eventstream-consumption-cli",
     "./skills/eventstream-authoring-cli",
+    "./skills/activator-consumption-cli",
+    "./skills/activator-authoring-cli",
     "./skills/sqldw-operations-cli",
     "./skills/spark-operations-cli",
     "./skills/dataflows-consumption-cli",

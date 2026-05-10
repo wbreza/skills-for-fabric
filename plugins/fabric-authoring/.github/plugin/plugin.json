@@ -20,6 +20,7 @@
     "./skills/spark-authoring-cli",
     "./skills/eventhouse-authoring-cli",
     "./skills/eventstream-authoring-cli",
+    "./skills/activator-authoring-cli",
     "./skills/powerbi-authoring-cli",
     "./skills/dataflows-authoring-cli",
     "./skills/dataflows-save-as-authoring-cli",

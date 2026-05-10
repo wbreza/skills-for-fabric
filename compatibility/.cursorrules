@@ -82,6 +82,11 @@ Developers use REST APIs to manage artifacts, then protocol-specific connections
 - Authoring skill: `skills/eventstream-authoring-cli/SKILL.md`
 - Consumption skill: `skills/eventstream-consumption-cli/SKILL.md`
 
+### Activator / Reflex (Real-Time Intelligence)
+- Use Fabric REST API to create Activator items and update Reflex definitions
+- Authoring skill: `skills/activator-authoring-cli/SKILL.md`
+- Consumption skill: `skills/activator-consumption-cli/SKILL.md`
+
 ### Catalog Search (Item Discovery)
 - Use `POST /v1/catalog/search` to find items across workspaces by name, description, or workspace name
 - Filter by type with `"filter": "Type eq 'Lakehouse'"` syntax

@@ -22,6 +22,8 @@ Evaluate all skills-for-fabric for correctness, efficiency, and data consistency
 | S13 | `databricks-migration` | Migration Guidance | Description | Yes |
 | S14 | `eventstream-authoring-cli` | Eventstream / Real-Time Intelligence Authoring | Write | Yes |
 | S15 | `eventstream-consumption-cli` | Eventstream / Real-Time Intelligence Consumption | Read | Yes |
+| S16 | `activator-authoring-cli` | Activator / Real-Time Intelligence Authoring | Write | Yes |
+| S17 | `activator-consumption-cli` | Activator / Real-Time Intelligence Consumption | Read | Yes |
 | A1 | `FabricMigrationEngineer` (agent) | Migration Orchestration | Description | No |
 
 ## Evaluation Phases

@@ -23,6 +23,9 @@ teams:
   eventstream:
     displayName: Eventstream / Real-Time Intelligence
     scope: Eventstream authoring/consumption skills
+  activator:
+    displayName: Activator / Reflex
+    scope: Activator authoring/consumption skills
   catalog:
     displayName: OneLake Catalog
     scope: Catalog search and item discovery skills
@@ -31,6 +34,12 @@ teams:
     scope: Power BI authoring/consumption skills
 
 skills:
+  activator-authoring-cli:
+    owningTeam: activator
+    area: authoring
+  activator-consumption-cli:
+    owningTeam: activator
+    area: consumption
   check-updates:
     owningTeam: platform
     area: utility

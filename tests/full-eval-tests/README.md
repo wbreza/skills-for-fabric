@@ -22,6 +22,8 @@ full-eval-tests/
 |   |   +-- eval-eventhouse-consumption.md
 |   |   +-- eval-powerbi-authoring.md
 |   |   +-- eval-powerbi-consumption.md
+|   |   +-- eval-activator-authoring.md
+|   |   +-- eval-activator-consumption.md
 |   |   +-- eval-medallion.md
 |   |   +-- eval-synapse-migration.md
 |   |   +-- eval-hdinsight-migration.md
@@ -31,6 +33,7 @@ full-eval-tests/
 |       +-- eval-sqldw-authoring-plus-consumption.md
 |       +-- eval-eventhouse-authoring-plus-consumption.md
 |       +-- eval-powerbi-authoring-plus-consumption.md
+|       +-- eval-activator-authoring-plus-consumption.md
 |       +-- eval-full-pipeline.md.TOO_LONG_TO_RUN
 +-- evalsets/
 |   +-- data-generation/               # Pre-generated test data (CSV/JSON)

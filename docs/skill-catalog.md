@@ -8,7 +8,7 @@
   
   Or commit your changes - the pre-commit hook will regenerate this file.
   
-  Last generated: 2026-05-06 21:46 UTC
+  Last generated: 2026-05-07 09:31 UTC
 -->
 
 # Skill Catalog
@@ -26,6 +26,8 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 
 | Skill | Type | Purpose |
 |-------|------|---------|
+| [activator-authoring-cli](#activator-authoring-cli) | Authoring | Create alerts, notifications, and automated actions on Fabri... |
+| [activator-consumption-cli](#activator-consumption-cli) | Consumption | Inspect existing alerts, notifications, and automated action... |
 | [check-updates](#check-updates) | Utility | Check for skills-for-fabric marketplace updates at session s... |
 | [databricks-migration](#databricks-migration) | General | Port Databricks notebooks and jobs to Microsoft Fabric. Prov... |
 | [dataflows-authoring-cli](#dataflows-authoring-cli) | Authoring | Create, update, delete, and manage Fabric Dataflows Gen2 art... |
@@ -47,6 +49,26 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 | [sqldw-consumption-cli](#sqldw-consumption-cli) | Consumption | Execute read-only T-SQL queries against Fabric Data Warehous... |
 | [sqldw-operations-cli](#sqldw-operations-cli) | Operations | Analyze Fabric Data Warehouse performance via CLI using sqlc... |
 | [synapse-migration](#synapse-migration) | Authoring | Port Azure Synapse Analytics notebooks, SQL pools, and pipel... |
+
+---
+
+## activator-authoring-cli
+
+**Type:** Authoring
+
+**Purpose:** Create alerts, notifications, and automated actions on Fabric data and events via Fabric REST API and `az rest` CLI.
+
+**Location:** `skills/activator-authoring-cli/`
+
+---
+
+## activator-consumption-cli
+
+**Type:** Consumption
+
+**Purpose:** Inspect existing alerts, notifications, and automated actions in Fabric via read-only REST API calls using `az rest` CLI.
+
+**Location:** `skills/activator-consumption-cli/`
 
 ---
 
@@ -266,8 +288,8 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 
 | Type | Skills |
 |------|--------|
-| Authoring | dataflows-authoring-cli, dataflows-save-as-authoring-cli, eventhouse-authoring-cli, eventstream-authoring-cli, hdinsight-migration, powerbi-authoring-cli, spark-authoring-cli, sqldw-authoring-cli, synapse-migration |
-| Consumption | dataflows-consumption-cli, eventhouse-consumption-cli, eventstream-consumption-cli, powerbi-consumption-cli, search-consumption-cli, spark-consumption-cli, sqldw-consumption-cli |
+| Authoring | activator-authoring-cli, dataflows-authoring-cli, dataflows-save-as-authoring-cli, eventhouse-authoring-cli, eventstream-authoring-cli, hdinsight-migration, powerbi-authoring-cli, spark-authoring-cli, sqldw-authoring-cli, synapse-migration |
+| Consumption | activator-consumption-cli, dataflows-consumption-cli, eventhouse-consumption-cli, eventstream-consumption-cli, powerbi-consumption-cli, search-consumption-cli, spark-consumption-cli, sqldw-consumption-cli |
 | End-to-End | e2e-medallion-architecture |
 | General | databricks-migration |
 | Operations | spark-operations-cli, sqldw-operations-cli |

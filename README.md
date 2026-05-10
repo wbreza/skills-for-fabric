@@ -74,6 +74,7 @@ For developers writing code - uses REST APIs for management, protocol-specific c
 
 | Skill | Pattern |
 |-------|---------|
+| `activator-authoring-cli` | Create and manage Fabric Activator / Reflex alerts, rules, and actions via Fabric REST APIs and `az rest` |
 | `sqldw-authoring-cli` | Author Warehouses, Lakehouse SQL Endpoints, and Mirrored Databases from CLI environments |
 | `spark-authoring-cli` | Develop Microsoft Fabric Spark/data engineering workflows with intelligent routing to specialized resources |
 | `eventhouse-authoring-cli` | Execute KQL management commands (table management, ingestion, policies, materialized views, functions) against Fabric Eventhouse and KQL Databases via `az rest` |
@@ -85,9 +86,10 @@ For interactive operations via MCP servers - no SDK/driver setup needed.
 
 | Skill | Description |
 |-------|-------------|
+| `activator-consumption-cli` | Inspect existing Fabric Activator / Reflex alerts, definitions, rules, sources, and actions via read-only REST API workflows |
 | `sqldw-consumption-cli` | Query Warehouses, Lakehouse SQL Endpoints, and Mirrored Databases from CLI environments |
 | `sqldw-operations-cli` | Analyze Fabric Data Warehouse performance and diagnose slow queries via CLI using sqlcmd and queryinsights views |
-| `spark-consumption-cli` | Query and analyze Microsoft Fabric Lakehouse tables  |
+| `spark-consumption-cli` | Query and analyze Microsoft Fabric Lakehouse tables |
 | `powerbi-consumption-cli` | Query semantic model metadata and run DAX against Power BI models |
 | `eventhouse-consumption-cli` | Run read-only KQL queries against Fabric Eventhouse and KQL Databases via `az rest` |
 

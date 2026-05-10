@@ -65,6 +65,10 @@ rules:
     description: Authoring skill is eventstream-authoring-cli, consumption skill is eventstream-consumption-cli
     reference: skills/eventstream-authoring-cli/SKILL.md
 
+  - name: activator_skills
+    description: Authoring skill is activator-authoring-cli, consumption skill is activator-consumption-cli
+    reference: skills/activator-authoring-cli/SKILL.md
+
   - name: catalog_search
     description: Use POST /v1/catalog/search to find items across workspaces by name, description, or type
     reference: skills/search-consumption-cli/SKILL.md

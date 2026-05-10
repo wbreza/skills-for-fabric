@@ -28,6 +28,7 @@ Fabric REST APIs: https://learn.microsoft.com/en-us/rest/api/fabric/articles/
 | KQL Database / Eventhouse | https://learn.microsoft.com/en-us/fabric/real-time-intelligence/create-database |
 | Dataflows Gen2 | https://learn.microsoft.com/en-us/fabric/data-factory/dataflows-gen2-overview |
 | Eventstream | https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/overview |
+| Activator | https://learn.microsoft.com/en-us/fabric/real-time-intelligence/data-activator/activator-introduction |
 | Catalog Search | https://learn.microsoft.com/en-us/rest/api/fabric/core/catalog/search |
 | Semantic Models | https://learn.microsoft.com/en-us/power-bi/connect-data/service-datasets-understand |
 | Data Agents | https://learn.microsoft.com/en-us/fabric/data-science/concept-data-agent |
@@ -46,6 +47,7 @@ Fabric REST APIs: https://learn.microsoft.com/en-us/rest/api/fabric/articles/
 - KQL for real-time analytics (always use time filters)
 - Power Query M for Dataflows Gen2 transformations (see `dataflows-authoring-cli` and `dataflows-consumption-cli` skills)
 - Eventstream for real-time event ingestion (graph-based topology with sources, operators, destinations)
+- Activator for Reflex alerts, notifications, and automated actions over Fabric events and data
 - DAX for Semantic Model measures
 - Spark operations skill: `skills/spark-operations-cli/SKILL.md` — read-only triage for failed jobs, stuck sessions, performance bottlenecks
 
@@ -54,6 +56,10 @@ Fabric REST APIs: https://learn.microsoft.com/en-us/rest/api/fabric/articles/
 - Pipelines for orchestration
 - Parameterize everything for reusability
 - Warehouse operations skill: `skills/sqldw-operations-cli/SKILL.md` — performance diagnostics, slow queries, query insights
+
+### Activator / Reflex
+- Authoring skill: `skills/activator-authoring-cli/SKILL.md` — create Activator items, sources, rules, conditions, and actions
+- Consumption skill: `skills/activator-consumption-cli/SKILL.md` — inspect Activator definitions, rules, sources, and actions
 
 ## Constraints
 
@@ -65,6 +71,7 @@ Fabric REST APIs: https://learn.microsoft.com/en-us/rest/api/fabric/articles/
 - Discover KQL Database query URI via Fabric REST API before connecting
 - Use alphanumeric PascalCase names (3–63 chars) for Eventstream nodes
 - Use SQL operator for CDC Debezium payload flattening in Eventstreams
+- Use Activator skills for Reflex item definitions, rule templates, and action payloads
 - Handle secrets via Key Vault or environment variables
 - Validate T-SQL features against supported surface area
 
