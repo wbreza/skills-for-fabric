@@ -8,7 +8,7 @@
   
   Or commit your changes - the pre-commit hook will regenerate this file.
   
-  Last generated: 2026-05-07 09:31 UTC
+  Last generated: 2026-05-10 12:42 UTC
 -->
 
 # Skill Catalog
