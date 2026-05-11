@@ -467,8 +467,29 @@ if (-not $changes) {
 
 git commit -m "Release v$Version from internal repo"
 git push origin $branchName 2>&1
+$pushExit = $LASTEXITCODE
 
+# Bail immediately if `git push` failed. Continuing here is dangerous: if the PR
+# already exists from a previous attempt, `gh pr list` will return its URL and
+# the script will declare "PR ready" even though this attempt's commit never
+# reached the remote branch.
+if ($pushExit -ne 0) {
+    Pop-Location
+    Write-Warn "git push origin $branchName returned a non-zero exit code ($pushExit)."
+    Write-Host "  The release commit did not reach $PublicRepo. Inspect the push output above" -ForegroundColor Yellow
+    Write-Host "  and re-run this script once the push succeeds." -ForegroundColor Yellow
+    Write-Fail "Public branch was not updated. Aborting before PR creation."
+}
+
+# Capture the public-repo PR URL. `gh pr list` returns "" when no PR yet exists, so
+# `$prUrl` may be empty even after a successful `gh pr create` — we treat empty +
+# zero-exit as a failure and exit non-zero with a clear actionable message. The
+# common cause is Enterprise Managed User (EMU) `gh` tokens: they have push rights
+# but no GraphQL `createPullRequest` access against external orgs, so the script
+# can land the branch but not open the PR. The branch URL printed by `git push`
+# is the manual fallback.
 $prUrl = gh pr list --repo $PublicRepo --head $branchName --state open --json url --jq '.[0].url // empty'
+$prCreateExit = 0
 if (-not $prUrl) {
     $prUrl = gh pr create `
         --repo $PublicRepo `
@@ -476,9 +497,19 @@ if (-not $prUrl) {
         --body "Auto-synced from internal repo release v$Version.`n`nChanges:`n$changes" `
         --base main `
         --head $branchName
+    $prCreateExit = $LASTEXITCODE
 }
 
 Pop-Location
+
+if ($prCreateExit -ne 0 -or [string]::IsNullOrWhiteSpace($prUrl)) {
+    Write-Warn "Could not create the PR on $PublicRepo via the API."
+    Write-Host "  The branch was pushed successfully. Open the PR manually:" -ForegroundColor Yellow
+    Write-Host "    https://github.com/$PublicRepo/compare/main...${branchName}?expand=1" -ForegroundColor Yellow
+    Write-Host "  (Common cause: Enterprise Managed User 'gh' tokens cannot createPullRequest" -ForegroundColor Yellow
+    Write-Host "   across orgs from CLI — use the web UI for this step.)" -ForegroundColor Yellow
+    Write-Fail "Public PR was not created. See the URL above to finish manually."
+}
 
 Write-Ok "PR ready: $prUrl"
 

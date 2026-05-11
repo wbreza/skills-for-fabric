@@ -143,23 +143,44 @@ foreach ($f in $pluginFiles) {
     Update-JsonVersion -Path $f.FullName -Version $newVersion
 }
 
-# marketplace.json — update metadata.version and all plugins[].version
+# marketplace.json — regenerate via build_plugins.py so the JSON encoding matches
+# what the build script writes (Python json.dumps default ensure_ascii=True escapes
+# non-ASCII chars as \uXXXX). Editing marketplace.json directly with ConvertTo-Json
+# writes literal Unicode bytes, which then disagrees with `python build/build_plugins.py
+# --check` after the stamp. Delegating to the build script keeps it single-source-of-truth:
+# the script reads versions from package.json and regenerates both marketplace files from
+# the per-plugin manifests.
 $marketplacePath = '.github/plugin/marketplace.json'
-if (Test-Path $marketplacePath) {
-    $mkt = Get-Content $marketplacePath -Raw | ConvertFrom-Json
-    $mkt.metadata.version = $newVersion
-    foreach ($plugin in $mkt.plugins) {
-        $plugin.version = $newVersion
-    }
-    $mkt | ConvertTo-Json -Depth 10 | Set-Content $marketplacePath -Encoding utf8NoBOM
-    Write-Ok "Updated $marketplacePath"
+$claudeMarketplacePath = '.claude-plugin/marketplace.json'
 
-    # Copy to .claude-plugin
-    $claudeDir = '.claude-plugin'
-    if (-not (Test-Path $claudeDir)) { New-Item -ItemType Directory -Path $claudeDir | Out-Null }
-    Copy-Item $marketplacePath "$claudeDir/marketplace.json"
-    Write-Ok "Copied to $claudeDir/marketplace.json"
+# The build script creates the marketplace files from manifests, so they don't need
+# to pre-exist. But the marketplace.json paths are stable parts of the repo layout,
+# so a missing one indicates the script is running outside the expected layout —
+# fail loudly rather than silently skipping the regeneration + sanity gate (which
+# would produce a release stamp that looks successful but leaves marketplaces stale).
+if (-not (Test-Path 'build/build_plugins.py')) {
+    Write-Fail "build/build_plugins.py not found. Are you running from the repo root?"
 }
+
+python build/build_plugins.py
+if ($LASTEXITCODE -ne 0) { Write-Fail "build_plugins.py failed while regenerating marketplace files." }
+
+if (-not (Test-Path $marketplacePath)) {
+    Write-Fail "$marketplacePath was not produced by build_plugins.py — check the build script output for errors."
+}
+if (-not (Test-Path $claudeMarketplacePath)) {
+    Write-Fail "$claudeMarketplacePath was not produced by build_plugins.py — check the build script output for errors."
+}
+Write-Ok "Regenerated $marketplacePath"
+Write-Ok "Regenerated $claudeMarketplacePath"
+
+# Sanity check: the regenerated files should be in sync with the manifests we
+# just stamped. If --check fails here, something is wrong (e.g. version mismatch
+# between package.json and a plugin.json), and we want to surface it BEFORE
+# committing.
+python build/build_plugins.py --check
+if ($LASTEXITCODE -ne 0) { Write-Fail "build_plugins.py --check failed after stamp. Inspect the diff and try again." }
+Write-Ok "Marketplace files in sync with manifests"
 
 # ── 5. Commit, tag, push, release (only with --commit-and-push) ──────────────
 
