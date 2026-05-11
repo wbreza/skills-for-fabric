@@ -40,6 +40,30 @@ assignees: ''
 - [ ] I recorded manual individual-eval results there for new or changed skill behavior
 - [ ] I recorded manual combined-eval results there for paired or handoff workflows (if applicable)
 
+### New Skill (If applicable)
+<!--
+  Complete this checklist if you're adding a brand-new skill. For enhancements
+  to existing skills, skip this section.
+
+  This is a soft gate — items here are not auto-enforced; they're a reminder of
+  the manifest / ownership / coverage / docs surface that a new skill touches.
+  CI will enforce a subset (skill-ownership, coverage-policy) via the
+  `.github/workflows/quality-check.yml` workflow (which invokes
+  `tests/coverage_enforcement.py`).
+-->
+
+- [ ] `SKILL.md` description follows the rubric: starts with an action verb, mentions specific technologies (SDKs, languages, tools), distinguishes from similar skills, stays under the **1023-character hard limit** (warning at 900) per `docs/quality-requirements.md`
+- [ ] Use folded YAML (`description: >`) for multi-line descriptions per repo convention (see existing skills like `dataflows-authoring-cli` or `databricks-migration`)
+- [ ] Description includes the standard "Use when the user wants to: (1) …, (2) …, (3) …" enumeration and a "Triggers: …" comma-separated list inline within the description text (not as separate blocks)
+- [ ] Triggers don't overlap with neighboring skills (cross-checked with similar skills in the same area)
+- [ ] Added entry to `.github/skill-ownership.yml` with named owner email
+- [ ] Added entry to `.github/coverage-policy.yml` if the skill is intentionally exempt from smoke / eval at creation time
+- [ ] Added smoke entry to `tests/tests.json` (or documented exemption above)
+- [ ] Added individual eval plan under `tests/full-eval-tests/plan/03-individual-skills/`
+- [ ] Evaluated whether a combined eval plan is appropriate (paired/handoff workflows under `tests/full-eval-tests/plan/04-combined-skills/`)
+- [ ] `docs/skill-catalog.md` will regenerate on commit via the pre-commit hook (no manual edit needed)
+- [ ] Skill stays under the 15,000-token budget per `docs/quality-requirements.md`
+
 ### Security (Required)
 - [ ] No hardcoded secrets, API keys, or credentials
 - [ ] I have reviewed [docs/RAI_THREAT_MODEL.md](../../docs/compliance/RAI_THREAT_MODEL.md)
