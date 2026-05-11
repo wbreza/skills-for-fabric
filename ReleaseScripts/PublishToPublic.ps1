@@ -4,40 +4,71 @@
     Publishes a release to the public microsoft/skills-for-fabric repo.
 
 .DESCRIPTION
-    Builds plugin packages, scrubs internal references, and creates a PR on the
-    public repo (microsoft/skills-for-fabric). Does NOT push directly to main.
+    Two-phase release flow for the public repo. Each phase is its own explicit
+    invocation; the operator chooses which phase to run.
+
+    PHASE 1 — Publish content (default, no flag):
+      Builds plugin packages, scrubs internal references, and creates/updates a
+      PR on microsoft/skills-for-fabric. Does NOT push directly to main.
+        1. Build plugin packages (build_plugins.py --clean)
+        2. Clone the public repo to a temp directory
+        3. Sync publishable content (plugins/, marketplace, package.json, etc.)
+        4. Scrub internal references (MSIT URLs, gim-home org, test tenant)
+        5. Create a branch, commit, push, and open/update the PR
+
+    PHASE 2 — Tag + GitHub Release (-PublishRelease):
+      Run AFTER the phase-1 PR has been reviewed and merged. Tags the merged
+      commit on public main and creates a GitHub Release using the curated
+      `[$Version]` section from `public/CHANGELOG.md` as the release notes.
+      (Headings in `public/CHANGELOG.md` are formatted `## [$Version] - <date>`
+      with no `v` prefix inside the brackets.)
+
+      Hard-fails (does not silently do nothing) when its preconditions are not
+      met — see "PublishRelease preconditions" below.
 
     Prerequisites:
       - git, python, gh CLI installed
       - Authenticated to GitHub with push access to microsoft/skills-for-fabric
       - Run from the gim-home/skills-for-fabric repo root
 
-    Flow:
-      1. Build plugin packages (build_plugins.py --clean)
-      2. Clone the public repo to a temp directory
-      3. Sync publishable content (plugins/, marketplace, package.json, etc.)
-      4. Scrub internal references (MSIT URLs, gim-home org, test tenant)
-      5. Create a branch, commit, push, and open a PR on the public repo
-
 .PARAMETER PublicRepo
     The public GitHub repo (default: microsoft/skills-for-fabric)
 
 .PARAMETER Version
-    Version tag to use in the PR title. If not provided, reads from package.json.
+    Version tag to use. If not provided, reads from package.json (internal HEAD).
 
 .PARAMETER DryRun
-    Show what would be synced without making any changes to the public repo.
+    Phase-1 only: show what would be synced without making any changes to the
+    public repo. Ignored when -PublishRelease is set.
+
+.PARAMETER PublishRelease
+    Run PHASE 2 instead of PHASE 1. Preconditions (evaluated in order):
+      1. $Version must be strictly greater than the latest published release on
+         the public repo. The first release on a fresh repo (404 from
+         /releases/latest) is exempt.
+      2. Public main HEAD must be the merge of release/v$Version (commit subject
+         matching "Merge pull request .* from .*/release/v$Version" or
+         "Release v$Version from internal repo").
+      3. If the GitHub Release for v$Version already exists, the script exits 0
+         with a pointer at the release page (idempotent — no work to do). If only
+         the tag exists but no Release does, the script continues so the Release
+         can be created on top of the orphan tag (recovery from a previous run
+         that pushed the tag but failed at `gh release create`).
+    On precondition 1 or 2 violation, the script Write-Fail's with a clear
+    message instead of silently doing nothing.
 
 .EXAMPLE
-    .\PublishToPublic.ps1                           # Full publish
-    .\PublishToPublic.ps1 -DryRun                   # Preview only
-    .\PublishToPublic.ps1 -PublicRepo myorg/myrepo   # Different target
+    .\PublishToPublic.ps1                           # Phase 1: create/update PR
+    .\PublishToPublic.ps1 -DryRun                   # Phase 1 preview
+    .\PublishToPublic.ps1 -PublishRelease           # Phase 2: tag + release (run after PR merge)
+    .\PublishToPublic.ps1 -PublicRepo myorg/myrepo  # Different target
 #>
 
 param(
     [string]$PublicRepo = "microsoft/skills-for-fabric",
     [string]$Version = "",
-    [switch]$DryRun
+    [switch]$DryRun,
+    [switch]$PublishRelease
 )
 
 Set-StrictMode -Version Latest
@@ -183,10 +214,209 @@ if (-not $Version) {
     $pkg = Get-Content 'package.json' -Raw | ConvertFrom-Json
     $Version = $pkg.version
 }
+
+# Normalize: strip a single leading 'v' so the user can pass either
+# "-Version 0.3.2" or "-Version v0.3.2" without breaking Compare-Version
+# (which would try to cast "v0" to [int]) or producing "vv0.3.2" tags.
+if ($Version -match '^v') { $Version = $Version.Substring(1) }
+
 Write-Ok "Version: $Version"
 Write-Ok "Target: $PublicRepo"
 
 $branchName = "release/v$Version"
+
+# ── PHASE 2 — Tag + GitHub Release (when -PublishRelease is set) ────────────
+#
+# This phase is intentionally distinct from phase 1 and runs only with an
+# explicit flag. It assumes the phase-1 PR has been reviewed + merged on the
+# public repo. The script verifies that assumption against the public remote
+# and fails loudly if any precondition is violated, so a wrong invocation is
+# obvious instead of silently doing nothing useful.
+if ($PublishRelease) {
+    if ($DryRun) { Write-Warn "-DryRun is ignored in -PublishRelease mode" }
+
+    Write-Step "Publishing release v$Version on $PublicRepo"
+
+    # --- Helper: compare two MAJOR.MINOR.PATCH strings.
+    # Returns -1 if $a < $b, 0 if equal, 1 if $a > $b.
+    # Pre-release suffixes (e.g. "0.3.2-beta") are stripped before comparison;
+    # the comparison is intentionally coarse so we catch the common mistake
+    # (publishing v0.2.0 after v0.3.0) without needing a full SemVer parser.
+    function script:Compare-Version([string]$a, [string]$b) {
+        $stripPre = { param($v) ($v -split '-')[0] }
+        $aParts = (& $stripPre $a) -split '\.'
+        $bParts = (& $stripPre $b) -split '\.'
+        for ($i = 0; $i -lt 3; $i++) {
+            $av = if ($i -lt $aParts.Length) { [int]$aParts[$i] } else { 0 }
+            $bv = if ($i -lt $bParts.Length) { [int]$bParts[$i] } else { 0 }
+            if ($av -lt $bv) { return -1 }
+            if ($av -gt $bv) { return  1 }
+        }
+        return 0
+    }
+
+    # --- Precondition 1: idempotent short-circuit.
+    # If the GitHub Release already exists, this is a clean no-op rerun.
+    # If only the tag exists but no Release does, treat it as orphan-tag recovery:
+    # a previous run pushed the tag but `gh release create` failed (network, auth,
+    # rate limit, EMU). Keep going so we can create the Release on the existing
+    # tag; the tag-creation step downstream is skipped automatically because the
+    # tag already exists.
+    $existingRelease = gh api "/repos/$PublicRepo/releases/tags/v$Version" 2>$null
+    if ($LASTEXITCODE -eq 0 -and $existingRelease) {
+        Write-Warn "Release v$Version already exists on $PublicRepo. Nothing to do."
+        Write-Host "  Release page: https://github.com/$PublicRepo/releases/tag/v$Version" -ForegroundColor DarkGray
+        exit 0
+    }
+    $existingTag = gh api "/repos/$PublicRepo/git/refs/tags/v$Version" 2>$null
+    $tagAlreadyPushed = ($LASTEXITCODE -eq 0 -and $existingTag)
+    if ($tagAlreadyPushed) {
+        Write-Warn "Tag v$Version exists on $PublicRepo but no Release does — recovering from a previous orphan-tag failure. Will create the Release on the existing tag."
+    }
+
+    # --- Precondition 2: $Version must be greater than the latest published
+    # release on the public repo. Prevents a typo or wrong-flag invocation from
+    # publishing an older version (e.g. v0.2.0 after v0.3.0) which would corrupt
+    # the user-visible release ordering. The first release on a fresh repo is
+    # exempt: `/releases/latest` returns 404 when no published release exists,
+    # which we treat as "anything is fine".
+    $latestRelease = gh api "/repos/$PublicRepo/releases/latest" --jq '.tag_name' 2>&1
+    $latestExit = $LASTEXITCODE
+    if ($latestExit -ne 0) {
+        # 404 = no releases yet (bootstrap case); any other error is a real failure.
+        if ("$latestRelease" -match 'Not Found' -or "$latestRelease" -match '"status":\s*"404"') {
+            Write-Ok "No prior release on $PublicRepo (bootstrap). Skipping version-ordering check."
+        } else {
+            Write-Fail "gh api /repos/$PublicRepo/releases/latest failed with exit $latestExit. Output: $latestRelease"
+        }
+    } else {
+        $latestStripped = $latestRelease -replace '^v', ''
+        $cmp = Compare-Version $Version $latestStripped
+        if ($cmp -le 0) {
+            $relation = if ($cmp -eq 0) { "equal to" } else { "less than" }
+            Write-Warn "Requested v$Version is $relation the latest published release (v$latestStripped) on $PublicRepo."
+            Write-Host "  Publishing this would corrupt release ordering for end users." -ForegroundColor Yellow
+            Write-Host "  If you intend to retroactively publish a historical release, do it via the web UI" -ForegroundColor Yellow
+            Write-Host "    https://github.com/$PublicRepo/releases/new" -ForegroundColor Yellow
+            Write-Host "  and uncheck 'Set as the latest release'." -ForegroundColor Yellow
+            Write-Fail "Phase-2 precondition not met: version must be greater than latest published release."
+        }
+        Write-Ok "v$Version is greater than the latest release (v$latestStripped)"
+    }
+
+    # --- Precondition 3: public main HEAD must be the merge of release/v$Version.
+    # We accept either commit subject the publish flow could have produced.
+    # `gh api` is invoked separately for sha and message; if either call fails
+    # (auth, rate-limit, network), bail with a pointer at the API failure so we
+    # don't misreport it as a "PR not merged" issue.
+    $publicMainSha = gh api "/repos/$PublicRepo/commits/main" --jq '.sha' 2>&1
+    $shaExit = $LASTEXITCODE
+    if ($shaExit -ne 0 -or [string]::IsNullOrWhiteSpace($publicMainSha)) {
+        Write-Fail "gh api /repos/$PublicRepo/commits/main (sha) failed with exit $shaExit. Output: $publicMainSha"
+    }
+    $publicMainMsg = gh api "/repos/$PublicRepo/commits/main" --jq '.commit.message' 2>&1
+    $msgExit = $LASTEXITCODE
+    if ($msgExit -ne 0 -or [string]::IsNullOrWhiteSpace($publicMainMsg)) {
+        Write-Fail "gh api /repos/$PublicRepo/commits/main (message) failed with exit $msgExit. Output: $publicMainMsg"
+    }
+
+    # Match only against the commit subject (first line) so a regex that happens
+    # to appear in a multi-line commit body can't produce a false positive.
+    $publicMainSubject = ($publicMainMsg -split "`r?`n")[0]
+
+    # Derive the owner from $PublicRepo (e.g. "microsoft" from "microsoft/skills-for-fabric")
+    # so the user-facing guidance text matches the actual target repo.
+    $publicOwner = ($PublicRepo -split '/')[0]
+
+    $expectedSubjects = @(
+        "^Release v$Version from internal repo$",
+        "^Merge pull request .* from .*/release/v$Version$"
+    )
+    $atReleaseCommit = $false
+    foreach ($pat in $expectedSubjects) {
+        if ($publicMainSubject -match $pat) { $atReleaseCommit = $true; break }
+    }
+    if (-not $atReleaseCommit) {
+        Write-Warn "Public $PublicRepo main is NOT at the v$Version release commit."
+        Write-Host "  Current main HEAD: $($publicMainSha.Substring(0, 8))" -ForegroundColor Yellow
+        Write-Host "  Current subject  : $publicMainSubject" -ForegroundColor Yellow
+        Write-Host "" -ForegroundColor Yellow
+        Write-Host "  Expected one of:" -ForegroundColor Yellow
+        Write-Host "    - Release v$Version from internal repo" -ForegroundColor Yellow
+        Write-Host "    - Merge pull request <N> from $publicOwner/release/v$Version" -ForegroundColor Yellow
+        Write-Host "" -ForegroundColor Yellow
+        Write-Host "  Likely the phase-1 PR (release/v$Version) hasn't been merged yet." -ForegroundColor Yellow
+        Write-Host "  Run WITHOUT -PublishRelease first to create/update the PR; get it merged;" -ForegroundColor Yellow
+        Write-Host "  then re-run with -PublishRelease." -ForegroundColor Yellow
+        Write-Fail "Phase-2 precondition not met. See guidance above."
+    }
+    Write-Ok "Public main is at the v$Version release commit ($($publicMainSha.Substring(0, 8)))"
+
+    # --- Extract the [v$Version] section from internal public/CHANGELOG.md.
+    # We read from the internal repo (HEAD) rather than the public clone because
+    # this is the canonical curated source; the publish step copied it verbatim.
+    Write-Step "Extracting release notes from public/CHANGELOG.md"
+    $changelogLines = Get-Content 'public/CHANGELOG.md'
+    $startPattern = "^## \[$([regex]::Escape($Version))\]"
+    $nextPattern  = "^## \["
+    $startIdx = -1
+    for ($i = 0; $i -lt $changelogLines.Length; $i++) {
+        if ($changelogLines[$i] -match $startPattern) { $startIdx = $i; break }
+    }
+    if ($startIdx -lt 0) {
+        Write-Fail "Could not find '## [$Version]' section in public/CHANGELOG.md. Add a curated section for this version before running -PublishRelease."
+    }
+    $endIdx = $changelogLines.Length
+    for ($i = $startIdx + 1; $i -lt $changelogLines.Length; $i++) {
+        if ($changelogLines[$i] -match $nextPattern) { $endIdx = $i; break }
+    }
+    $notes = ($changelogLines[$startIdx..($endIdx - 1)] -join "`n").TrimEnd()
+    Write-Ok "Extracted $($endIdx - $startIdx) lines of release notes"
+
+    # --- Create the lightweight tag on public main, then the GitHub Release.
+    # In the orphan-tag-recovery path the tag already exists from a previous
+    # run, so we skip the create and go straight to the Release.
+    if ($tagAlreadyPushed) {
+        Write-Step "Skipping tag creation (tag v$Version already exists from a previous run)"
+    } else {
+        Write-Step "Tagging v$Version on $PublicRepo main"
+        $tagRef = gh api -X POST "/repos/$PublicRepo/git/refs" `
+            -f "ref=refs/tags/v$Version" `
+            -f "sha=$publicMainSha" 2>&1
+        if ($LASTEXITCODE -ne 0) {
+            Write-Fail "Failed to create tag v$Version on $PublicRepo : $tagRef"
+        }
+        Write-Ok "Tag v$Version -> $($publicMainSha.Substring(0, 8))"
+    }
+
+    Write-Step "Creating GitHub Release"
+    $notesFile = Join-Path ([System.IO.Path]::GetTempPath()) "release-notes-v$Version-$(Get-Random).md"
+    $notes | Set-Content $notesFile -Encoding utf8NoBOM
+    try {
+        $releaseUrl = gh release create "v$Version" `
+            --repo $PublicRepo `
+            --title "v$Version" `
+            --notes-file $notesFile
+        $releaseExit = $LASTEXITCODE
+    } finally {
+        Remove-Item $notesFile -Force -ErrorAction SilentlyContinue
+    }
+    if ($releaseExit -ne 0 -or [string]::IsNullOrWhiteSpace($releaseUrl)) {
+        Write-Warn "gh release create exited $releaseExit. The Release wasn't created."
+        if (-not $tagAlreadyPushed) {
+            Write-Host "  The tag v$Version was pushed in this run and is now orphan (no Release)." -ForegroundColor Yellow
+            Write-Host "  Re-running -PublishRelease will detect this and retry the Release step on the existing tag." -ForegroundColor Yellow
+        } else {
+            Write-Host "  The tag v$Version was already present from a previous run." -ForegroundColor Yellow
+            Write-Host "  Re-running -PublishRelease will retry the Release step again." -ForegroundColor Yellow
+        }
+        Write-Host "  Inspect manually: https://github.com/$PublicRepo/releases" -ForegroundColor Yellow
+        Write-Fail "Release not published. See guidance above for retry."
+    }
+    Write-Ok "Release published: $releaseUrl"
+    Write-Host "`n🎉 v$Version is now live on $PublicRepo`n" -ForegroundColor Green
+    exit 0
+}
 
 # ── 2. Build plugin packages ────────────────────────────────────────────────
 
