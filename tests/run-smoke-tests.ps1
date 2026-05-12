@@ -6,10 +6,31 @@ param(
     [Parameter(Mandatory = $false)]
     [switch]$skipLogin,
     [Parameter(Mandatory = $false)]
-    [switch]$skipSetup
+    [switch]$skipSetup,
+    [Parameter(Mandatory = $false)]
+    [string]$spObjectId,
+    [Parameter(Mandatory = $false)]
+    [string]$spLogin,
+    [Parameter(Mandatory = $false)]
+    [string]$spCertPath,
+    [Parameter(Mandatory = $false)]
+    [int]$throttleLimit = 10
 )
 
 $ErrorActionPreference = "Stop"
+
+# Validate -throttleLimit. A value < 1 makes the downstream parallel-jobs
+# throttling loop never progress and the run hangs indefinitely.
+if ($throttleLimit -lt 1) {
+    Write-Error "-throttleLimit must be >= 1 (got '$throttleLimit'). Use 1 for serial execution; 10 is the default."
+    return
+}
+
+# Validate SP login parameters: both must be set, or neither.
+if (($spLogin -and -not $spCertPath) -or (-not $spLogin -and $spCertPath)) {
+    Write-Error "-spLogin and -spCertPath must be provided together (got spLogin='$spLogin', spCertPath='$spCertPath'). Pass both to use a service principal, or neither to use the current az identity."
+    return
+}
 $testsRoot = $PSScriptRoot
 $repoRoot = Split-Path -Parent $testsRoot
 $testdataDir = Join-Path $testsRoot "testdata"
@@ -50,7 +71,25 @@ Write-Host "  Entitlement:  https://coreidentity.microsoft.com/manage/Entitlemen
 Write-Host ""
 
 # -------------------------------------------------------------------
-# Step 1: Run setup_test_env.py to provision workspace + lakehouse
+# Step 1a: SP login (runs whether or not we skip setup, so that
+# -skipSetup callers also switch identity to the SP if they asked for it).
+# -------------------------------------------------------------------
+if ($spLogin -and $spCertPath) {
+    Write-Host "`nLogging in as service principal: $spLogin" -ForegroundColor Yellow
+    if (-not (Test-Path $spCertPath)) {
+        Write-Error "spCertPath '$spCertPath' does not exist"
+        return
+    }
+    az login --service-principal --tenant $tenant --username $spLogin --certificate $spCertPath --allow-no-subscriptions | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        Write-Error "Service principal login failed (LASTEXITCODE=$LASTEXITCODE)"
+        return
+    }
+    $skipLogin = $true  # already logged in; tell setup script not to re-login
+}
+
+# -------------------------------------------------------------------
+# Step 1b: Run setup_test_env.py to provision workspace + lakehouse
 # -------------------------------------------------------------------
 if (-not $skipSetup) {
     Write-Host "`n=== Provisioning test environment ===" -ForegroundColor Cyan
@@ -58,6 +97,7 @@ if (-not $skipSetup) {
     $setupArgs = @()
     if ($tenant) { $setupArgs += "--tenant", $tenant }
     if ($skipLogin) { $setupArgs += "--skip-login" }
+    if ($spObjectId) { $setupArgs += "--sp-object-id", $spObjectId }
 
     & python $setupScript @setupArgs
     if ($LASTEXITCODE -ne 0) {
@@ -101,7 +141,7 @@ if ($setupInfo.eventhouse_name) {
 # -------------------------------------------------------------------
 Write-Host "`n=== Running smoke tests ===" -ForegroundColor Cyan
 
-$runnerArgs = @{ workspace = $workspaceName }
+$runnerArgs = @{ workspace = $workspaceName; throttleLimit = $throttleLimit }
 if ($testName) { $runnerArgs["testName"] = $testName }
 
 & $testRunner @runnerArgs

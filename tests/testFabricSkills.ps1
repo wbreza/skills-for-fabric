@@ -6,10 +6,19 @@ param(
     [Parameter(Mandatory = $false)]
     [string]$workspace,
     [Parameter(Mandatory = $false)]
-    [int]$timeoutSeconds = 300
+    [int]$timeoutSeconds = 300,
+    [Parameter(Mandatory = $false)]
+    [int]$throttleLimit = 10
 )
 
 $ErrorActionPreference = "Stop"
+
+# Validate -throttleLimit. A value < 1 makes the parallel-jobs throttling loop
+# (`while ... -ge $throttleLimit`) never progress and the run hangs indefinitely.
+if ($throttleLimit -lt 1) {
+    Write-Error "-throttleLimit must be >= 1 (got '$throttleLimit'). Use 1 for serial execution; 10 is the default."
+    return
+}
 
 # Resolve the repository root (script lives under tests/)
 $repoRoot = Split-Path -Parent $PSScriptRoot
@@ -54,13 +63,21 @@ try {
     }
 
     $tests = Get-Content $testsJsonPath -Raw | ConvertFrom-Json
-    if ($testName) {
-        $tests = @($tests | Where-Object { $_.name -eq $testName })
+    if ($testName -and $testName -ne 'all') {
+        # Support comma-separated names: "a,b,c" runs just a, b, and c.
+        $requested = $testName -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ }
+        $tests = @($tests | Where-Object { $requested -contains $_.name })
         if ($tests.Count -eq 0) {
-            Write-Error "Test '$testName' not found in tests.json"
+            Write-Error "No tests in tests.json matched -testName '$testName' (parsed as: $($requested -join ', '))"
             return
         }
-        Write-Host "Running single test: $testName" -ForegroundColor Cyan
+        $missing = @($requested | Where-Object { $_ -notin ($tests.name) })
+        if ($missing.Count -gt 0) {
+            Write-Warning "Requested tests not found in tests.json (will be skipped): $($missing -join ', ')"
+        }
+        Write-Host "Running $($tests.Count) test(s): $((@($tests).name) -join ', ')" -ForegroundColor Cyan
+    } else {
+        Write-Host "Running all $($tests.Count) tests from tests.json" -ForegroundColor Cyan
     }
 
     # Resolve workspace name and ID for {{WORKSPACE}} / {{WORKSPACE_ID}} substitution
@@ -85,7 +102,7 @@ try {
     }
     $dtFormat = "yyyy-MM-dd HH:mm:ss.fff"
     $allTestsStart = Get-Date
-    $throttleLimit = 50
+    Write-Host "Parallel throttle limit: $throttleLimit (concurrent copilot processes)" -ForegroundColor Cyan
 
     # Thread-safe collections for results and output
     $resultsBag = [System.Collections.Concurrent.ConcurrentBag[hashtable]]::new()

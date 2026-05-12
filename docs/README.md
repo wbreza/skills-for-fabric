@@ -27,6 +27,8 @@ New to skills-for-fabric? Start here:
 | [Plugins Guide](plugins-guide.md) | How skills are bundled into plugins |
 | [Quality Requirements](quality-requirements.md) | Token limits, similarity rules, trigger disambiguation |
 | [Testing Guide](testing-guide.md) | Tests to run, pre-commit hooks, CI/CD |
+| [Ephemeral Tenant Smoke (experimental)](ephemeral-tenant-smoke.md) | Parallel smoke flow using the Fabric Shared Test Tenant pattern + a service principal (CI-friendly auth path) |
+| [Tenant Rotation Runbook](tenant-rotation-runbook.md) | Manual refresh steps when the ~90-day ephemeral tenant rotates |
 | [MCP Servers Guide](mcp-servers-guide.md) | MCP registration in `mcp-setup/` |
 | [Skill Catalog](skill-catalog.md) | Existing skills with purpose and triggers |
 

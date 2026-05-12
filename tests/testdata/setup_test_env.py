@@ -451,6 +451,8 @@ def main():
     parser.add_argument("--csv", type=Path,
                         default=Path(__file__).parent / "nyctlc_sample.csv",
                         help="Path to sample CSV")
+    parser.add_argument("--sp-object-id",
+                        help="Optional service principal object ID to grant Contributor on the created workspace (for CI flows where smoke runs as an SP).")
     parser.add_argument("--dry-run", action="store_true", help="Print plan only")
     args = parser.parse_args()
 
@@ -530,6 +532,24 @@ def main():
         print("WARNING: Capacity assignment not confirmed. Proceeding anyway...")
     else:
         print(f"  Capacity assigned.\n")
+
+    # ------------------------------------------------------------------
+    # Step 3b: Grant service principal Contributor (optional, for CI flows)
+    # ------------------------------------------------------------------
+    if args.sp_object_id:
+        print(f"=== Step 3b: Grant SP {args.sp_object_id} Contributor on workspace ===\n")
+        try:
+            result = api("post", f"/workspaces/{workspace_id}/roleAssignments", token, {
+                "principal": {"id": args.sp_object_id, "type": "ServicePrincipal"},
+                "role": "Contributor",
+            })
+            if result is None:
+                # api() returns None on HTTP error; don't claim success
+                raise RuntimeError("Fabric REST API returned None (HTTP error); role assignment may not have been created.")
+            print(f"  Granted Contributor to SP {args.sp_object_id}\n")
+        except Exception as exc:
+            print(f"WARNING: Failed to grant SP Contributor role: {exc}", file=sys.stderr)
+            print("Smoke runs as the SP will not see this workspace until the role is assigned manually.\n", file=sys.stderr)
 
     # ------------------------------------------------------------------
     # Step 4: Create lakehouse

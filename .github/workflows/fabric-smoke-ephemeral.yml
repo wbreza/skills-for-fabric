@@ -1,0 +1,398 @@
+name: Fabric Smoke (Shared Test Tenant)
+
+# Workflow_dispatch only for now. Will gain a nightly cron once a baseline week passes.
+# Companion docs: docs/ephemeral-tenant-smoke.md + docs/tenant-rotation-runbook.md.
+#
+# Two auth modes are supported (selected automatically by which secrets are set):
+#
+#   Phase A — Direct secrets (works today, no Azure infra required):
+#     secrets: SP_APP_ID, SP_CERT_BASE64, SP_OBJECT_ID, TENANT_DOMAIN
+#     The cert is stored base64-encoded directly in a GH secret; workflow decodes
+#     to PEM and uses az login --service-principal --certificate.
+#
+#   Phase B — OIDC + Key Vault (future, when central KV/UAMI exists):
+#     secrets: AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID
+#     vars:    FABRIC_SMOKE_KV_NAME
+#     GitHub OIDC -> UAMI -> KV; KV holds cert + tenant identifiers.
+#     Centralised rotation across many workflows; no long-lived secret in GH.
+#
+# If neither path's secrets are set, the workflow skips with a clear notice.
+
+on:
+  workflow_dispatch:
+    inputs:
+      test-names:
+        description: 'A single test name, a comma-separated list, or "all" (runs every test in tests.json). Default: a single sanity check.'
+        required: false
+        default: 'dataflows-consumption-list-and-inspect'
+      throttle-limit:
+        description: 'Max concurrent copilot processes. Default 10 (lowered from 50 to reduce ephemeral-tenant contention timeouts). Increase only if the test tenant has headroom.'
+        required: false
+        default: '10'
+
+permissions:
+  id-token: write   # required for Phase B (OIDC federation -> UAMI)
+  contents: read
+  issues: write     # required for auto-filing rotation issues on AAD errors
+
+jobs:
+  smoke:
+    runs-on: windows-latest   # tests/testFabricSkills.ps1 uses Windows-only commands (cmd.exe, taskkill)
+    # NOTE: An "environment: fabric-smoke-shared-tenant" gate is intended once the
+    # environment + protection rules are set up via the GitHub UI. Until then, the
+    # workflow is workflow_dispatch-only, so only repo collaborators can trigger it.
+    steps:
+      - uses: actions/checkout@v4
+
+      # -----------------------------------------------------------------
+      # Gate: pick Phase A or Phase B based on which secrets are set.
+      # Sets outputs.mode = "phaseA" | "phaseB" | "skip" and outputs.ready.
+      # -----------------------------------------------------------------
+      - name: Detect auth mode
+        id: gate
+        env:
+          # Phase A
+          SP_APP_ID: ${{ secrets.SP_APP_ID }}
+          SP_CERT_BASE64: ${{ secrets.SP_CERT_BASE64 }}
+          SP_OBJECT_ID: ${{ secrets.SP_OBJECT_ID }}
+          TENANT_DOMAIN_SECRET: ${{ secrets.TENANT_DOMAIN }}
+          # Copilot CLI auth (required for both phases — smoke runner invokes copilot)
+          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+          # Phase B
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          FABRIC_SMOKE_KV_NAME: ${{ vars.FABRIC_SMOKE_KV_NAME }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Copilot CLI auth is required regardless of which Azure-auth phase is selected,
+          # because run-smoke-tests.ps1 invokes `copilot` to execute the test prompts.
+          if [ -z "$COPILOT_GITHUB_TOKEN" ]; then
+            echo "::warning::COPILOT_GITHUB_TOKEN secret is not configured. Smoke harness cannot invoke Copilot CLI."
+            echo "::warning::Create a fine-grained PAT at https://github.com/settings/personal-access-tokens/new with Account-level Copilot Requests permission, then `gh secret set COPILOT_GITHUB_TOKEN`."
+            echo "mode=skip"  >> "$GITHUB_OUTPUT"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          phaseA_ok=true
+          for v in SP_APP_ID SP_CERT_BASE64 SP_OBJECT_ID TENANT_DOMAIN_SECRET; do
+            if [ -z "${!v}" ]; then phaseA_ok=false; break; fi
+          done
+          phaseB_ok=true
+          for v in AZURE_CLIENT_ID AZURE_TENANT_ID AZURE_SUBSCRIPTION_ID FABRIC_SMOKE_KV_NAME; do
+            if [ -z "${!v}" ]; then phaseB_ok=false; break; fi
+          done
+          if [ "$phaseA_ok" = "true" ]; then
+            echo "::notice::Using Phase A (direct secrets) auth path."
+            echo "mode=phaseA" >> "$GITHUB_OUTPUT"
+            echo "ready=true"   >> "$GITHUB_OUTPUT"
+          elif [ "$phaseB_ok" = "true" ]; then
+            echo "::notice::Using Phase B (OIDC + Key Vault) auth path."
+            echo "mode=phaseB" >> "$GITHUB_OUTPUT"
+            echo "ready=true"   >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Neither Phase A nor Phase B secrets are configured. Skipping smoke run."
+            echo "::warning::Phase A needs: SP_APP_ID, SP_CERT_BASE64, SP_OBJECT_ID, TENANT_DOMAIN."
+            echo "::warning::Phase B needs: AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID, vars.FABRIC_SMOKE_KV_NAME."
+            echo "mode=skip"  >> "$GITHUB_OUTPUT"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # ───────── Phase A: direct secrets ─────────
+      - name: Phase A — materialise SP cert from secret
+        if: steps.gate.outputs.mode == 'phaseA'
+        shell: bash
+        env:
+          SP_APP_ID: ${{ secrets.SP_APP_ID }}
+          SP_CERT_BASE64: ${{ secrets.SP_CERT_BASE64 }}
+          SP_OBJECT_ID: ${{ secrets.SP_OBJECT_ID }}
+          TENANT_DOMAIN_SECRET: ${{ secrets.TENANT_DOMAIN }}
+        run: |
+          set -euo pipefail
+          PEM_PATH="${RUNNER_TEMP}/sp-cert.pem"
+          # SP_CERT_BASE64 is the base64-encoded PEM (already in az-friendly format).
+          # We do NOT support PFX in Phase A (avoids the openssl pkcs12 round-trip).
+          echo "$SP_CERT_BASE64" | base64 -d > "$PEM_PATH"
+          # Sanity check: must contain at least a private key + certificate block.
+          grep -q "BEGIN PRIVATE KEY\|BEGIN RSA PRIVATE KEY" "$PEM_PATH" || { echo "::error::SP_CERT_BASE64 does not decode to a PEM with a private key"; exit 1; }
+          grep -q "BEGIN CERTIFICATE" "$PEM_PATH" || { echo "::error::SP_CERT_BASE64 does not decode to a PEM with a certificate"; exit 1; }
+          # Don't chmod on Windows runners — NTFS ACLs already restrict to runner user.
+          echo "::add-mask::$SP_APP_ID"
+          echo "::add-mask::$SP_OBJECT_ID"
+          {
+            echo "TENANT_DOMAIN=$TENANT_DOMAIN_SECRET"
+            echo "SP_APP_ID=$SP_APP_ID"
+            echo "SP_OBJECT_ID=$SP_OBJECT_ID"
+            echo "SP_CERT_PATH=$PEM_PATH"
+          } >> "$GITHUB_ENV"
+
+      # ───────── Phase B: OIDC + KV ─────────
+      - name: Phase B — Azure login via OIDC -> UAMI
+        if: steps.gate.outputs.mode == 'phaseB'
+        uses: azure/login@v2
+        with:
+          client-id:        ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id:        ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id:  ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Phase B — fetch tenant + SP identifiers from KV
+        if: steps.gate.outputs.mode == 'phaseB'
+        shell: bash
+        env:
+          KV: ${{ vars.FABRIC_SMOKE_KV_NAME }}
+        run: |
+          set -euo pipefail
+          TENANT_ID=$(az keyvault secret show --vault-name "$KV" --name "TENANT-ID"     --query value -o tsv)
+          TENANT_DOMAIN=$(az keyvault secret show --vault-name "$KV" --name "TENANT-DOMAIN" --query value -o tsv)
+          SP_APP_ID=$(az keyvault secret show --vault-name "$KV" --name "SP-APP-ID"      --query value -o tsv)
+          SP_OBJECT_ID=$(az keyvault secret show --vault-name "$KV" --name "SP-OBJECT-ID" --query value -o tsv)
+          CERT_EXPIRY=$(az keyvault secret show --vault-name "$KV" --name "CERT-EXPIRY"  --query value -o tsv)
+          echo "::add-mask::$SP_APP_ID"
+          echo "::add-mask::$SP_OBJECT_ID"
+          {
+            echo "TENANT_ID=$TENANT_ID"
+            echo "TENANT_DOMAIN=$TENANT_DOMAIN"
+            echo "SP_APP_ID=$SP_APP_ID"
+            echo "SP_OBJECT_ID=$SP_OBJECT_ID"
+            echo "CERT_EXPIRY=$CERT_EXPIRY"
+          } >> "$GITHUB_ENV"
+
+      - name: Phase B — download SP cert (PFX from KV -> PEM)
+        if: steps.gate.outputs.mode == 'phaseB'
+        shell: bash
+        env:
+          KV: ${{ vars.FABRIC_SMOKE_KV_NAME }}
+        run: |
+          set -euo pipefail
+          PFX_B64="${RUNNER_TEMP}/sp-cert.b64"
+          PFX_PATH="${RUNNER_TEMP}/sp-cert.pfx"
+          PEM_PATH="${RUNNER_TEMP}/sp-cert.pem"
+          az keyvault secret show --vault-name "$KV" --name "SP-CERT" --query value -o tsv > "$PFX_B64"
+          base64 -d "$PFX_B64" > "$PFX_PATH"
+          # PFX is exported with EMPTY password by the runbook (see docs/tenant-rotation-runbook.md
+          # Step 4); openssl `pass:` (no trailing space) matches that.
+          openssl pkcs12 -in "$PFX_PATH" -out "$PEM_PATH" -nodes -passin "pass:"
+          rm -f "$PFX_B64" "$PFX_PATH"
+          echo "SP_CERT_PATH=$PEM_PATH" >> "$GITHUB_ENV"
+
+      # ───────── Common steps ─────────
+      - name: Setup Python (for setup_test_env.py)
+        if: steps.gate.outputs.ready == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Setup GitHub Copilot CLI
+        if: steps.gate.outputs.ready == 'true'
+        # Pinned to v1 release commit (mvkaran/setup-copilot-cli v1, 2026-01-30).
+        # Re-evaluate quarterly; this is a single-author action — supply-chain risk
+        # mitigated by SHA pinning + small surface area (it just installs the CLI).
+        uses: mvkaran/setup-copilot-cli@d05a47209e6b3185c9c55702bef49f28e6eebef7
+        with:
+          version: 'latest'
+          token: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+
+      - name: Build plugin (materialize skills)
+        if: steps.gate.outputs.ready == 'true'
+        shell: bash
+        run: python build/build_plugins.py
+
+      - name: Run smoke as service principal
+        if: steps.gate.outputs.ready == 'true'
+        shell: pwsh
+        env:
+          TEST_NAMES: ${{ inputs.test-names }}
+          THROTTLE_LIMIT: ${{ inputs.throttle-limit }}
+          SMOKE_RESULTS_DIR: ${{ runner.temp }}/smoke-results
+          # Copilot CLI reads this env var first (priority over GH_TOKEN/GITHUB_TOKEN).
+          # The setup-copilot-cli action also exports it as GH_TOKEN, but we set
+          # COPILOT_GITHUB_TOKEN explicitly so any sub-shell spawned by the smoke
+          # runner inherits the right value.
+          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+        run: |
+          New-Item -ItemType Directory -Force -Path $env:SMOKE_RESULTS_DIR | Out-Null
+          $tl = if ([string]::IsNullOrWhiteSpace($env:THROTTLE_LIMIT)) { 10 } else { [int]$env:THROTTLE_LIMIT }
+          # Validate the input. A value < 1 makes the downstream throttling loop
+          # never progress; clamp/fail early with a clear message.
+          if ($tl -lt 1) {
+              Write-Error "throttle-limit must be >= 1 (got '$env:THROTTLE_LIMIT'). Re-dispatch with a positive integer."
+              exit 1
+          }
+          # The trailing `2>&1 | Tee-Object` captures stdout+stderr to a known file under
+          # SMOKE_RESULTS_DIR. The downstream failure-summary + rotation-detector steps read it.
+          ./tests/run-smoke-tests.ps1 `
+            -tenant $env:TENANT_DOMAIN `
+            -spLogin $env:SP_APP_ID `
+            -spCertPath $env:SP_CERT_PATH `
+            -spObjectId $env:SP_OBJECT_ID `
+            -testName $env:TEST_NAMES `
+            -throttleLimit $tl `
+            2>&1 | Tee-Object -FilePath "$env:SMOKE_RESULTS_DIR/smoke-run.log"
+
+      # -----------------------------------------------------------------
+      # Per-failure summary in the workflow log itself (no artifact-download
+      # needed). Reads testsResults.json + each failed test's _output.txt.
+      # -----------------------------------------------------------------
+      - name: Summarise smoke results (per-failure detail)
+        if: always() && steps.gate.outputs.ready == 'true'
+        shell: pwsh
+        run: |
+          $temp = $env:RUNNER_TEMP
+          $resultFiles = Get-ChildItem $temp -Recurse -Filter "testsResults.json" -ErrorAction SilentlyContinue |
+                         Sort-Object LastWriteTime -Descending
+          if (-not $resultFiles) {
+              Write-Host "::warning::No testsResults.json found under $temp — smoke runner may not have completed."
+              exit 0
+          }
+          $latest = $resultFiles[0]
+          $resultsDir = $latest.Directory.FullName
+          $results = Get-Content $latest.FullName -Raw | ConvertFrom-Json
+          $total   = @($results).Count
+          $passed  = @($results | Where-Object { $_.passed -eq 'Y' }).Count
+          $flaky   = @($results | Where-Object { $_.passed -eq 'F' }).Count
+          $failed  = @($results | Where-Object { $_.passed -notin @('Y','F') })
+          Write-Host "===================================================================="
+          Write-Host "  Smoke summary: $passed/$total passed, $flaky flaky, $($failed.Count) failed"
+          Write-Host "  Results dir:   $resultsDir"
+          Write-Host "===================================================================="
+          # GitHub Actions step summary (shows up at the top of the run page)
+          $sumLines = @()
+          $sumLines += "## Smoke results"
+          $sumLines += ""
+          $sumLines += "| Metric | Value |"
+          $sumLines += "|---|---|"
+          $sumLines += "| Total | $total |"
+          $sumLines += "| Passed (Y) | $passed |"
+          $sumLines += "| Flaky (F)  | $flaky  |"
+          $sumLines += "| Failed (N/timeout) | $($failed.Count) |"
+          $sumLines += ""
+          if ($failed.Count -gt 0) {
+              $sumLines += "## Failed tests"
+              $sumLines += ""
+              foreach ($f in $failed) {
+                  $safeName = $f.name -replace '[^a-zA-Z0-9_-]', '_'
+                  $outPath  = Join-Path $resultsDir "${safeName}_output.txt"
+                  $tail = if (Test-Path $outPath) {
+                      (Get-Content $outPath -Tail 80) -join "`n"
+                  } else { "(no _output.txt file)" }
+                  Write-Host ""
+                  Write-Host "──────────── FAIL: $($f.name) (status=$($f.passed)) ────────────"
+                  Write-Host $tail
+                  $sumLines += "<details><summary><strong>$($f.name)</strong> &mdash; status <code>$($f.passed)</code></summary>"
+                  $sumLines += ""
+                  $sumLines += '```'
+                  $sumLines += $tail
+                  $sumLines += '```'
+                  $sumLines += "</details>"
+                  $sumLines += ""
+              }
+          }
+          $sumLines -join "`n" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+      - name: Detect tenant-rotation errors + auto-file issue
+        if: steps.gate.outputs.ready == 'true' && failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+            const smokeResultsDir = process.env.SMOKE_RESULTS_DIR || process.env.RUNNER_TEMP;
+            const collected = [];
+            // Scan the smoke-run.log + per-test *_output.txt under RUNNER_TEMP.
+            try {
+              const smokeLog = path.join(smokeResultsDir, 'smoke-run.log');
+              if (fs.existsSync(smokeLog)) {
+                collected.push(fs.readFileSync(smokeLog, 'utf8'));
+              }
+              const walk = (dir) => {
+                for (const name of fs.readdirSync(dir, { withFileTypes: true })) {
+                  const full = path.join(dir, name.name);
+                  if (name.isDirectory()) {
+                    walk(full);
+                  } else if (name.name.endsWith('_output.txt') || name.name === 'testsResults.json') {
+                    try { collected.push(fs.readFileSync(full, 'utf8')); } catch {}
+                  }
+                }
+              };
+              walk(process.env.RUNNER_TEMP);
+            } catch {}
+            const logSnippet = collected.join('\n---\n').slice(-4000);
+            const aadCodes = ['AADSTS50034', 'AADSTS700016', 'AADSTS900561', 'AADSTS50020'];
+            const matched = aadCodes.filter(c => logSnippet.includes(c));
+            if (matched.length === 0) {
+              core.notice('No AAD rotation codes detected; skipping rotation-issue filing.');
+              return;
+            }
+            const runUrl     = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`;
+            const runbookUrl = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/blob/main/docs/tenant-rotation-runbook.md`;
+            const title = `[chore] Fabric Shared Test Tenant: rotation detected (${matched.join(', ')})`;
+            const body  = [
+              `## Auto-filed by Fabric Smoke (Shared Test Tenant) workflow`,
+              ``,
+              `**Workflow run:** ${runUrl}`,
+              `**Tenant ID currently in env:** \`${process.env.TENANT_ID || 'unknown'}\``,
+              `**Expected expiry:** ${process.env.CERT_EXPIRY || 'unknown'}`,
+              `**AAD error code(s):** ${matched.join(', ')}`,
+              ``,
+              `## What to do`,
+              ``,
+              `Follow [docs/tenant-rotation-runbook.md](${runbookUrl}).`,
+              ``,
+              `## Log excerpt (last 4 KB)`,
+              ``,
+              '```',
+              logSnippet,
+              '```',
+            ].join('\n');
+            // listForRepo expects labels as a comma-separated string.
+            const existing = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo:  context.repo.repo,
+              state: 'open',
+              labels: 'fabric-tenant-rotation,auto-filed',
+            });
+            // Try to assign per CODEOWNERS; if the assignee isn't a valid collaborator on the
+            // repo the API throws 422, so fall back to no assignees on retry.
+            const issueAssignees = ['mschaumberg_microsoft'];
+            const createIssue = async (assignees) => {
+              return github.rest.issues.create({
+                owner: context.repo.owner,
+                repo:  context.repo.repo,
+                title,
+                body,
+                labels: ['fabric-tenant-rotation', 'auto-filed', 'chore'],
+                assignees,
+              });
+            };
+            if (existing.data.length > 0) {
+              await github.rest.issues.update({
+                owner: context.repo.owner,
+                repo:  context.repo.repo,
+                issue_number: existing.data[0].number,
+                title,
+                body,
+              });
+              core.notice(`Updated existing rotation issue #${existing.data[0].number}`);
+            } else {
+              try {
+                const created = await createIssue(issueAssignees);
+                core.notice(`Filed new rotation issue #${created.data.number}`);
+              } catch (err) {
+                core.warning(`Issue creation with assignees=${issueAssignees.join(',')} failed: ${err.message}. Retrying without assignees.`);
+                const created = await createIssue([]);
+                core.notice(`Filed new rotation issue #${created.data.number} (unassigned)`);
+              }
+            }
+
+      - name: Upload smoke results
+        if: always() && steps.gate.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-results-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/smoke-results/**
+            ${{ runner.temp }}/**/*_output.txt
+            ${{ runner.temp }}/**/testsResults.json
+          if-no-files-found: warn
+          retention-days: 30

@@ -147,6 +147,8 @@ $ExcludePatterns = @(
     "docs/quality-requirements.md",
     "docs/common-folder-guide.md",
     "docs/testing-guide.md",
+    "docs/ephemeral-tenant-smoke.md",
+    "docs/tenant-rotation-runbook.md",
     "docs/compliance/",
     "CONTRIBUTING.md",
     "SUPPORT.md",
