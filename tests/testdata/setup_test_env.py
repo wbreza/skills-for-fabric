@@ -97,8 +97,17 @@ def get_token() -> str:
 
 
 def api(method: str, path: str, token: str, body: dict = None,
-        retries: int = 5, backoff: int = 30) -> dict | None:
-    """Call Fabric REST API with retry on throttling."""
+        retries: int = 5, backoff: int = 30,
+        expected_errors: tuple = ()) -> dict | None:
+    """Call Fabric REST API with retry on throttling.
+
+    Args:
+        expected_errors: A tuple of error-code substrings (e.g.
+            ("PrincipalAlreadyHasWorkspaceRolePermissions",)) that callers
+            expect to encounter. When the API returns a non-2xx whose body
+            contains any of these substrings, the error is logged as INFO
+            (not error) so CI logs stay clean for idempotent operations.
+    """
     url = f"{FABRIC_API}{path}" if path.startswith("/") else path
 
     for attempt in range(retries):
@@ -119,7 +128,12 @@ def api(method: str, path: str, token: str, body: dict = None,
                 time.sleep(wait)
                 continue
 
-            print(f"  API error ({e.code}): {error_body.strip()}", file=sys.stderr)
+            if any(expected in error_body for expected in expected_errors):
+                # Caller marked this error as expected (idempotent operation).
+                # Log at INFO level so CI doesn't surface a scary stderr.
+                print(f"  Note ({e.code}): {error_body.strip()[:200]} (expected per caller)")
+            else:
+                print(f"  API error ({e.code}): {error_body.strip()}", file=sys.stderr)
             return None
 
     print(f"  Exhausted {retries} retries.", file=sys.stderr)
@@ -538,15 +552,26 @@ def main():
     # ------------------------------------------------------------------
     if args.sp_object_id:
         print(f"=== Step 3b: Grant SP {args.sp_object_id} Contributor on workspace ===\n")
+        # Best-effort: try the grant and tolerate non-2xx. When the SP creates the
+        # workspace itself, Fabric auto-grants Admin and a subsequent Contributor
+        # grant correctly returns 409 PrincipalAlreadyHasWorkspaceRolePermissions
+        # (the SP already has access — role may even be higher than Contributor).
+        # We pass that error code as `expected_errors` so api() logs it as INFO
+        # instead of an `API error (...)` stderr message — keeps CI logs clean
+        # for the common idempotent case. Truly unexpected non-2xx errors still
+        # surface normally.
         try:
             result = api("post", f"/workspaces/{workspace_id}/roleAssignments", token, {
                 "principal": {"id": args.sp_object_id, "type": "ServicePrincipal"},
                 "role": "Contributor",
-            })
+            }, expected_errors=("PrincipalAlreadyHasWorkspaceRolePermissions",))
             if result is None:
-                # api() returns None on HTTP error; don't claim success
-                raise RuntimeError("Fabric REST API returned None (HTTP error); role assignment may not have been created.")
-            print(f"  Granted Contributor to SP {args.sp_object_id}\n")
+                # api() already logged the situation appropriately (INFO if
+                # expected 409; stderr if unexpected). The downstream smoke run
+                # will fail loudly if access is genuinely missing.
+                print(f"  (See log above. Smoke run will fail-fast if SP actually lacks access.)\n")
+            else:
+                print(f"  Granted Contributor to SP {args.sp_object_id}\n")
         except Exception as exc:
             print(f"WARNING: Failed to grant SP Contributor role: {exc}", file=sys.stderr)
             print("Smoke runs as the SP will not see this workspace until the role is assigned manually.\n", file=sys.stderr)

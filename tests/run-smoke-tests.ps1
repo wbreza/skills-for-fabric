@@ -14,7 +14,11 @@ param(
     [Parameter(Mandatory = $false)]
     [string]$spCertPath,
     [Parameter(Mandatory = $false)]
-    [int]$throttleLimit = 10
+    [int]$throttleLimit = 10,
+    [Parameter(Mandatory = $false)]
+    [int]$timeoutSeconds = 600,
+    [Parameter(Mandatory = $false)]
+    [string]$resultsDir
 )
 
 $ErrorActionPreference = "Stop"
@@ -23,6 +27,14 @@ $ErrorActionPreference = "Stop"
 # throttling loop never progress and the run hangs indefinitely.
 if ($throttleLimit -lt 1) {
     Write-Error "-throttleLimit must be >= 1 (got '$throttleLimit'). Use 1 for serial execution; 10 is the default."
+    return
+}
+
+# Validate -timeoutSeconds. Anything under ~15s is unrealistic for any real
+# Copilot CLI test (cold-start alone is ~10s). Zero or negative would cause
+# WaitForExit to throw or fire immediately.
+if ($timeoutSeconds -lt 15) {
+    Write-Error "-timeoutSeconds must be >= 15 (got '$timeoutSeconds'). Copilot CLI cold-start alone is ~10s; 600 is the default."
     return
 }
 
@@ -141,8 +153,9 @@ if ($setupInfo.eventhouse_name) {
 # -------------------------------------------------------------------
 Write-Host "`n=== Running smoke tests ===" -ForegroundColor Cyan
 
-$runnerArgs = @{ workspace = $workspaceName; throttleLimit = $throttleLimit }
+$runnerArgs = @{ workspace = $workspaceName; throttleLimit = $throttleLimit; timeoutSeconds = $timeoutSeconds }
 if ($testName) { $runnerArgs["testName"] = $testName }
+if ($resultsDir) { $runnerArgs["directoryPath"] = $resultsDir }
 
 & $testRunner @runnerArgs
 

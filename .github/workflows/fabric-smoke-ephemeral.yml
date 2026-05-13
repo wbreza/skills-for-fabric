@@ -29,6 +29,10 @@ on:
         description: 'Max concurrent copilot processes. Default 10 (lowered from 50 to reduce ephemeral-tenant contention timeouts). Increase only if the test tenant has headroom.'
         required: false
         default: '10'
+      timeout-seconds:
+        description: 'Per-test wall-clock timeout in seconds. Default 600 (was 300 — the first full CI batch surfaced ~7 timeouts where the agent was still reasoning correctly).'
+        required: false
+        default: '600'
 
 permissions:
   id-token: write   # required for Phase B (OIDC federation -> UAMI)
@@ -113,7 +117,10 @@ jobs:
           PEM_PATH="${RUNNER_TEMP}/sp-cert.pem"
           # SP_CERT_BASE64 is the base64-encoded PEM (already in az-friendly format).
           # We do NOT support PFX in Phase A (avoids the openssl pkcs12 round-trip).
-          echo "$SP_CERT_BASE64" | base64 -d > "$PEM_PATH"
+          # Strip whitespace/newlines defensively before decode — `gh secret set` via
+          # PowerShell pipes can introduce trailing CRLF which makes `base64 -d` reject
+          # the input ("base64: invalid input"). `tr -d` handles \r, \n, and spaces.
+          printf '%s' "$SP_CERT_BASE64" | tr -d '\r\n ' | base64 -d > "$PEM_PATH"
           # Sanity check: must contain at least a private key + certificate block.
           grep -q "BEGIN PRIVATE KEY\|BEGIN RSA PRIVATE KEY" "$PEM_PATH" || { echo "::error::SP_CERT_BASE64 does not decode to a PEM with a private key"; exit 1; }
           grep -q "BEGIN CERTIFICATE" "$PEM_PATH" || { echo "::error::SP_CERT_BASE64 does not decode to a PEM with a certificate"; exit 1; }
@@ -183,15 +190,58 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Setup GitHub Copilot CLI
+      - name: Install setup_test_env.py dependencies
         if: steps.gate.outputs.ready == 'true'
-        # Pinned to v1 release commit (mvkaran/setup-copilot-cli v1, 2026-01-30).
-        # Re-evaluate quarterly; this is a single-author action — supply-chain risk
-        # mitigated by SHA pinning + small surface area (it just installs the CLI).
-        uses: mvkaran/setup-copilot-cli@d05a47209e6b3185c9c55702bef49f28e6eebef7
+        shell: bash
+        run: |
+          set -euo pipefail
+          # pyarrow: required by generate_nyctlc_sample.py to read the parquet sample.
+          # setup_test_env.py + generate_nyctlc_sample.py use urllib (stdlib) for HTTP —
+          # `requests` is NOT a runtime dependency, so it's not installed here.
+          python -m pip install --upgrade pip
+          pip install pyarrow
+
+      - name: Setup Node (for Copilot CLI)
+        if: steps.gate.outputs.ready == 'true'
+        uses: actions/setup-node@v4
         with:
-          version: 'latest'
-          token: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+          node-version: '22'
+
+      - name: Install Copilot CLI (inline npm — enterprise allow-list deferred)
+        # NOTE: We'd prefer `mvkaran/setup-copilot-cli@<sha>` here (validates the
+        # install, exports GH_TOKEN, used by microsoft/GitHub-Copilot-for-Azure),
+        # but that action is not currently on the gim-home org allow-list and
+        # gim-home org admin is required to add it. Follow-up: gim-home/skills-for-fabric#191.
+        # Once allow-listed (or a local composite action authored), swap this two-step inline install back.
+        #
+        # npm package name is `@github/copilot` (NOT `@github/copilot-cli` — that one doesn't exist on npm).
+        # Pinned to a specific version for reproducibility; bump when needed.
+        #
+        # We deliberately do NOT pass COPILOT_GITHUB_TOKEN here — npm install + copilot --version
+        # don't require Copilot auth, and exposing the token to npm lifecycle scripts is
+        # unnecessary attack surface. The token is wired only into the smoke runner step below.
+        if: steps.gate.outputs.ready == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install -g @github/copilot@1.0.45
+          # Verify install — if this fails the smoke step would hang/fail without diagnosis
+          copilot --version
+
+      - name: Install sqlcmd (go-sqlcmd, for sqldw-consumption smoke tests)
+        if: steps.gate.outputs.ready == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # sqldw-consumption-* smoke tests call `sqlcmd` against the Fabric SQL endpoint.
+          # The windows-latest runner image doesn't ship sqlcmd; agents previously timed
+          # out trying `winget install sqlcmd`. Pre-installing here is far faster + more
+          # deterministic. go-sqlcmd is the modern AAD-aware client; supports -G for federated auth.
+          choco install sqlcmd -y --no-progress
+          # Hard-fail the step if sqlcmd isn't on PATH after install (set -e + no || true).
+          # The bash shell on windows-latest inherits choco's bin dir; pwsh inherits from
+          # the same env, so this verifies for downstream steps too.
+          which sqlcmd
 
       - name: Build plugin (materialize skills)
         if: steps.gate.outputs.ready == 'true'
@@ -204,30 +254,50 @@ jobs:
         env:
           TEST_NAMES: ${{ inputs.test-names }}
           THROTTLE_LIMIT: ${{ inputs.throttle-limit }}
+          TIMEOUT_SECONDS: ${{ inputs.timeout-seconds }}
           SMOKE_RESULTS_DIR: ${{ runner.temp }}/smoke-results
           # Copilot CLI reads this env var first (priority over GH_TOKEN/GITHUB_TOKEN).
-          # The setup-copilot-cli action also exports it as GH_TOKEN, but we set
-          # COPILOT_GITHUB_TOKEN explicitly so any sub-shell spawned by the smoke
-          # runner inherits the right value.
+          # We set both so any sub-shell spawned by the smoke runner inherits
+          # whichever priority order Copilot SDK evaluates first.
           COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
         run: |
           New-Item -ItemType Directory -Force -Path $env:SMOKE_RESULTS_DIR | Out-Null
           $tl = if ([string]::IsNullOrWhiteSpace($env:THROTTLE_LIMIT)) { 10 } else { [int]$env:THROTTLE_LIMIT }
-          # Validate the input. A value < 1 makes the downstream throttling loop
-          # never progress; clamp/fail early with a clear message.
+          $ts = if ([string]::IsNullOrWhiteSpace($env:TIMEOUT_SECONDS)) { 600 } else { [int]$env:TIMEOUT_SECONDS }
+          # Validate inputs. < 1 throttle makes the throttling loop hang forever;
+          # < 15s timeout is too short for any real test (Copilot CLI cold-start alone is ~10s).
           if ($tl -lt 1) {
               Write-Error "throttle-limit must be >= 1 (got '$env:THROTTLE_LIMIT'). Re-dispatch with a positive integer."
               exit 1
           }
+          if ($ts -lt 15) {
+              Write-Error "timeout-seconds must be >= 15 (got '$env:TIMEOUT_SECONDS'). Copilot CLI cold-start alone is ~10s. Re-dispatch with a sane value (600 default)."
+              exit 1
+          }
+          # Defensive trim — secrets/env values can pick up stray whitespace from
+          # the GH secret-set pipe path (PowerShell CRLF), and pre/post Windows
+          # newlines can sneak in. AADSTS90002 / "tenant not found" is the canonical
+          # failure mode if these aren't trimmed.
+          $tenantDomain = ($env:TENANT_DOMAIN ?? "").Trim()
+          $spAppId      = ($env:SP_APP_ID ?? "").Trim()
+          $spCertPath   = ($env:SP_CERT_PATH ?? "").Trim()
+          $spObjectId   = ($env:SP_OBJECT_ID ?? "").Trim()
+          if (-not $tenantDomain) { Write-Error "TENANT_DOMAIN env var is empty after trim"; exit 1 }
+          if (-not $spAppId)      { Write-Error "SP_APP_ID env var is empty after trim";      exit 1 }
+          if (-not $spCertPath)   { Write-Error "SP_CERT_PATH env var is empty after trim";   exit 1 }
+          if (-not $spObjectId)   { Write-Error "SP_OBJECT_ID env var is empty after trim";   exit 1 }
           # The trailing `2>&1 | Tee-Object` captures stdout+stderr to a known file under
           # SMOKE_RESULTS_DIR. The downstream failure-summary + rotation-detector steps read it.
           ./tests/run-smoke-tests.ps1 `
-            -tenant $env:TENANT_DOMAIN `
-            -spLogin $env:SP_APP_ID `
-            -spCertPath $env:SP_CERT_PATH `
-            -spObjectId $env:SP_OBJECT_ID `
+            -tenant $tenantDomain `
+            -spLogin $spAppId `
+            -spCertPath $spCertPath `
+            -spObjectId $spObjectId `
             -testName $env:TEST_NAMES `
             -throttleLimit $tl `
+            -timeoutSeconds $ts `
+            -resultsDir $env:SMOKE_RESULTS_DIR `
             2>&1 | Tee-Object -FilePath "$env:SMOKE_RESULTS_DIR/smoke-run.log"
 
       # -----------------------------------------------------------------
