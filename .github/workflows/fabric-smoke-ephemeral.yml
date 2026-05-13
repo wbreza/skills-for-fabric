@@ -30,9 +30,9 @@ on:
         required: false
         default: '10'
       timeout-seconds:
-        description: 'Per-test wall-clock timeout in seconds. Default 600 (was 300 — the first full CI batch surfaced ~7 timeouts where the agent was still reasoning correctly).'
+        description: 'Per-test wall-clock timeout in seconds. Default 900 (was 600). The 600s budget produced edge-oscillation: tests passing at 540-590s flipped to N under load variance run-to-run. 900s eliminates that.'
         required: false
-        default: '600'
+        default: '900'
 
 permissions:
   id-token: write   # required for Phase B (OIDC federation -> UAMI)
@@ -264,7 +264,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path $env:SMOKE_RESULTS_DIR | Out-Null
           $tl = if ([string]::IsNullOrWhiteSpace($env:THROTTLE_LIMIT)) { 10 } else { [int]$env:THROTTLE_LIMIT }
-          $ts = if ([string]::IsNullOrWhiteSpace($env:TIMEOUT_SECONDS)) { 600 } else { [int]$env:TIMEOUT_SECONDS }
+          $ts = if ([string]::IsNullOrWhiteSpace($env:TIMEOUT_SECONDS)) { 900 } else { [int]$env:TIMEOUT_SECONDS }
           # Validate inputs. < 1 throttle makes the throttling loop hang forever;
           # < 15s timeout is too short for any real test (Copilot CLI cold-start alone is ~10s).
           if ($tl -lt 1) {
@@ -272,7 +272,7 @@ jobs:
               exit 1
           }
           if ($ts -lt 15) {
-              Write-Error "timeout-seconds must be >= 15 (got '$env:TIMEOUT_SECONDS'). Copilot CLI cold-start alone is ~10s. Re-dispatch with a sane value (600 default)."
+              Write-Error "timeout-seconds must be >= 15 (got '$env:TIMEOUT_SECONDS'). Copilot CLI cold-start alone is ~10s. Re-dispatch with a sane value (900 default)."
               exit 1
           }
           # Defensive trim — secrets/env values can pick up stray whitespace from

@@ -16,7 +16,7 @@ param(
     [Parameter(Mandatory = $false)]
     [int]$throttleLimit = 10,
     [Parameter(Mandatory = $false)]
-    [int]$timeoutSeconds = 600,
+    [int]$timeoutSeconds = 900,
     [Parameter(Mandatory = $false)]
     [string]$resultsDir
 )
@@ -34,7 +34,7 @@ if ($throttleLimit -lt 1) {
 # Copilot CLI test (cold-start alone is ~10s). Zero or negative would cause
 # WaitForExit to throw or fire immediately.
 if ($timeoutSeconds -lt 15) {
-    Write-Error "-timeoutSeconds must be >= 15 (got '$timeoutSeconds'). Copilot CLI cold-start alone is ~10s; 600 is the default."
+    Write-Error "-timeoutSeconds must be >= 15 (got '$timeoutSeconds'). Copilot CLI cold-start alone is ~10s; 900 is the default."
     return
 }
 
