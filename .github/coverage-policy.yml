@@ -10,22 +10,22 @@ defaults:
 allowMissing:
   smoke:
     check-updates:
-      status: debt
-      reason: Existing utility skill without a stable smoke harness.
+      status: exempt
+      reason: Utility skill for marketplace version checks; no Fabric workspace/runtime behavior to smoke.
     databricks-migration:
-      status: debt
-      reason: Existing migration skill without fast smoke coverage.
+      status: exempt
+      reason: Cross-platform migration guidance skill; no stable Fabric runtime action suitable for fast smoke.
     e2e-medallion-architecture:
-      status: debt
-      reason: Existing end-to-end skill without a dedicated fast smoke case.
+      status: exempt
+      reason: End-to-end orchestration pattern better covered by benchmark/eval scenarios than fast smoke.
     hdinsight-migration:
-      status: debt
-      reason: Existing migration skill without fast smoke coverage.
+      status: exempt
+      reason: Cross-platform migration guidance skill; no stable Fabric runtime action suitable for fast smoke.
     sqldw-authoring-cli:
       status: debt
       reason: Existing authoring skill without a dedicated fast smoke case.
     synapse-migration:
-      status: debt
-      reason: Existing migration skill without fast smoke coverage.
+      status: exempt
+      reason: Cross-platform migration guidance skill; no stable Fabric runtime action suitable for fast smoke.
   individualEval: {}
   combinedEval: {}
