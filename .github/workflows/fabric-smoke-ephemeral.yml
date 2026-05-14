@@ -1,6 +1,7 @@
 name: Fabric Smoke (Shared Test Tenant)
 
-# Workflow_dispatch only for now. Will gain a nightly cron once a baseline week passes.
+# Triggered manually (workflow_dispatch) for sanity checks, and nightly via cron
+# at 06:00 UTC daily for full-catalog regression coverage.
 # Companion docs: docs/ephemeral-tenant-smoke.md + docs/tenant-rotation-runbook.md.
 #
 # Two auth modes are supported (selected automatically by which secrets are set):
@@ -19,10 +20,14 @@ name: Fabric Smoke (Shared Test Tenant)
 # If neither path's secrets are set, the workflow skips with a clear notice.
 
 on:
+  schedule:
+    # 06:00 UTC daily (approximately 23:00 PT / 02:00 ET). Full-catalog nightly regression.
+    # When triggered by schedule, TEST_NAMES is overridden to 'all' below.
+    - cron: '0 6 * * *'
   workflow_dispatch:
     inputs:
       test-names:
-        description: 'A single test name, a comma-separated list, or "all" (runs every test in tests.json). Default: a single sanity check.'
+        description: 'A single test name, a comma-separated list, or "all" (runs every test in tests.json). Default: a single sanity check. Ignored on schedule (which always runs "all").'
         required: false
         default: 'dataflows-consumption-list-and-inspect'
       throttle-limit:
@@ -38,6 +43,14 @@ permissions:
   id-token: write   # required for Phase B (OIDC federation -> UAMI)
   contents: read
   issues: write     # required for auto-filing rotation issues on AAD errors
+
+# Serialize all smoke runs against the shared ephemeral tenant.
+# Without this, a scheduled run and a manual workflow_dispatch can race on
+# workspace names and capacity, producing flaky failures. With cancel-in-progress
+# false, queued runs wait for the current one to finish rather than killing it.
+concurrency:
+  group: fabric-smoke-shared-tenant
+  cancel-in-progress: false
 
 jobs:
   smoke:
@@ -252,9 +265,12 @@ jobs:
         if: steps.gate.outputs.ready == 'true'
         shell: pwsh
         env:
-          TEST_NAMES: ${{ inputs.test-names }}
-          THROTTLE_LIMIT: ${{ inputs.throttle-limit }}
-          TIMEOUT_SECONDS: ${{ inputs.timeout-seconds }}
+          # When triggered by schedule, force full-catalog run ('all').
+          # When triggered by workflow_dispatch, honour the user's input
+          # (which itself defaults to a single sanity-check test).
+          TEST_NAMES: ${{ github.event_name == 'schedule' && 'all' || inputs.test-names }}
+          THROTTLE_LIMIT: ${{ inputs.throttle-limit || '10' }}
+          TIMEOUT_SECONDS: ${{ inputs.timeout-seconds || '900' }}
           SMOKE_RESULTS_DIR: ${{ runner.temp }}/smoke-results
           # Copilot CLI reads this env var first (priority over GH_TOKEN/GITHUB_TOKEN).
           # We set both so any sub-shell spawned by the smoke runner inherits
