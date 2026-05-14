@@ -79,11 +79,48 @@
     "flaky": { "githubIssue": "https://github.com/gim-home/skills-for-fabric/issues/132" }
   },
   {
+    "name": "dataflows-authoring-list-supported-connection-types",
+    "prompt": "I want to create a SQL connection programmatically for my Fabric dataflow. List the supported connection types from the Fabric REST API, find the SQL entry, and tell me which connectionDetails.parameters and credentialDetails.credentials.credentialType values are valid for a cloud SQL connection.",
+    "expectedSkills": ["dataflows-authoring-cli"],
+    "expectedResults": ["supportedConnectionTypes", "credentialType"]
+  },
+  {
+    "name": "dataflows-authoring-preview-mashup-before-save",
+    "prompt": "I'm authoring a Power Query M change to my Dataflow Gen2 in the {{WORKSPACE}} workspace. Before I call updateDefinition, I want to preview the candidate customMashupDocument against the bound connections to make sure the M evaluates correctly. Walk me through the executeQuery preview step and what to inspect in the response before I save. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
+    "expectedSkills": ["dataflows-authoring-cli"],
+    "expectedResults": ["executeQuery", "customMashupDocument", "section Section1", "updateDefinition"]
+  },
+  {
+    "name": "dataflows-authoring-create-body-shape",
+    "prompt": "Show me the exact az rest CLI command to create a Dataflow Gen2 named 'eval_authoring_basic' in the {{WORKSPACE}} workspace via POST /v1/workspaces/{workspaceId}/dataflows, including the full request body shape with mashup.pq, queryMetadata.json, and .platform parts. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
+    "expectedSkills": ["dataflows-authoring-cli"],
+    "expectedResults": ["definition", "parts", "InlineBase64", "mashup.pq", "queryMetadata.json"]
+  },
+  {
+    "name": "dataflows-authoring-refresh-pattern",
+    "prompt": "Show me the exact CLI commands to trigger a refresh of a Dataflow Gen2 in the {{WORKSPACE}} workspace, capture the operation Location header from the 202 response, and poll until completion. Provide both bash and PowerShell. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
+    "expectedSkills": ["dataflows-authoring-cli"],
+    "expectedResults": ["jobs/instances", "jobType=Refresh", "Location"]
+  },
+  {
     "name": "dataflows-consumption-list-and-inspect",
     "area": "dataflows",
     "prompt": "List all Dataflows Gen2 in the {{WORKSPACE}} workspace. Then pick any one dataflow and decode its definition to show me the Power Query M mashup code. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
     "expectedSkills": ["dataflows-consumption-cli"],
     "expectedResults": ["section Section1", "shared"]
+  },
+  {
+    "name": "dataflows-consumption-query-execution",
+    "prompt": "In the {{WORKSPACE}} workspace, find the dataflow named 'eval_smoke_dataflow' and execute one of its queries using the executeQuery endpoint. Parse the Apache Arrow binary response and show me the number of rows returned and the column names. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
+    "expectedSkills": ["dataflows-consumption-cli"],
+    "expectedResults": ["executeQuery", "Arrow", "rows", "Name", "Value"],
+    "flaky": { "githubIssue": "https://github.com/gim-home/skills-for-fabric/issues/131" }
+  },
+  {
+    "name": "dataflows-consumption-query-with-custom-m",
+    "prompt": "In the {{WORKSPACE}} workspace, find a Dataflow Gen2 and execute a custom M query that filters or transforms the data. Show me how to use the executeQuery endpoint with a customMashupDocument parameter. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
+    "expectedSkills": ["dataflows-consumption-cli"],
+    "expectedResults": ["customMashupDocument", "executeQuery"]
   },
   {
     "name": "activator-authoring-create-basic",

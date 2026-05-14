@@ -158,6 +158,95 @@ class TestSparkOperationsRouting:
 
 
 @pytest.mark.semantic
+class TestDataflowsAuthoringRouting:
+    """Verify connection-creation and preview-before-save prompts route to dataflows-authoring-cli."""
+
+    CONNECTION_CREATION_PROMPTS = [
+        "Create a Fabric data source connection for a SQL Server using az rest",
+        "How do I author a Fabric dataflow connection programmatically using POST /v1/connections?",
+        "Show me the supportedConnectionTypes recipe for binding a connection to a Dataflow Gen2",
+        "Generate a Fabric connection request body with passwordReference for a Power Query M dataflow",
+    ]
+
+    # Author-time preview prompts. Each must use authoring-specific phrasing
+    # (preview-before-save, customMashupDocument, before updateDefinition) so that
+    # the consumption skill's executeQuery recipes do not steal the route.
+    PREVIEW_BEFORE_SAVE_PROMPTS = [
+        "Preview my Power Query M mashup before save via updateDefinition for my Dataflow Gen2",
+        "Test the candidate customMashupDocument with executeQuery before I call updateDefinition on the dataflow",
+        "Walk me through the author-preview-save loop for editing a Dataflow Gen2 mashup",
+        "Validate my Power Query M section document against the bound connections before persisting the new dataflow definition",
+    ]
+
+    def test_connection_creation_prompts_route_correctly(self, all_skills):
+        """Connection-creation prompts should route to dataflows-authoring-cli."""
+        failures = []
+        for prompt in self.CONNECTION_CREATION_PROMPTS:
+            routed = _route_prompt(prompt, all_skills)
+            if not routed or routed[0] != "dataflows-authoring-cli":
+                failures.append(f"  '{prompt}' -> {routed[:3]}")
+        assert not failures, (
+            "Prompts not routed to dataflows-authoring-cli:\n" + "\n".join(failures)
+        )
+
+    def test_preview_before_save_prompts_route_correctly(self, all_skills):
+        """Preview-before-save prompts (author-time executeQuery loop) should route to dataflows-authoring-cli, not consumption."""
+        failures = []
+        for prompt in self.PREVIEW_BEFORE_SAVE_PROMPTS:
+            routed = _route_prompt(prompt, all_skills)
+            if not routed or routed[0] != "dataflows-authoring-cli":
+                failures.append(f"  '{prompt}' -> {routed[:3]}")
+        assert not failures, (
+            "Author-time preview prompts not routed to dataflows-authoring-cli:\n" + "\n".join(failures)
+        )
+
+
+@pytest.mark.semantic
+class TestDataflowsConsumptionRouting:
+    """Verify executeQuery / Arrow / inspection prompts route to dataflows-consumption-cli, not authoring."""
+
+    # Ad-hoc query execution and Arrow parsing prompts. Phrased to be clearly
+    # *consumption* (fetch rows / parse Arrow response) — no author-time
+    # update / customMashupDocument-before-save semantics — so the
+    # dataflows-authoring-cli preview-before-save recipes don't steal the route.
+    EXECUTE_QUERY_PROMPTS = [
+        "Execute the dataflow query 'Customers' and parse the Apache Arrow response into rows and columns",
+        "Run executeQuery against my existing Dataflow Gen2 to retrieve the rows of the Sales query",
+        "Use the dataflows executeQuery endpoint to fetch data from a Dataflow Gen2 and decode the Arrow IPC stream",
+        "Parse the dataflow Arrow response from executeQuery into a CSV for downstream analysis",
+    ]
+
+    # Monitoring / inspection prompts (refresh history, definition decode).
+    INSPECTION_PROMPTS = [
+        "Show me the refresh history for my Fabric Dataflow Gen2 and the last refresh status",
+        "List all dataflows in my Fabric workspace and report their parameters",
+        "Inspect a Dataflow Gen2 definition and decode the Power Query M mashup",
+    ]
+
+    def test_execute_query_prompts_route_correctly(self, all_skills):
+        """executeQuery / Arrow consumption prompts should route to dataflows-consumption-cli."""
+        failures = []
+        for prompt in self.EXECUTE_QUERY_PROMPTS:
+            routed = _route_prompt(prompt, all_skills)
+            if not routed or routed[0] != "dataflows-consumption-cli":
+                failures.append(f"  '{prompt}' -> {routed[:3]}")
+        assert not failures, (
+            "executeQuery / Arrow consumption prompts not routed to dataflows-consumption-cli:\n" + "\n".join(failures)
+        )
+
+    def test_inspection_prompts_route_correctly(self, all_skills):
+        """Dataflow monitoring / inspection prompts should route to dataflows-consumption-cli."""
+        failures = []
+        for prompt in self.INSPECTION_PROMPTS:
+            routed = _route_prompt(prompt, all_skills)
+            if not routed or routed[0] != "dataflows-consumption-cli":
+                failures.append(f"  '{prompt}' -> {routed[:3]}")
+        assert not failures, (
+            "Dataflow inspection prompts not routed to dataflows-consumption-cli:\n" + "\n".join(failures)
+        )
+
+
+@pytest.mark.semantic
 class TestNoRoutingCollisions:
     """Verify that monitoring-cli and consumption-cli have distinct routing."""
 

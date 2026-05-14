@@ -9,7 +9,8 @@ description: >
   mashup, (3) discover parameters, (4) check refresh status, (5) retrieve job history,
   (6) analyze staging settings, (7) examine connections and data source bindings.
   Triggers: "dataflow status", "refresh history", "dataflow monitor", "list dataflows", "dataflow
-  parameters", "explore dataflow", "inspect dataflow", "dataflow run status".
+  parameters", "explore dataflow", "inspect dataflow", "dataflow run status", "executeQuery dataflow",
+  "execute dataflow query", "parse dataflow Arrow response".
 ---
 
 > **Update Check — ONCE PER SESSION (mandatory)**
@@ -57,6 +58,7 @@ description: >
 | Tool Stack | [SKILL.md § Tool Stack](#tool-stack) ||
 | Connection | [SKILL.md § Connection](#connection) ||
 | Agentic Exploration ("Chat With My Dataflows") | [SKILL.md § Agentic Exploration](#agentic-exploration-chat-with-my-dataflows) | **Start here** for dataflow exploration |
+| Query Execution | [SKILL.md § Query Evaluation](#query-evaluation) | Execute individual queries; responses are Apache Arrow binary |
 
 ---
 
@@ -142,7 +144,7 @@ echo "$RESPONSE" | jq -r '.definition.parts[] | select(.path=="mashup.pq") | .pa
 
 # 6. Check job history
 az rest --method get --resource "https://api.fabric.microsoft.com" \
-  --url "$API/workspaces/$WS_ID/items/$DF_ID/jobs/instances" \
+  --url "$API/workspaces/$WS_ID/dataflows/$DF_ID/jobs/instances" \
   --query "value[].{status:status, type:invokeType, start:startTimeUtc, end:endTimeUtc, error:failureReason}" -o table
 ```
 
@@ -209,7 +211,7 @@ For full platform gotchas: [DATAFLOWS-CONSUMPTION-CORE.md](../../common/DATAFLOW
 
 ```bash
 az rest --method get \
-  --url "https://api.fabric.microsoft.com/v1/workspaces/${WS_ID}/items?type=Dataflow" \
+  --url "https://api.fabric.microsoft.com/v1/workspaces/${WS_ID}/dataflows" \
   --resource "https://api.fabric.microsoft.com" \
   --query "value[].{Name:displayName, Id:id, Type:type}" -o table
 ```
@@ -217,12 +219,13 @@ az rest --method get \
 ### Example 2: Decode a Dataflow Definition
 
 ```bash
-# Step 1: Request definition (POST — returns 202 with Location header)
-LOCATION=$(az rest --method post \
-  --url "https://api.fabric.microsoft.com/v1/workspaces/${WS_ID}/items/${DF_ID}/getDefinition" \
-  --resource "https://api.fabric.microsoft.com" \
-  --headers "Content-Length=0" \
-  --output none --include-response-headers 2>&1 | grep -i "^location:" | awk '{print $2}' | tr -d '\r')
+# Step 1: Request definition (POST returns 202 with Location header).
+# az rest cannot expose response headers, so capture Location via curl + az-acquired token.
+TOKEN=$(az account get-access-token --resource "https://api.fabric.microsoft.com" --query accessToken -o tsv)
+LOCATION=$(curl -sS -X POST \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Length: 0" \
+  "https://api.fabric.microsoft.com/v1/workspaces/${WS_ID}/dataflows/${DF_ID}/getDefinition" \
+  -o /dev/null -D - | tr -d '\r' | grep -i "^location:" | awk '{print $2}')
 
 # Step 2: Poll until definition is ready
 DEF=$(az rest --method get --url "${LOCATION}" \
@@ -243,7 +246,7 @@ for p in parts:
 ```bash
 # Get recent job instances for a dataflow
 az rest --method get \
-  --url "https://api.fabric.microsoft.com/v1/workspaces/${WS_ID}/items/${DF_ID}/jobs/instances?limit=5" \
+  --url "https://api.fabric.microsoft.com/v1/workspaces/${WS_ID}/dataflows/${DF_ID}/jobs/instances?limit=5" \
   --resource "https://api.fabric.microsoft.com" \
   --query "value[].{Status:status, Start:startTimeUtc, End:endTimeUtc, Id:id}" -o table
 ```
@@ -263,3 +266,121 @@ for p in parts:
                 print(f'Parameter: {qname}')
 "
 ```
+
+---
+
+## Query Evaluation
+
+Execute an individual query from a dataflow and inspect results. **Responses are a raw Apache Arrow IPC stream** with `Content-Type: application/vnd.apache.arrow.stream` — **not** a JSON envelope. The first four bytes of a valid stream are the IPC continuation marker `ff ff ff ff`. Parse with `pyarrow.ipc.open_stream()`.
+
+> **Wire format**: `executeQuery` returns the raw Apache Arrow IPC byte stream (`Content-Type: application/vnd.apache.arrow.stream`) — **not JSON**. Don't try to parse it with `jq` — there is no JSON envelope to extract. Use `--output-file` to save the bytes and parse as Arrow (see Examples 5–7).
+
+> **Failures return HTTP 200**: `executeQuery` returns `200 OK` with `application/vnd.apache.arrow.stream` even when the underlying source query fails (Kusto SEM0100, T-SQL syntax error, missing column, etc.). The error is embedded inside the stream's `PQ Arrow Metadata` section as `{"Error":"..."}` — see [dataflows-authoring-cli § mashup-preview-cli.md → Detecting failures inside the Arrow body](../dataflows-authoring-cli/references/mashup-preview-cli.md#detecting-failures-inside-the-arrow-body) for detector snippets. Naive HTTP-status checks will treat failures as success.
+
+> **Authoring preview**: This same `executeQuery` endpoint is the canonical mechanism for **previewing candidate Power Query M before persisting via `updateDefinition`**. If you are authoring or modifying a dataflow's mashup, follow the preview-driven authoring loop in [dataflows-authoring-cli § mashup-preview-cli.md](../dataflows-authoring-cli/references/mashup-preview-cli.md) — bootstrap branch (chicken-and-egg connection binding for new credentialed dataflows), auto-wrap rule, hard-avoid for unbounded preview.
+
+> **Auto-wrap caveat**: The Fabric REST API expects `customMashupDocument` to be a **complete `section Section1; ... shared X = ...;` document**. Raw `let ... in ...` expressions are **not** auto-wrapped server-side — send a full section document and ensure the `QueryName` request field matches a `shared` member declared inside it.
+
+### Prerequisites
+
+- Dataflow must exist (verify via Example 1 above)
+- Query name must exist in the dataflow (verify in mashup.pq via Example 2)
+- User must have **Contributor role or higher** (read+write) on the dataflow
+- **Optional**: Query parameters and custom M code modifications
+
+### Example 5: Execute a Query and Save Results
+
+```bash
+# Step 1: Identify the query to execute (must be a `shared` member of the dataflow's mashup)
+QUERY_NAME="SalesData"  # Replace with your query name
+
+# Step 2: Build the request body. To execute the persisted query as-is, send ONLY
+#   QueryName — omit customMashupDocument. (Do NOT pass a self-referential
+#   `shared X = let Source = #shared[X] in Source` — that recurses on itself
+#   inside the candidate document.) For custom M, see Example 7.
+jq -n --arg q "$QUERY_NAME" '{QueryName: $q}' > req.json
+
+# Step 3: Execute the query (raw Apache Arrow IPC stream is written directly to disk)
+az rest --method post \
+  --url "https://api.fabric.microsoft.com/v1/workspaces/${WS_ID}/dataflows/${DF_ID}/executeQuery" \
+  --resource "https://api.fabric.microsoft.com" \
+  --body "@req.json" \
+  --output-file "${QUERY_NAME}_results.arrow"
+
+# Step 4: Check for embedded source errors (HTTP 200 does NOT mean success)
+if grep -q '"Error":"' "${QUERY_NAME}_results.arrow"; then
+  echo "Query execution failed (embedded in Arrow body):"
+  python3 -c "import re,sys; raw=open(sys.argv[1],'rb').read().decode('utf-8','replace'); m=re.search(r'\\{\"Error\":\"[^\"]+\"\\}', raw); print(m.group(0) if m else '(marker present, JSON not parsed)')" "${QUERY_NAME}_results.arrow"
+  exit 1
+fi
+
+echo "Query results saved to ${QUERY_NAME}_results.arrow"
+```
+
+> **Why `--output-file`?** Without it, `az rest` dumps raw bytes to stdout and prints the warning `Not a json response, outputting to stdout. For binary data suggest use "--output-file" to write to a file`. Always pass `--output-file` for `executeQuery` so the Arrow IPC stream is captured cleanly. The `jq -r '.data' | base64 --decode` pattern from earlier docs is **incorrect for `az rest`** — there is no JSON envelope to extract.
+
+### Example 6: Convert Arrow Results to CSV
+
+> **Prerequisite (one-time client-side setup)**: This example uses `pyarrow` to decode the Arrow IPC stream and `pandas` to write CSV. Install them once via your environment's standard Python tooling. These are local client dependencies, **not** part of the Fabric recipe.
+
+```bash
+python3 <<EOF
+import pyarrow as pa
+import pandas as pd
+import sys
+
+ARROW_FILE = "${QUERY_NAME}_results.arrow"
+CSV_FILE = "${QUERY_NAME}_results.csv"
+
+# Open the Arrow IPC stream directly (raw on the wire, no envelope)
+with open(ARROW_FILE, "rb") as f:
+    reader = pa.ipc.open_stream(f)
+
+    # Defensive: surface any error embedded in the stream's PQ Arrow Metadata
+    md = reader.schema.metadata or {}
+    for k, v in md.items():
+        s = v.decode("utf-8", errors="replace")
+        if '"Error"' in s:
+            print(f"Preview failed: {s}", file=sys.stderr)
+            sys.exit(1)
+
+    table = reader.read_all()
+
+# Convert to pandas and export as CSV
+df = table.to_pandas()
+df.to_csv(CSV_FILE, index=False)
+
+print(f"Converted {len(df)} rows to CSV")
+print("Columns:", list(df.columns))
+EOF
+```
+
+### Example 7: Query with Custom M Code
+
+```bash
+# Execute a query with custom M code (e.g., filter, aggregate, transform).
+# The customMashupDocument must be a complete `section` document; az rest does NOT auto-wrap raw expressions.
+CUSTOM_M='section Section1;
+
+shared CustomQuery = let
+    Source = Table.FromRecords({[id=1, name="Alice"], [id=2, name="Bob"]}),
+    Filtered = Table.SelectRows(Source, each [id] > 0)
+in
+    Filtered;'
+
+jq -n --arg m "$CUSTOM_M" '{QueryName: "CustomQuery", customMashupDocument: $m}' > req.json
+
+az rest --method post \
+  --url "https://api.fabric.microsoft.com/v1/workspaces/${WS_ID}/dataflows/${DF_ID}/executeQuery" \
+  --resource "https://api.fabric.microsoft.com" \
+  --body "@req.json" \
+  --output-file custom_results.arrow
+
+# Always check for embedded errors before treating the file as a success
+if grep -q '"Error":"' custom_results.arrow; then
+    echo "Custom query failed; inspect custom_results.arrow for the embedded {\"Error\":...} block."
+    exit 1
+fi
+```
+
+---

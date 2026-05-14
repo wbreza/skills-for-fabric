@@ -8,7 +8,7 @@
   
   Or commit your changes - the pre-commit hook will regenerate this file.
   
-  Last generated: 2026-05-10 12:42 UTC
+  Last generated: 2026-05-12 14:04 UTC
 -->
 
 # Skill Catalog
@@ -30,7 +30,7 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 | [activator-consumption-cli](#activator-consumption-cli) | Consumption | Inspect existing alerts, notifications, and automated action... |
 | [check-updates](#check-updates) | Utility | Check for skills-for-fabric marketplace updates at session s... |
 | [databricks-migration](#databricks-migration) | General | Port Databricks notebooks and jobs to Microsoft Fabric. Prov... |
-| [dataflows-authoring-cli](#dataflows-authoring-cli) | Authoring | Create, update, delete, and manage Fabric Dataflows Gen2 art... |
+| [dataflows-authoring-cli](#dataflows-authoring-cli) | Authoring | Author and maintain Fabric Dataflows Gen2 via write-side CLI... |
 | [dataflows-consumption-cli](#dataflows-consumption-cli) | Consumption | Monitor, inspect, and discover Fabric Dataflows Gen2 via rea... |
 | [dataflows-save-as-authoring-cli](#dataflows-save-as-authoring-cli) | Authoring | Assess, plan, and execute dataflow Gen1 → Gen2.1 CI/CD save-... |
 | [e2e-medallion-architecture](#e2e-medallion-architecture) | End-to-End | Implement end-to-end Medallion Architecture (Bronze/Silver/G... |
@@ -96,7 +96,7 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 
 **Type:** Authoring
 
-**Purpose:** Create, update, delete, and manage Fabric Dataflows Gen2 artifacts with Power Query M mashup definitions via CLI (az rest / curl). Uses az rest and curl against the Fabric REST API to author definitions containing base64-encoded mashup.pq, queryMetadata.json, and .platform parts. Supports creating dataflows with inline definitions, modifying mashup queries, binding connections, triggering Execute refresh jobs with typed parameter overrides, and exporting definitions for CI/CD.
+**Purpose:** Author and maintain Fabric Dataflows Gen2 via write-side CLI (az rest / curl) against Fabric Items and Connections APIs. Builds base64 mashup.pq + queryMetadata, creates and binds data source connections, previews Power Query M via `executeQuery` before persisting, triggers parameterized refreshes, and emits Git-checkable definitions.
 
 **Location:** `skills/dataflows-authoring-cli/`
 

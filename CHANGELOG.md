@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Mashup preview (`executeQuery` + `customMashupDocument`) for `dataflows-authoring-cli` — author-preview-save loop, eval cases, routing test
+- Programmatic connection creation in `dataflows-authoring-cli` (`POST /v1/connections`, credential type matrix, Key Vault `passwordReference`)
+- Query execution and Arrow stream parsing for `dataflows-consumption-cli` — `executeQuery` against persisted queries and `customMashupDocument`, embedded `{"Error":"…"}` failure detection, PowerShell + bash templates, quickref recipes
+
 ### Changed
 - **Compatibility files consolidated** — `compatibility/CLAUDE.md`, `compatibility/.cursorrules`, `compatibility/.windsurfrules`, and `compatibility/AGENTS.md` are now the single source of truth for user-facing AI-tool configs. The release flow flattens them to the public repo root (mirroring the `public/README.md → README.md` pattern), so end users get them automatically when cloning the public repo.
 
