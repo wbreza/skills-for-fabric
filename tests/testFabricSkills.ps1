@@ -8,7 +8,9 @@ param(
     [Parameter(Mandatory = $false)]
     [int]$timeoutSeconds = 300,
     [Parameter(Mandatory = $false)]
-    [int]$throttleLimit = 10
+    [int]$throttleLimit = 10,
+    [Parameter(Mandatory = $false)]
+    [string]$model = "claude-sonnet-4.5"
 )
 
 $ErrorActionPreference = "Stop"
@@ -134,17 +136,19 @@ try {
         }
 
         $job = Start-ThreadJob -ScriptBlock {
-            param($testName, $prompt, $outputFile, $expectedSkills, $expectedResults, $dtFormat, $dirPath, $timeoutSeconds, $flakyIssue)
+            param($testName, $prompt, $outputFile, $expectedSkills, $expectedResults, $dtFormat, $dirPath, $timeoutSeconds, $flakyIssue, $model)
 
             $testStart = Get-Date
             $lines = @()
             $errorMsg = $null
             $timedOut = $false
 
-            # Run copilot as a separate process with a timeout
+            # Run copilot as a separate process with a timeout.
+            # --model pins the AI model so CI runs are reproducible and comparable across runs.
+            $modelFlag = if ([string]::IsNullOrWhiteSpace($model)) { "" } else { "--model `"$model`" " }
             try {
                 $proc = Start-Process -FilePath "cmd.exe" `
-                    -ArgumentList "/c", "copilot --yolo -p `"$prompt`" > `"$outputFile`" 2>&1" `
+                    -ArgumentList "/c", "copilot --yolo $modelFlag-p `"$prompt`" > `"$outputFile`" 2>&1" `
                     -NoNewWindow -PassThru
                 if (-not $proc.WaitForExit($timeoutSeconds * 1000)) {
                     $timedOut = $true
@@ -240,7 +244,7 @@ try {
                 FlakyIssue = $flakyIssue
                 Lines      = $lines
             }
-        } -ArgumentList $currentTestName, $prompt, $outputFile, $expectedSkills, $expectedResults, $dtFormat, $directoryPath, $timeoutSeconds, $flakyIssue
+        } -ArgumentList $currentTestName, $prompt, $outputFile, $expectedSkills, $expectedResults, $dtFormat, $directoryPath, $timeoutSeconds, $flakyIssue, $model
 
         $jobs += $job
     }

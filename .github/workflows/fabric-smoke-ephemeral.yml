@@ -38,6 +38,10 @@ on:
         description: 'Per-test wall-clock timeout in seconds. Default 900 (was 600). The 600s budget produced edge-oscillation: tests passing at 540-590s flipped to N under load variance run-to-run. 900s eliminates that.'
         required: false
         default: '900'
+      model:
+        description: 'AI model to pin via copilot CLI --model. Default claude-sonnet-4.5 for cost / cross-team parity. Override for ad-hoc cross-model runs.'
+        required: false
+        default: 'claude-sonnet-4.5'
 
 permissions:
   id-token: write   # required for Phase B (OIDC federation -> UAMI)
@@ -271,6 +275,7 @@ jobs:
           TEST_NAMES: ${{ github.event_name == 'schedule' && 'all' || inputs.test-names }}
           THROTTLE_LIMIT: ${{ inputs.throttle-limit || '10' }}
           TIMEOUT_SECONDS: ${{ inputs.timeout-seconds || '900' }}
+          MODEL: ${{ inputs.model || 'claude-sonnet-4.5' }}
           SMOKE_RESULTS_DIR: ${{ runner.temp }}/smoke-results
           # Copilot CLI reads this env var first (priority over GH_TOKEN/GITHUB_TOKEN).
           # We set both so any sub-shell spawned by the smoke runner inherits
@@ -313,6 +318,7 @@ jobs:
             -testName $env:TEST_NAMES `
             -throttleLimit $tl `
             -timeoutSeconds $ts `
+            -model $env:MODEL `
             -resultsDir $env:SMOKE_RESULTS_DIR `
             2>&1 | Tee-Object -FilePath "$env:SMOKE_RESULTS_DIR/smoke-run.log"
 

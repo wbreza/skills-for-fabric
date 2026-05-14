@@ -18,7 +18,9 @@ param(
     [Parameter(Mandatory = $false)]
     [int]$timeoutSeconds = 900,
     [Parameter(Mandatory = $false)]
-    [string]$resultsDir
+    [string]$resultsDir,
+    [Parameter(Mandatory = $false)]
+    [string]$model = "claude-sonnet-4.5"
 )
 
 $ErrorActionPreference = "Stop"
@@ -153,7 +155,7 @@ if ($setupInfo.eventhouse_name) {
 # -------------------------------------------------------------------
 Write-Host "`n=== Running smoke tests ===" -ForegroundColor Cyan
 
-$runnerArgs = @{ workspace = $workspaceName; throttleLimit = $throttleLimit; timeoutSeconds = $timeoutSeconds }
+$runnerArgs = @{ workspace = $workspaceName; throttleLimit = $throttleLimit; timeoutSeconds = $timeoutSeconds; model = $model }
 if ($testName) { $runnerArgs["testName"] = $testName }
 if ($resultsDir) { $runnerArgs["directoryPath"] = $resultsDir }
 
