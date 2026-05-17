@@ -6,15 +6,16 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-import sys
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-import coverage_enforcement
+import coverage_enforcement  # noqa: E402
 
 
 def write_file(path: Path, content: str) -> None:
@@ -362,6 +363,68 @@ class CoverageEnforcementTests(unittest.TestCase):
 
             self.assertEqual(report["overallStatus"], "FAILED")
             self.assertEqual(report["baseline"]["smoke"]["untrackedMissing"], ["omega-migration"])
+
+    def test_main_writes_degraded_report_when_git_fails(self) -> None:
+        """When `git diff base...HEAD` fails (e.g. no merge base for a conflicting fork PR),
+        `main()` must still write a parseable JSON report so downstream steps
+        can render a coherent failure instead of cascading on FileNotFoundError.
+        """
+        with tempfile.TemporaryDirectory() as temp_dir:
+            repo_root = Path(temp_dir)
+            init_repo(repo_root)
+            write_repo_state(
+                repo_root,
+                skills=["alpha-authoring-cli"],
+                smoke_skills=["alpha-authoring-cli"],
+                individual_eval_skills=["alpha-authoring-cli"],
+            )
+            run_git(repo_root, "add", ".")
+            run_git(repo_root, "commit", "-m", "base")
+
+            json_output = repo_root / "coverage-enforcement.json"
+            with mock.patch(
+                "sys.argv",
+                [
+                    "coverage_enforcement.py",
+                    "--repo-root",
+                    str(repo_root),
+                    "--base-ref",
+                    "definitely-not-a-real-ref",
+                    "--json-output",
+                    str(json_output),
+                    "--quiet",
+                ],
+            ):
+                exit_code = coverage_enforcement.main()
+
+            self.assertEqual(exit_code, 1)
+            self.assertTrue(json_output.is_file())
+            payload = json.loads(json_output.read_text(encoding="utf-8"))
+            self.assertEqual(payload["overallStatus"], "ERROR")
+            self.assertIn("error", payload)
+            self.assertTrue(payload["error"])
+            self.assertEqual(payload["baseRef"], "definitely-not-a-real-ref")
+            self.assertEqual(payload["changedSkills"], [])
+            self.assertEqual(payload["violations"], [])
+            self.assertFalse(payload["summary"]["validationResultsRequired"])
+
+    def test_build_degraded_report_shape_matches_downstream_consumers(self) -> None:
+        """The degraded report must include the keys the sticky-comment renderer
+        and `check_validation_results.py` read, so neither cascades on `KeyError`."""
+        degraded = coverage_enforcement.build_degraded_report(
+            base_ref="origin/main",
+            error_message="git diff failed: no merge base",
+        )
+        # Keys read by .github/workflows/quality-check.yml sticky comment renderer
+        self.assertIn("summary", degraded)
+        self.assertIn("validationResultsRequired", degraded["summary"])
+        self.assertIn("violationCount", degraded["summary"])
+        self.assertIn("changedSkillCount", degraded["summary"])
+        self.assertIn("changedSkills", degraded)
+        self.assertIn("violations", degraded)
+        # Keys read by check_validation_results.coverage_report_is_usable
+        self.assertEqual(degraded["overallStatus"], "ERROR")
+        self.assertIn("error", degraded)
 
 
 if __name__ == "__main__":

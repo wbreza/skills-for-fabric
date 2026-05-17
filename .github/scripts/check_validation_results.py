@@ -49,6 +49,46 @@ def load_json_file(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def coverage_report_is_usable(coverage_report: Any) -> bool:
+    """Return False when the coverage report indicates the upstream step failed."""
+    if not isinstance(coverage_report, Mapping):
+        return False
+    if coverage_report.get("overallStatus") == "ERROR":
+        return False
+    if "error" in coverage_report and coverage_report.get("error"):
+        return False
+    return True
+
+
+def build_skipped_validation_results_report(
+    *,
+    event_payload: Mapping[str, Any],
+    reason: str,
+    upstream_error: str | None = None,
+) -> dict[str, Any]:
+    """Build a validation-results report when upstream coverage data is unavailable."""
+    try:
+        pull_request_number, _ = extract_pull_request_context(event_payload)
+    except (ValueError, TypeError):
+        pull_request_number = 0
+    message = (
+        "Skipped: the coverage-enforcement step did not produce a usable report. "
+        f"{reason} See the 'Run coverage enforcement' step in this workflow run "
+        "for the underlying error."
+    )
+    report: dict[str, Any] = {
+        "status": "skipped",
+        "required": False,
+        "present": False,
+        "location": None,
+        "message": message,
+        "pullRequestNumber": pull_request_number,
+    }
+    if upstream_error:
+        report["upstreamError"] = upstream_error
+    return report
+
+
 def fetch_github_json(
     *,
     url: str,
@@ -273,8 +313,48 @@ def main() -> int:
     if args.event_path is None:
         raise SystemExit("Missing --event-path (or GITHUB_EVENT_PATH).")
 
-    coverage_report = load_json_file(args.coverage_report.resolve())
     event_payload = load_json_file(args.event_path.resolve())
+    coverage_report_path = args.coverage_report.resolve()
+
+    if not coverage_report_path.is_file():
+        report = build_skipped_validation_results_report(
+            event_payload=event_payload,
+            reason=f"`{coverage_report_path.name}` was not produced.",
+        )
+        write_json_report(args.json_output.resolve(), report)
+        print(report["message"])
+        print(f"JSON report saved to: {args.json_output.resolve()}")
+        return 0
+
+    try:
+        coverage_report = load_json_file(coverage_report_path)
+    except (json.JSONDecodeError, OSError) as exc:
+        report = build_skipped_validation_results_report(
+            event_payload=event_payload,
+            reason=f"`{coverage_report_path.name}` could not be parsed.",
+            upstream_error=str(exc),
+        )
+        write_json_report(args.json_output.resolve(), report)
+        print(report["message"])
+        print(f"JSON report saved to: {args.json_output.resolve()}")
+        return 0
+
+    if not coverage_report_is_usable(coverage_report):
+        upstream_error = None
+        if isinstance(coverage_report, Mapping):
+            upstream_error = (
+                str(coverage_report.get("error")) if coverage_report.get("error") else None
+            )
+        report = build_skipped_validation_results_report(
+            event_payload=event_payload,
+            reason="The upstream report is flagged as ERROR.",
+            upstream_error=upstream_error,
+        )
+        write_json_report(args.json_output.resolve(), report)
+        print(report["message"])
+        print(f"JSON report saved to: {args.json_output.resolve()}")
+        return 0
+
     pull_request_number, pull_request_body = extract_pull_request_context(event_payload)
     summary = coverage_report.get("summary", {})
     required = bool(summary.get("validationResultsRequired")) if isinstance(summary, Mapping) else False

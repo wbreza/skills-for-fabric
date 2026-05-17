@@ -63,6 +63,10 @@ jobs:
       id: coverage-base
       shell: bash
       run: |
+        # actions/checkout above used fetch-depth: 0 (full history of every branch).
+        # We refresh the base tip but deliberately avoid `--depth=1`, which would
+        # turn origin/<base> into a shallow ref and break merge-base lookup in
+        # `git diff base...HEAD` for branches that diverged a few commits ago.
         if [ "${{ github.event_name }}" = "pull_request" ]; then
           git fetch origin "${{ github.base_ref }}" --no-tags
           echo "base_ref=origin/${{ github.base_ref }}" >> "$GITHUB_OUTPUT"

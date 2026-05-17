@@ -180,6 +180,176 @@ class ValidationResultsCheckTests(unittest.TestCase):
             self.assertTrue(report["present"])
             self.assertEqual(report["location"], "PR body")
 
+    def test_coverage_report_is_usable_handles_error_states(self) -> None:
+        self.assertTrue(
+            validation_results_check.coverage_report_is_usable(
+                {"summary": {"validationResultsRequired": True}}
+            )
+        )
+        self.assertFalse(
+            validation_results_check.coverage_report_is_usable(
+                {"overallStatus": "ERROR", "error": "no merge base"}
+            )
+        )
+        self.assertFalse(
+            validation_results_check.coverage_report_is_usable(
+                {"overallStatus": "PASSED", "error": "fallback path triggered"}
+            )
+        )
+        self.assertFalse(validation_results_check.coverage_report_is_usable(None))
+        self.assertFalse(validation_results_check.coverage_report_is_usable([]))
+
+    def test_main_skips_when_coverage_report_is_missing(self) -> None:
+        """A missing coverage-enforcement.json (upstream step crashed) must
+        produce a `skipped` validation-results report and exit 0 instead of
+        cascading with FileNotFoundError. The upstream step's own non-zero
+        exit already signals failure to the aggregator.
+        """
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp_path = Path(temp_dir)
+            coverage_path = temp_path / "coverage-enforcement.json"
+            event_path = temp_path / "event.json"
+            output_path = temp_path / "validation-results.json"
+            event_path.write_text(
+                json.dumps(
+                    {
+                        "number": 197,
+                        "pull_request": {"number": 197, "body": "## Description\n"},
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            with mock.patch(
+                "sys.argv",
+                [
+                    "check_validation_results.py",
+                    "--coverage-report",
+                    str(coverage_path),
+                    "--event-path",
+                    str(event_path),
+                    "--repo",
+                    "owner/repo",
+                    "--api-url",
+                    "https://api.github.test",
+                    "--token",
+                    "token",
+                    "--json-output",
+                    str(output_path),
+                ],
+            ):
+                exit_code = validation_results_check.main()
+
+            self.assertEqual(exit_code, 0)
+            report = json.loads(output_path.read_text(encoding="utf-8"))
+            self.assertEqual(report["status"], "skipped")
+            self.assertFalse(report["required"])
+            self.assertFalse(report["present"])
+            self.assertEqual(report["pullRequestNumber"], 197)
+            self.assertIn("coverage-enforcement.json", report["message"])
+            self.assertIn("Run coverage enforcement", report["message"])
+
+    def test_main_skips_when_coverage_report_is_errored(self) -> None:
+        """A coverage-enforcement.json with overallStatus=ERROR (the degraded
+        report shape) must produce a `skipped` validation-results report and
+        exit 0. The upstream error is surfaced in `upstreamError`.
+        """
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp_path = Path(temp_dir)
+            coverage_path = temp_path / "coverage-enforcement.json"
+            event_path = temp_path / "event.json"
+            output_path = temp_path / "validation-results.json"
+            coverage_path.write_text(
+                json.dumps(
+                    {
+                        "overallStatus": "ERROR",
+                        "error": "git diff base...HEAD failed: no merge base",
+                        "summary": {"validationResultsRequired": False},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            event_path.write_text(
+                json.dumps(
+                    {
+                        "number": 197,
+                        "pull_request": {"number": 197, "body": "## Description\n"},
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            with mock.patch(
+                "sys.argv",
+                [
+                    "check_validation_results.py",
+                    "--coverage-report",
+                    str(coverage_path),
+                    "--event-path",
+                    str(event_path),
+                    "--repo",
+                    "owner/repo",
+                    "--api-url",
+                    "https://api.github.test",
+                    "--token",
+                    "token",
+                    "--json-output",
+                    str(output_path),
+                ],
+            ):
+                exit_code = validation_results_check.main()
+
+            self.assertEqual(exit_code, 0)
+            report = json.loads(output_path.read_text(encoding="utf-8"))
+            self.assertEqual(report["status"], "skipped")
+            self.assertFalse(report["required"])
+            self.assertEqual(report["upstreamError"], "git diff base...HEAD failed: no merge base")
+
+    def test_main_skips_when_coverage_report_is_malformed(self) -> None:
+        """A coverage-enforcement.json with invalid JSON must still produce a
+        `skipped` report and exit 0 instead of crashing.
+        """
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp_path = Path(temp_dir)
+            coverage_path = temp_path / "coverage-enforcement.json"
+            event_path = temp_path / "event.json"
+            output_path = temp_path / "validation-results.json"
+            coverage_path.write_text("not valid json {", encoding="utf-8")
+            event_path.write_text(
+                json.dumps(
+                    {
+                        "number": 197,
+                        "pull_request": {"number": 197, "body": "## Description\n"},
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            with mock.patch(
+                "sys.argv",
+                [
+                    "check_validation_results.py",
+                    "--coverage-report",
+                    str(coverage_path),
+                    "--event-path",
+                    str(event_path),
+                    "--repo",
+                    "owner/repo",
+                    "--api-url",
+                    "https://api.github.test",
+                    "--token",
+                    "token",
+                    "--json-output",
+                    str(output_path),
+                ],
+            ):
+                exit_code = validation_results_check.main()
+
+            self.assertEqual(exit_code, 0)
+            report = json.loads(output_path.read_text(encoding="utf-8"))
+            self.assertEqual(report["status"], "skipped")
+            self.assertIn("could not be parsed", report["message"])
+
 
 if __name__ == "__main__":
     unittest.main()

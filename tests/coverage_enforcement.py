@@ -607,14 +607,56 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def build_degraded_report(*, base_ref: str | None, error_message: str) -> dict[str, Any]:
+    """Build a degraded report when enforcement cannot run (e.g. git failure).
+
+    The shape mirrors the fields downstream consumers read (the sticky-comment
+    renderer in ``quality-check.yml`` and ``check_validation_results.py``) so
+    they can render a coherent message instead of cascading on a missing file.
+    """
+    return {
+        "generatedAt": datetime.now(timezone.utc).isoformat(),
+        "overallStatus": "ERROR",
+        "error": error_message,
+        "baseRef": base_ref,
+        "policy": None,
+        "changedSkills": [],
+        "summary": {
+            "skillCount": 0,
+            "changedSkillCount": 0,
+            "newSkillCount": 0,
+            "violationCount": 0,
+            "validationResultsRequired": False,
+        },
+        "baseline": None,
+        "violations": [],
+    }
+
+
 def main() -> int:
     """CLI entrypoint."""
     args = parse_args()
-    report = build_enforcement_report(
-        args.repo_root.resolve(),
-        base_ref=args.base_ref,
-        policy_path=args.policy_path,
-    )
+    try:
+        report = build_enforcement_report(
+            args.repo_root.resolve(),
+            base_ref=args.base_ref,
+            policy_path=args.policy_path,
+        )
+    except (RuntimeError, OSError) as exc:
+        error_message = str(exc)
+        degraded = build_degraded_report(base_ref=args.base_ref, error_message=error_message)
+        print(
+            f"ERROR: coverage enforcement could not run: {error_message}",
+            file=sys.stderr,
+        )
+        if args.json_output:
+            write_text_file(args.json_output.resolve(), json.dumps(degraded, indent=2))
+            print(
+                f"Degraded JSON report saved to: {args.json_output.resolve()}",
+                file=sys.stderr,
+            )
+        return 1
+
     text_report = render_text_report(report)
 
     if not args.quiet:
