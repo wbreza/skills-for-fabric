@@ -2,6 +2,7 @@
 Shared skill validation helpers used by the quality checker and pytest.
 """
 
+import math
 import re
 from pathlib import Path
 from typing import Any, Dict, Mapping, Optional, Sequence, Set, Tuple
@@ -30,6 +31,10 @@ DEFAULT_AMBIGUOUS_PATTERNS = [
     ("describe schema", ["describe schema", "describe", "schema", "describe columns"]),
     ("query", ["query", "run query", "execute query"]),
 ]
+
+# Trigger-overlap detector parameters (Sensei-inspired anti-trigger heuristic).
+TRIGGER_OVERLAP_DEFAULT_THRESHOLD = 0.5
+TRIGGER_OVERLAP_MIN_SET_SIZE = 3
 
 GENERAL_NAMING_PATTERNS = [
     r"^[a-z]+-authoring-[a-z]+$",
@@ -233,9 +238,17 @@ def analyze_structural_compliance(content: str, frontmatter: Mapping[str, Any], 
         "has_update_notice": False,
         "has_must_prefer_avoid": False,
         "has_examples": False,
+        "has_triggers_field": False,
         "code_blocks_tagged": True,
         "untagged_code_blocks": 0,
     }
+
+    description_text = _normalize_description(frontmatter.get("description", ""))
+    # Skill routers index on the explicit ``Triggers:`` field in the description.
+    # ``check_description_quality``'s loose word-match ("description mentions
+    # 'trigger' anywhere") accepts a far broader range, so we keep a dedicated
+    # structural check for the field itself.
+    checks["has_triggers_field"] = bool(re.search(r"Triggers?:\s*", description_text, re.IGNORECASE))
 
     if skill_name == "check-updates":
         checks["has_update_notice"] = True
@@ -430,3 +443,119 @@ def find_ambiguous_triggers(
             )
 
     return ambiguous
+
+
+# --------------------------------------------------------------------------- #
+# Sensei-inspired anti-trigger overlap detector (advisory; never blocks a PR).
+# Compares the ``Triggers:`` field token sets across skill pairs to surface
+# routing collisions the description-level Jaccard matrix cannot see.
+# Provenance: heuristic inspired by Azure/azure-sdk-tools .github/skills/sensei.
+# --------------------------------------------------------------------------- #
+
+def _extract_trigger_list_field(description: str) -> Set[str]:
+    """Extract the contents of the ``Triggers:`` field as a normalised token set.
+
+    Differs from ``_extract_triggers`` in that it only considers the explicit
+    ``Triggers:`` span — quoted phrases elsewhere in the description are ignored.
+    This is exactly the granularity the anti-trigger overlap detector needs.
+
+    The capture terminates at a real **sentence boundary** — a period followed
+    by whitespace, a newline, or end-of-string — so periods *inside* a trigger
+    (e.g. ``"v1.5 query"``, ``"Gen2.1 dataflow"``) do not truncate the field.
+    Prose appearing after the field (e.g. ``Triggers: "a", "b". Do NOT match
+    "c".``) is still cleanly excluded because the prose-ending period is also a
+    sentence boundary.
+    """
+    if not description:
+        return set()
+
+    match = re.search(
+        # ``.+?`` is non-greedy so the lookahead resolves at the first true
+        # sentence boundary, not at the first period anywhere.
+        r"Triggers?:\s*(.+?)(?:\.(?=\s|$)|$)",
+        description,
+        re.IGNORECASE | re.DOTALL,
+    )
+    if not match:
+        return set()
+
+    span = match.group(1)
+    triggers: Set[str] = set()
+
+    quoted = re.findall(r'"([^"]+)"', span)
+    if quoted:
+        for phrase in quoted:
+            phrase = phrase.strip().lower()
+            if len(phrase) > 2:
+                triggers.add(phrase)
+    else:
+        for phrase in span.split(","):
+            phrase = phrase.strip().strip("\"'.")
+            if len(phrase) > 2:
+                triggers.add(phrase.lower())
+
+    return triggers
+
+
+def find_trigger_overlap(
+    all_skills: Mapping[str, Mapping[str, Any]],
+    overlap_threshold: float = TRIGGER_OVERLAP_DEFAULT_THRESHOLD,
+    min_trigger_count: int = TRIGGER_OVERLAP_MIN_SET_SIZE,
+) -> Sequence[Dict[str, Any]]:
+    """Find pairs of skills whose ``Triggers:`` field token sets overlap.
+
+    Overlap = ``|A ∩ B| / min(|A|, |B|)`` — i.e. fraction of the smaller
+    skill's triggers that also appear in the larger skill. Pairs where either
+    set has fewer than ``min_trigger_count`` triggers are skipped to avoid
+    noisy single-trigger collisions. The ``check-updates`` utility skill is
+    excluded.
+
+    Returns a list of dicts sorted by descending overlap.
+    """
+    skill_triggers: Dict[str, Set[str]] = {}
+    for skill_name, skill_data in all_skills.items():
+        if skill_name == "check-updates":
+            continue
+        description = skill_data.get("description", "")
+        triggers = _extract_trigger_list_field(description)
+        if len(triggers) >= min_trigger_count:
+            skill_triggers[skill_name] = triggers
+
+    skill_names = sorted(skill_triggers.keys())
+    overlaps: list = []
+    for index, skill_a in enumerate(skill_names):
+        set_a = skill_triggers[skill_a]
+        for skill_b in skill_names[index + 1 :]:
+            set_b = skill_triggers[skill_b]
+            common = set_a & set_b
+            if not common:
+                continue
+            denom = min(len(set_a), len(set_b))
+            overlap = len(common) / denom if denom else 0.0
+            if overlap > overlap_threshold:
+                # Store the raw float; downstream renders (summary line,
+                # PR-comment template, ``reason`` string) all use ``math.ceil``
+                # on the percent so that the displayed % can never disagree
+                # with the ``> 0.5`` threshold decision. ``round()`` would
+                # rounding-half-to-even map e.g. 0.501 to "50%" while the
+                # pair was flagged for exceeding 50%; ceil keeps the display
+                # in the >50 band for every flagged pair.
+                overlap_pct = math.ceil(overlap * 100)
+                overlaps.append(
+                    {
+                        "skill1": skill_a,
+                        "skill2": skill_b,
+                        "overlap": overlap,
+                        "overlap_pct": overlap_pct,
+                        "shared_triggers": sorted(common),
+                        "skill1_trigger_count": len(set_a),
+                        "skill2_trigger_count": len(set_b),
+                        "reason": (
+                            f"{len(common)} of {denom} smaller-set triggers overlap "
+                            f"({overlap_pct}%) — may collide at routing time"
+                        ),
+                    }
+                )
+
+    overlaps.sort(key=lambda row: (-row["overlap"], row["skill1"], row["skill2"]))
+    return overlaps

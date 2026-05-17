@@ -10,10 +10,16 @@ import io
 from pathlib import Path
 from typing import Dict, Any
 
-# Fix Unicode output on Windows (cp1252 can't handle emoji)
-if sys.platform == 'win32':
-    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='replace')
-    sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding='utf-8', errors='replace')
+
+def _configure_windows_unicode_stdout():
+    """Wrap stdout/stderr in UTF-8 TextIOWrappers on Windows so emoji print.
+
+    Side-effecting and unsafe under pytest's stdout capture, so we only run it
+    when the script is executed directly (``main()``) and never on import.
+    """
+    if sys.platform == 'win32':
+        sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='replace')
+        sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding='utf-8', errors='replace')
 
 # Optional: requests for link validation
 try:
@@ -43,6 +49,7 @@ from skill_validation import (
     find_ambiguous_triggers,
     find_duplicate_triggers,
     find_semantic_conflicts,
+    find_trigger_overlap,
     load_skill_document,
 )
 
@@ -62,6 +69,7 @@ class QualityChecker:
             'semantic_conflicts': [],
             'duplicate_triggers': [],
             'ambiguous_triggers': [],  # New: semantically similar triggers across skills
+            'trigger_overlaps': [],    # Sensei-inspired: Triggers: field set overlap between skill pairs
             'broken_references': [],
             'common_infra_issues': [],
             'structural_issues': [],
@@ -111,7 +119,19 @@ class QualityChecker:
         ambiguous = find_ambiguous_triggers(self.all_skills)
         self.results['ambiguous_triggers'].extend(ambiguous)
         self.results['warning_count'] += len(ambiguous)
-    
+
+    def check_trigger_overlap(self):
+        """Sensei-inspired heuristic: report skill pairs whose ``Triggers:`` field
+        token sets overlap by more than the threshold.
+
+        Stored under a dedicated ``trigger_overlaps`` results key (not the
+        CRITICAL-only ``semantic_conflicts`` array) so the existing
+        recommendations logic keeps its severity contract. WARNING severity:
+        never blocks merge."""
+        overlaps = find_trigger_overlap(self.all_skills)
+        self.results['trigger_overlaps'].extend(overlaps)
+        self.results['warning_count'] += len(overlaps)
+
     def check_cross_references(self, content: str, skill_path: Path, skill_name: str):
         """Check that relative paths in markdown links exist."""
         # Find markdown links: [text](path)
@@ -203,7 +223,21 @@ class QualityChecker:
                 'message': 'Missing examples section or code examples'
             })
             self.results['warning_count'] += 1
-        
+
+        # Skill routers index on the explicit ``Triggers:`` field. The
+        # ``check-updates`` utility skill is exempt because its description is
+        # intentionally lean.
+        if not checks.get('has_triggers_field') and skill_name != 'check-updates':
+            self.results['structural_issues'].append({
+                'skill': skill_name,
+                'severity': 'WARNING',
+                'message': (
+                    "Description missing explicit 'Triggers:' field -- "
+                    "skill routers index on this; add a comma-separated trigger phrase list."
+                )
+            })
+            self.results['warning_count'] += 1
+
         if untagged > 0:
             self.results['content_warnings'].append({
                 'skill': skill_name,
@@ -311,7 +345,7 @@ class QualityChecker:
                 'message': issue
             })
             self.results['warning_count'] += 1
-    
+
     def check_naming_convention(self, skill_name: str):
         """Check skill naming follows conventions."""
         naming = analyze_naming_convention(skill_name)
@@ -513,6 +547,19 @@ class QualityChecker:
                 'impact': 'High similarity causes ambiguous routing'
             })
 
+        # Sensei-inspired: trigger-set overlap pairs (WARNING; never block).
+        for overlap in self.results.get('trigger_overlaps', []):
+            recommendations.append({
+                'severity': 'WARNING',
+                'skill': f"{overlap['skill1']} & {overlap['skill2']}",
+                'category': 'trigger_overlap',
+                'message': (
+                    f"{overlap['overlap_pct']}% trigger-set overlap "
+                    f"(shared: {', '.join(overlap['shared_triggers'][:3])})"
+                ),
+                'impact': 'May cause routing collisions; review whether overlap is intentional'
+            })
+
         for issue in self.results['common_infra_issues']:
             recommendations.append({
                 'severity': 'CRITICAL',
@@ -568,6 +615,7 @@ class QualityChecker:
         self.check_semantic_disambiguation()
         self.check_trigger_uniqueness()
         self.check_semantic_trigger_ambiguity()
+        self.check_trigger_overlap()
         self.build_similarity_matrix()
         
         # Determine overall status
@@ -602,7 +650,17 @@ class QualityChecker:
             for amb in self.results['ambiguous_triggers']:
                 skills_str = ', '.join([s['skill'] for s in amb['skills']])
                 print(f"   | {amb['trigger_phrase']:<20} | {skills_str:<50} | {len(amb['skills'])} skills |")
-        
+
+        if self.results['trigger_overlaps']:
+            print(f"\n⚠️  Trigger-set overlaps (Sensei heuristic): {len(self.results['trigger_overlaps'])}")
+            for overlap in self.results['trigger_overlaps']:
+                shared = ', '.join(f'"{t}"' for t in overlap['shared_triggers'][:3])
+                more = '' if len(overlap['shared_triggers']) <= 3 else f' (+{len(overlap["shared_triggers"]) - 3} more)'
+                print(
+                    f"   - {overlap['skill1']} <-> {overlap['skill2']}: "
+                    f"{overlap['overlap_pct']}% overlap; shared: {shared}{more}"
+                )
+
         # Print similarity matrix
         if 'similarity_matrix' in self.results and self.results['similarity_matrix']:
             matrix_data = self.results['similarity_matrix']
@@ -735,6 +793,7 @@ class QualityChecker:
 
 def main():
     """Main entry point for CI/CD pipeline."""
+    _configure_windows_unicode_stdout()
     checker = QualityChecker()
     
     try:

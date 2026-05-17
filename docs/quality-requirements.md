@@ -25,6 +25,7 @@ Every skill must pass quality checks before merging. The quality checker validat
 | Update notice blockquote | ✅ Critical (except check-updates) | Blocks PR |
 | Markdown files are valid UTF-8 and free of high-confidence mojibake markers | ✅ Critical | Blocks PR |
 | Generic auth/token/sqlcmd setup guidance must reference `common/` | ✅ Critical | Blocks PR |
+| Explicit `Triggers:` field in description (except check-updates) | ⚠️ Warning | Review recommended |
 | Must/Prefer/Avoid sections | ⚠️ Warning | Review recommended |
 | Examples section | ⚠️ Warning | Review recommended |
 | Code blocks with language tags | ⚠️ Warning | Review recommended |
@@ -104,6 +105,47 @@ Triggers: "query", "sql", "explore"
 
 # ✅ Specific: routes correctly
 Triggers: "T-SQL query", "query warehouse with sqlcmd", "explore warehouse schema"
+```
+
+### Anti-Trigger Overlap (advisory)
+
+A Sensei-inspired heuristic compares the `Triggers:` field token sets of every skill pair. Pairs whose smaller trigger set is more than half-contained in the other (`|A ∩ B| / min(|A|, |B|) > 0.5`) are reported as `trigger_overlaps` in `quality-report.json`.
+
+| Setting | Default |
+|---|---|
+| Threshold | overlap > 0.5 |
+| Minimum trigger-set size | 3 (smaller sets are skipped to avoid noise) |
+| Severity | WARNING — never blocks merge |
+| Storage | top-level `trigger_overlaps` (separate from `semantic_conflicts` so the existing CRITICAL contract is preserved) |
+
+A reported overlap is **signal**, not a failure: two skills may legitimately cover the same domain. Treat each pair as a prompt to verify the routing intent.
+
+The existing `find_ambiguous_triggers` check runs at the *phrase* granularity (single trigger matches multiple skills). `find_trigger_overlap` runs at the *set* granularity. The whole-description Jaccard similarity matrix runs at the *prose* granularity. All three are useful at different layers — `find_trigger_overlap` catches near-duplicate trigger sets the prose-level matrix demonstrably misses.
+
+Provenance: inspired by the [Sensei skill auto-improver](https://github.com/Azure/azure-sdk-tools/tree/main/.github/skills/sensei). We intentionally adopt only the anti-trigger detector — not the Ralph loop, autonomous mutation, or a description-rubric scorer (the original PR shipped a 5-axis rubric too, but the stylistic axes produced false positives against legitimate descriptions; the one structural axis was folded into the `has_triggers_field` check below).
+
+### Triggers Field Required (warning)
+
+Every skill description (except `check-updates`) must include an explicit `Triggers:` field -- skill routers index on it directly. A description that says "the user can trigger this skill when ..." in prose **does not** satisfy this check; the field must be present verbatim.
+
+The check accepts both the plural `Triggers:` (preferred, used everywhere in this doc) and the legacy singular `Trigger:` (a few older skills still use it). Both pass the check; new skills should use the plural form.
+
+```yaml
+# Good (preferred plural form)
+description: >
+  Execute T-SQL against Fabric Data Warehouse.
+  Use when the user wants to run queries.
+  Triggers: "create warehouse table", "load from ADLS", "COPY INTO".
+
+# Also accepted (legacy singular form, present in a few older skills)
+description: >
+  Execute T-SQL against Fabric Data Warehouse.
+  Trigger: "create warehouse table", "load from ADLS", "COPY INTO".
+
+# Missing field -- emits structural WARNING
+description: >
+  Execute T-SQL against Fabric Data Warehouse. The agent should
+  trigger this skill when the user wants to query a warehouse.
 ```
 
 ## Token Size Limits
