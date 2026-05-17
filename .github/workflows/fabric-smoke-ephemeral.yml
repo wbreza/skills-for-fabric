@@ -308,8 +308,13 @@ jobs:
           if (-not $spAppId)      { Write-Error "SP_APP_ID env var is empty after trim";      exit 1 }
           if (-not $spCertPath)   { Write-Error "SP_CERT_PATH env var is empty after trim";   exit 1 }
           if (-not $spObjectId)   { Write-Error "SP_OBJECT_ID env var is empty after trim";   exit 1 }
-          # The trailing `2>&1 | Tee-Object` captures stdout+stderr to a known file under
-          # SMOKE_RESULTS_DIR. The downstream failure-summary + rotation-detector steps read it.
+          # The trailing `*>&1 | Tee-Object` captures all PowerShell streams
+          # (1=success, 2=error, 3=warning, 4=verbose, 5=debug, 6=information)
+          # into the log file. We specifically need stream 6 (information)
+          # because tests/testFabricSkills.ps1 uses Write-Host to emit the
+          # per-test "=== Running test: ...", "Found skill: ...", and "Test
+          # result: Y/F/N" lines that the translator parses for telemetry
+          # enrichment. `2>&1` alone would miss those.
           ./tests/run-smoke-tests.ps1 `
             -tenant $tenantDomain `
             -spLogin $spAppId `
@@ -320,7 +325,63 @@ jobs:
             -timeoutSeconds $ts `
             -model $env:MODEL `
             -resultsDir $env:SMOKE_RESULTS_DIR `
-            2>&1 | Tee-Object -FilePath "$env:SMOKE_RESULTS_DIR/smoke-run.log"
+            *>&1 | Tee-Object -FilePath "$env:SMOKE_RESULTS_DIR/smoke-run.log"
+
+      # -----------------------------------------------------------------
+      # Translate the smoke runner's flat testsResults.json into the
+      # schema-compliant tree documented in docs/skill-test-result-schema.md
+      # (per-skill area, with per-test-case subdirectories). Also emits a
+      # leadership-readable per-skill rollup markdown which is appended to
+      # the workflow's job-summary at the top (before the existing
+      # per-failure detail section).
+      # -----------------------------------------------------------------
+      - name: Translate smoke results to schema-compliant tree
+        if: always() && steps.gate.outputs.ready == 'true'
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $temp = $env:RUNNER_TEMP
+          $resultFiles = Get-ChildItem $temp -Recurse -Filter "testsResults.json" -ErrorAction SilentlyContinue |
+                         Sort-Object LastWriteTime -Descending
+          if (-not $resultFiles) {
+              Write-Host "::warning::No testsResults.json found under $temp — skipping schema translation."
+              exit 0
+          }
+          $latest = $resultFiles[0]
+          $resultsDir = $latest.Directory.FullName
+          $schemaRoot = Join-Path $temp 'smoke-results-schema'
+          $rollupPath = Join-Path $temp 'smoke-per-skill-rollup.md'
+          $runId = "${{ github.run_id }}-${{ github.run_attempt }}"
+          # Locate the streaming smoke-run.log written by the "Run smoke as
+          # service principal" step's Tee-Object. The log is written to
+          # ${env:SMOKE_RESULTS_DIR}/smoke-run.log in the previous step, but
+          # SMOKE_RESULTS_DIR is scoped to that step's env: block (per the
+          # GitHub Actions composite-action env-scoping rules). Instead of
+          # re-deriving the path, do a recursive search under RUNNER_TEMP
+          # which is guaranteed-shared across steps.
+          $smokeLogCandidates = Get-ChildItem $temp -Recurse -Filter 'smoke-run.log' -ErrorAction SilentlyContinue |
+                                Sort-Object LastWriteTime -Descending
+          $smokeLog = if ($smokeLogCandidates) { $smokeLogCandidates[0].FullName } else { $null }
+          if ($smokeLog) {
+              Write-Host "Found smoke-run.log: $smokeLog"
+          } else {
+              Write-Host "::warning::smoke-run.log not found; testResults.json will degrade to {isPass, message} only."
+          }
+          ./.github/scripts/smoke-results-to-schema.ps1 `
+              -ResultsJsonPath $latest.FullName `
+              -OutputsDir $resultsDir `
+              -TestsJsonPath './tests/tests.json' `
+              -OutputRoot $schemaRoot `
+              -RunId $runId `
+              -SummaryMarkdownPath $rollupPath `
+              -SmokeRunLogPath $smokeLog
+          # Prepend the per-skill rollup to GITHUB_STEP_SUMMARY so leadership
+          # sees the rollup at the top of the run page (before the per-failure
+          # detail emitted by the next step).
+          if (Test-Path $rollupPath) {
+              Get-Content $rollupPath -Raw | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+              "`n" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          }
 
       # -----------------------------------------------------------------
       # Per-failure summary in the workflow log itself (no artifact-download
@@ -488,3 +549,17 @@ jobs:
             ${{ runner.temp }}/**/testsResults.json
           if-no-files-found: warn
           retention-days: 30
+
+      # -----------------------------------------------------------------
+      # Schema-compliant artifact, consumed by the lightweight dashboard
+      # aggregator (forthcoming). Separate from the raw artifact above so
+      # the aggregator can pull just the documented schema files.
+      # -----------------------------------------------------------------
+      - name: Upload schema-compliant smoke results
+        if: always() && steps.gate.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-results-schema-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/smoke-results-schema/**
+          if-no-files-found: warn
+          retention-days: 90

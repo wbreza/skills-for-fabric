@@ -80,24 +80,28 @@
   },
   {
     "name": "dataflows-authoring-list-supported-connection-types",
+    "area": "dataflows",
     "prompt": "I want to create a SQL connection programmatically for my Fabric dataflow. List the supported connection types from the Fabric REST API, find the SQL entry, and tell me which connectionDetails.parameters and credentialDetails.credentials.credentialType values are valid for a cloud SQL connection.",
     "expectedSkills": ["dataflows-authoring-cli"],
     "expectedResults": ["supportedConnectionTypes", "credentialType"]
   },
   {
     "name": "dataflows-authoring-preview-mashup-before-save",
+    "area": "dataflows",
     "prompt": "I'm authoring a Power Query M change to my Dataflow Gen2 in the {{WORKSPACE}} workspace. Before I call updateDefinition, I want to preview the candidate customMashupDocument against the bound connections to make sure the M evaluates correctly. Walk me through the executeQuery preview step and what to inspect in the response before I save. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
     "expectedSkills": ["dataflows-authoring-cli"],
     "expectedResults": ["executeQuery", "customMashupDocument", "section Section1", "updateDefinition"]
   },
   {
     "name": "dataflows-authoring-create-body-shape",
+    "area": "dataflows",
     "prompt": "Show me the exact az rest CLI command to create a Dataflow Gen2 named 'eval_authoring_basic' in the {{WORKSPACE}} workspace via POST /v1/workspaces/{workspaceId}/dataflows, including the full request body shape with mashup.pq, queryMetadata.json, and .platform parts. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
     "expectedSkills": ["dataflows-authoring-cli"],
     "expectedResults": ["definition", "parts", "InlineBase64", "mashup.pq", "queryMetadata.json"]
   },
   {
     "name": "dataflows-authoring-refresh-pattern",
+    "area": "dataflows",
     "prompt": "Show me the exact CLI commands to trigger a refresh of a Dataflow Gen2 in the {{WORKSPACE}} workspace, capture the operation Location header from the 202 response, and poll until completion. Provide both bash and PowerShell. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
     "expectedSkills": ["dataflows-authoring-cli"],
     "expectedResults": ["jobs/instances", "jobType=Refresh", "Location"]
@@ -111,6 +115,7 @@
   },
   {
     "name": "dataflows-consumption-query-execution",
+    "area": "dataflows",
     "prompt": "In the {{WORKSPACE}} workspace, find the dataflow named 'eval_smoke_dataflow' and execute one of its queries using the executeQuery endpoint. Parse the Apache Arrow binary response and show me the number of rows returned and the column names. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
     "expectedSkills": ["dataflows-consumption-cli"],
     "expectedResults": ["executeQuery", "Arrow", "rows", "Name", "Value"],
@@ -118,6 +123,7 @@
   },
   {
     "name": "dataflows-consumption-query-with-custom-m",
+    "area": "dataflows",
     "prompt": "In the {{WORKSPACE}} workspace, find a Dataflow Gen2 and execute a custom M query that filters or transforms the data. Show me how to use the executeQuery endpoint with a customMashupDocument parameter. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
     "expectedSkills": ["dataflows-consumption-cli"],
     "expectedResults": ["customMashupDocument", "executeQuery"]
@@ -181,12 +187,14 @@
   },
   {
     "name": "synapse-migration-routing",
+    "area": "synapse-migration",
     "prompt": "I want to migrate a Synapse Analytics workspace to Fabric. The workspace has 2 Spark pools, 5 notebooks, and 3 Spark Job Definitions. Walk me through the migration phases and what needs to happen in each phase.",
     "expectedSkills": ["synapse-migration"],
     "expectedResults": ["Phase 0", "Spark Pool", "Environment", "Phase 1", "Phase 2"]
   },
   {
     "name": "synapse-migration-lake-database-routing",
+    "area": "synapse-migration",
     "prompt": "I need to migrate Synapse Lake Databases to Fabric Lakehouses. The databases have managed and external tables pointing to ADLS Gen2. How do I migrate the metadata and set up shortcuts?",
     "expectedSkills": ["synapse-migration"],
     "expectedResults": ["Lake Database", "Lakehouse", "shortcut"]

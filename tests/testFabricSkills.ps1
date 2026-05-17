@@ -15,6 +15,9 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+# Load Copilot session telemetry helper (for per-test token usage capture).
+. (Join-Path $PSScriptRoot "copilot-session-telemetry.ps1")
+
 # Validate -throttleLimit. A value < 1 makes the parallel-jobs throttling loop
 # (`while ... -ge $throttleLimit`) never progress and the run hangs indefinitely.
 if ($throttleLimit -lt 1) {
@@ -105,6 +108,9 @@ try {
     $dtFormat = "yyyy-MM-dd HH:mm:ss.fff"
     $allTestsStart = Get-Date
     Write-Host "Parallel throttle limit: $throttleLimit (concurrent copilot processes)" -ForegroundColor Cyan
+    # Pass the path to copilot-session-telemetry.ps1 into each thread job so the
+    # job can re-dot-source it in its own runspace.
+    $telemetryHelperPath = Join-Path $PSScriptRoot "copilot-session-telemetry.ps1"
 
     # Thread-safe collections for results and output
     $resultsBag = [System.Collections.Concurrent.ConcurrentBag[hashtable]]::new()
@@ -136,19 +142,27 @@ try {
         }
 
         $job = Start-ThreadJob -ScriptBlock {
-            param($testName, $prompt, $outputFile, $expectedSkills, $expectedResults, $dtFormat, $dirPath, $timeoutSeconds, $flakyIssue, $model)
+            param($testName, $prompt, $outputFile, $expectedSkills, $expectedResults, $dtFormat, $dirPath, $timeoutSeconds, $flakyIssue, $model, $telemetryHelperPath)
 
             $testStart = Get-Date
             $lines = @()
             $errorMsg = $null
             $timedOut = $false
 
+            # Generate a deterministic session ID per test so the runner can
+            # read the exact Copilot session events.jsonl after completion to
+            # capture token usage. Pattern borrowed from
+            # tests/run-full-tests.ps1::Invoke-CopilotMonitored which uses
+            # `--resume=<guid>` to pin the session ID.
+            $sessionId = [System.Guid]::NewGuid().ToString()
+
             # Run copilot as a separate process with a timeout.
             # --model pins the AI model so CI runs are reproducible and comparable across runs.
+            # --resume=<id> pins the session ID so per-test telemetry can be read back.
             $modelFlag = if ([string]::IsNullOrWhiteSpace($model)) { "" } else { "--model `"$model`" " }
             try {
                 $proc = Start-Process -FilePath "cmd.exe" `
-                    -ArgumentList "/c", "copilot --yolo $modelFlag-p `"$prompt`" > `"$outputFile`" 2>&1" `
+                    -ArgumentList "/c", "copilot --yolo --resume=$sessionId $modelFlag-p `"$prompt`" > `"$outputFile`" 2>&1" `
                     -NoNewWindow -PassThru
                 if (-not $proc.WaitForExit($timeoutSeconds * 1000)) {
                     $timedOut = $true
@@ -238,13 +252,58 @@ try {
             $resultColor = switch ($passed) { "Y" { "Green" } "F" { "Yellow" } default { "Red" } }
             $lines += @{ Text = "  Test result: $passed"; Color = $resultColor }
 
+            # Best-effort: read Copilot session telemetry for per-test token
+            # usage. Re-dot-source the helper inside the thread job (each
+            # ThreadJob has its own runspace).
+            $tokenUsage = $null
+            try {
+                if ($telemetryHelperPath -and (Test-Path $telemetryHelperPath)) {
+                    . $telemetryHelperPath
+                    $telemetry = Get-CopilotSessionTelemetry -SessionId $sessionId -MaxWaitSeconds 5
+                    if ($telemetry -and $telemetry.found -and $telemetry.tokenUsage) {
+                        $tu = $telemetry.tokenUsage
+                        # session-shutdown event records cumulative totals.
+                        # Map to the schema's token-summary.jsonl field names
+                        # (inputTokens/outputTokens/cacheReadTokens/cacheWriteTokens).
+                        # The Copilot CLI shutdown event uses different names;
+                        # see tests/copilot-session-telemetry.ps1 for the raw
+                        # shape. We map conservatively: input = systemTokens +
+                        # conversationTokens + toolDefinitionsTokens (the
+                        # prompt-side budget), output = currentTokens minus the
+                        # prompt-side (rough; CLI doesn't break down completion
+                        # tokens explicitly), cache counters default to 0 when
+                        # the shutdown event doesn't carry them.
+                        $inputTokens  = 0
+                        $outputTokens = 0
+                        if ($null -ne $tu.systemTokens)          { $inputTokens += [int]$tu.systemTokens }
+                        if ($null -ne $tu.conversationTokens)    { $inputTokens += [int]$tu.conversationTokens }
+                        if ($null -ne $tu.toolDefinitionsTokens) { $inputTokens += [int]$tu.toolDefinitionsTokens }
+                        if ($null -ne $tu.currentTokens) {
+                            $outputTokens = [Math]::Max(0, [int]$tu.currentTokens - $inputTokens)
+                        }
+                        $tokenUsage = @{
+                            inputTokens       = $inputTokens
+                            outputTokens      = $outputTokens
+                            cacheReadTokens   = 0
+                            cacheWriteTokens  = 0
+                            totalApiDurationMs = $tu.totalApiDurationMs
+                            sessionId         = $sessionId
+                        }
+                    }
+                }
+            } catch {
+                # Telemetry capture is best-effort; never fail a test on it.
+                $lines += @{ Text = "  (telemetry capture skipped: $($_.Exception.Message))"; Color = "DarkGray" }
+            }
+
             return @{
                 TestName   = $testName
                 Passed     = $passed
                 FlakyIssue = $flakyIssue
                 Lines      = $lines
+                TokenUsage = $tokenUsage
             }
-        } -ArgumentList $currentTestName, $prompt, $outputFile, $expectedSkills, $expectedResults, $dtFormat, $directoryPath, $timeoutSeconds, $flakyIssue, $model
+        } -ArgumentList $currentTestName, $prompt, $outputFile, $expectedSkills, $expectedResults, $dtFormat, $directoryPath, $timeoutSeconds, $flakyIssue, $model, $telemetryHelperPath
 
         $jobs += $job
     }
@@ -276,6 +335,9 @@ try {
                         }
                         if ($jobResult.FlakyIssue) {
                             $resultEntry.flakyIssue = $jobResult.FlakyIssue
+                        }
+                        if ($jobResult.TokenUsage) {
+                            $resultEntry.tokenUsage = $jobResult.TokenUsage
                         }
                         $results += $resultEntry
                     }

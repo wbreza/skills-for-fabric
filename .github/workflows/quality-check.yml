@@ -9,6 +9,7 @@ on:
       - '.github/skill-ownership.yml'
       - '.github/scripts/check_validation_results.py'
       - '.github/scripts/generate_skill_catalog.py'
+      - '.github/scripts/build-dashboard.py'
       - '.github/PULL_REQUEST_TEMPLATE/*.md'
       - '.github/workflows/*.py'
       - '.github/workflows/*.yml'
@@ -24,6 +25,7 @@ on:
       - '.github/skill-ownership.yml'
       - '.github/scripts/check_validation_results.py'
       - '.github/scripts/generate_skill_catalog.py'
+      - '.github/scripts/build-dashboard.py'
       - '.github/workflows/*.py'
       - '.github/workflows/*.yml'
       - 'docs/skill-catalog.md'
@@ -90,7 +92,7 @@ jobs:
       id: coverage-unit-tests
       continue-on-error: true
       run: |
-        python -m unittest tests/test_coverage_gap_report.py tests/test_coverage_enforcement.py tests/test_validation_results_check.py -v
+        python -m unittest tests/test_coverage_gap_report.py tests/test_coverage_enforcement.py tests/test_validation_results_check.py tests/test_build_dashboard.py -v
 
     - name: Run ownership manifest validation
       id: ownership

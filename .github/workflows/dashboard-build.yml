@@ -1,0 +1,194 @@
+name: Build smoke dashboard
+
+# Aggregates recent `smoke-results-schema-*` artifacts (produced by
+# `fabric-smoke-ephemeral.yml`) into a static HTML dashboard. The output is
+# uploaded as a workflow artifact (`smoke-dashboard-html`) viewable in this
+# workflow's run page.
+#
+# The dashboard is deliberately delivered as an artifact (not a stable URL):
+# - the repo is internal, and a GitHub Pages site is publicly discoverable by
+#   URL even for internal repos; we don't want to expose test result data
+#   (workspace IDs, error messages, agent trajectories) without an explicit
+#   decision.
+# - artifact-only is reversible: a future PR can add an `actions/deploy-pages`
+#   step (commented out below as a template) once the team decides on the
+#   right surface (GH Pages with link-only access, SharePoint, internal SWA,
+#   Power BI workspace, etc.).
+
+on:
+  # Re-aggregate after every smoke run finishes (success OR failure).
+  workflow_run:
+    workflows: ["Fabric Smoke (Shared Test Tenant)"]
+    types: [completed]
+  # Daily recompute so the dashboard reflects the rolling 30-day window even
+  # when smoke didn't run in the last 24 hours.
+  schedule:
+    - cron: '17 6 * * *'   # 06:17 UTC daily
+  # Manual rebuild.
+  workflow_dispatch:
+    inputs:
+      window-days:
+        description: 'Aggregation window in days'
+        required: false
+        default: '30'
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build:
+    name: Build dashboard from recent smoke artifacts
+    runs-on: ubuntu-latest
+    if: github.repository == 'gim-home/skills-for-fabric'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # ------------------------------------------------------------------
+      # Discover recent smoke workflow runs and download their schema
+      # artifacts. We restrict to runs from the last `window-days * 2` days
+      # to bound the download (most runs older than window-days won't be
+      # rendered anyway).
+      # ------------------------------------------------------------------
+      - name: Download recent smoke schema artifacts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WINDOW_DAYS: ${{ github.event.inputs.window-days || '30' }}
+        run: |
+          set -euo pipefail
+          window_days="${WINDOW_DAYS:-30}"
+          # Fetch downloads up to 2x window for safety (artifacts may pre-date the schema work).
+          fetch_horizon=$(( window_days * 2 ))
+          mkdir -p artifacts-in
+          echo "Listing smoke workflow runs (limit 200, last $fetch_horizon days)..."
+          cutoff=$(date -u -d "-$fetch_horizon days" '+%Y-%m-%dT%H:%M:%SZ')
+          # List smoke runs newer than cutoff. Restrict to the default branch
+          # so ad-hoc feature-branch smoke runs don't pollute the team
+          # dashboard (reviewer caught this; otherwise an unmerged PR's smoke
+          # would mix into the published trend).
+          # Do NOT swallow gh CLI failures with `|| true`: an auth/rate-limit
+          # error would silently produce an empty dashboard. Let the command
+          # fail; the empty-runs case is handled by the explicit zero-line
+          # check below.
+          default_branch=$(gh api "repos/${{ github.repository }}" --jq '.default_branch')
+          gh run list \
+            --workflow fabric-smoke-ephemeral.yml \
+            --branch "$default_branch" \
+            --limit 200 \
+            --json databaseId,createdAt,conclusion \
+            --jq "[.[] | select(.createdAt > \"$cutoff\") | .databaseId] | unique | join(\"\n\")" \
+            > run-ids.txt
+
+          if [ ! -s run-ids.txt ]; then
+            echo "No smoke runs found on $default_branch in the last $fetch_horizon days. Empty dashboard expected."
+            exit 0
+          fi
+
+          echo "Found $(wc -l < run-ids.txt) recent smoke run(s) on $default_branch. Downloading schema artifacts..."
+          while IFS= read -r run_id; do
+            [ -z "$run_id" ] && continue
+            # Check the run's artifact list first. We must distinguish three cases:
+            #   (a) success + has matching artifact  -> download
+            #   (b) success + no matching artifact   -> skip (legacy pre-schema run)
+            #   (c) API/permission/transient failure -> fail the step
+            # Using `|| true` to suppress stderr collapses (b) and (c) into the
+            # same code path and can hide auth/rate-limit failures behind an
+            # empty dashboard. Capture the call into a tempfile, propagate
+            # non-zero exit codes, and only treat an empty result as case (b).
+            artifacts_file=$(mktemp)
+            if ! gh api "repos/${{ github.repository }}/actions/runs/$run_id/artifacts" \
+                --jq '.artifacts[] | select(.name | startswith("smoke-results-schema-")) | .name' \
+                > "$artifacts_file"; then
+              echo "::error::gh api failed listing artifacts for run $run_id (auth/rate-limit/transient). Aborting."
+              rm -f "$artifacts_file"
+              exit 1
+            fi
+            artifacts_json=$(cat "$artifacts_file")
+            rm -f "$artifacts_file"
+            if [ -z "$artifacts_json" ]; then
+              echo "  Run $run_id: no smoke-results-schema-* artifact (legacy/skipped)."
+              continue
+            fi
+            echo "  Run $run_id: downloading schema artifact..."
+            gh run download "$run_id" \
+              --pattern 'smoke-results-schema-*' \
+              --dir "artifacts-in/run-$run_id"
+          done < run-ids.txt
+
+          echo
+          echo "Downloaded schema artifacts:"
+          find artifacts-in -name 'testResults.json' -printf '  %p\n' | head -n 30 || true
+          total_results=$(find artifacts-in -name 'testResults.json' | wc -l)
+          echo "Total testResults.json files: $total_results"
+
+      - name: Run aggregator -> static HTML
+        env:
+          WINDOW_DAYS: ${{ github.event.inputs.window-days || '30' }}
+        run: |
+          set -euo pipefail
+          mkdir -p dashboard-out
+          python ./.github/scripts/build-dashboard.py \
+            --input-root ./artifacts-in \
+            --output-dir ./dashboard-out \
+            --repo "${{ github.repository }}" \
+            --window-days "${WINDOW_DAYS:-30}"
+          echo "Generated $(wc -c < dashboard-out/index.html) bytes of HTML."
+
+      - name: Append rollup to workflow summary
+        env:
+          WINDOW_DAYS: ${{ github.event.inputs.window-days || '30' }}
+        run: |
+          set -euo pipefail
+          # Emit a short summary into the workflow's job summary page so the
+          # link to the artifact is one click away from the team.
+          {
+            echo "## Smoke dashboard built"
+            echo
+            echo "Static HTML uploaded as the **smoke-dashboard-html** artifact below."
+            echo "Open it locally in a browser, or download via:"
+            echo
+            echo '```bash'
+            echo "gh run download ${{ github.run_id }} --name smoke-dashboard-html"
+            echo '```'
+            echo
+            echo "Window: ${WINDOW_DAYS:-30} days. Source: \`.github/scripts/build-dashboard.py\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload dashboard artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-dashboard-html
+          path: dashboard-out/
+          if-no-files-found: warn
+          retention-days: 90
+
+      # ------------------------------------------------------------------
+      # FUTURE: enable a stable URL via GitHub Pages.
+      #
+      # Requires (a) repo-settings change: Pages > Source = GitHub Actions,
+      # (b) explicit decision on whether the rendered data is OK to expose
+      # at a publicly-discoverable URL (test names, pass/fail counts, agent
+      # error messages may leak workspace IDs and internal-tenant details).
+      #
+      # When enabled, uncomment the two steps below and add to the
+      # `permissions:` block above:
+      #     pages: write
+      #     id-token: write
+      #
+      # - name: Configure Pages
+      #   uses: actions/configure-pages@v5
+      # - name: Upload Pages artifact
+      #   uses: actions/upload-pages-artifact@v3
+      #   with:
+      #     path: dashboard-out/
+      # - name: Deploy to GitHub Pages
+      #   uses: actions/deploy-pages@v4
