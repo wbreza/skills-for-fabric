@@ -180,6 +180,18 @@
     "flaky": { "githubIssue": "https://github.com/gim-home/skills-for-fabric/issues/133" }
   },
   {
+    "name": "synapse-migration-routing",
+    "prompt": "I want to migrate a Synapse Analytics workspace to Fabric. The workspace has 2 Spark pools, 5 notebooks, and 3 Spark Job Definitions. Walk me through the migration phases and what needs to happen in each phase.",
+    "expectedSkills": ["synapse-migration"],
+    "expectedResults": ["Phase 0", "Spark Pool", "Environment", "Phase 1", "Phase 2"]
+  },
+  {
+    "name": "synapse-migration-lake-database-routing",
+    "prompt": "I need to migrate Synapse Lake Databases to Fabric Lakehouses. The databases have managed and external tables pointing to ADLS Gen2. How do I migrate the metadata and set up shortcuts?",
+    "expectedSkills": ["synapse-migration"],
+    "expectedResults": ["Lake Database", "Lakehouse", "shortcut"]
+  },
+  {
     "name": "spark-authoring-notebook-code-lakehouse",
     "area": "spark",
     "prompt": "Write PySpark code for a Fabric notebook cell that reads a parquet file from the default lakehouse Files folder and displays the first 10 rows.",

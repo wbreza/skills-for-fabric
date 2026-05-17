@@ -8,7 +8,7 @@
   
   Or commit your changes - the pre-commit hook will regenerate this file.
   
-  Last generated: 2026-05-12 14:04 UTC
+  Last generated: 2026-05-14 17:54 UTC
 -->
 
 # Skill Catalog
@@ -48,7 +48,7 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 | [sqldw-authoring-cli](#sqldw-authoring-cli) | Authoring | Execute authoring T-SQL (DDL, DML, data ingestion, transacti... |
 | [sqldw-consumption-cli](#sqldw-consumption-cli) | Consumption | Execute read-only T-SQL queries against Fabric Data Warehous... |
 | [sqldw-operations-cli](#sqldw-operations-cli) | Operations | Analyze Fabric Data Warehouse performance via CLI using sqlc... |
-| [synapse-migration](#synapse-migration) | Authoring | Port Azure Synapse Analytics notebooks, SQL pools, and pipel... |
+| [synapse-migration](#synapse-migration) | General | Port Azure Synapse Analytics Spark workloads to Microsoft Fa... |
 
 ---
 
@@ -274,9 +274,9 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 
 ## synapse-migration
 
-**Type:** Authoring
+**Type:** General
 
-**Purpose:** Port Azure Synapse Analytics notebooks, SQL pools, and pipelines to Microsoft Fabric. Translates mssparkutils calls to notebookutils (including the env→runtime namespace change), replaces Linked Services with Fabric Data Connections and OneLake Shortcuts, rewrites Dedicated SQL Pool DDL by removing DISTRIBUTION and CLUSTERED COLUMNSTORE hints, substitutes PolyBase external tables with COPY INTO, and maps Synapse Pipeline activities to Fabric Data Pipeline equivalents.
+**Purpose:** Port Azure Synapse Analytics Spark workloads to Microsoft Fabric. Translates mssparkutils calls to notebookutils (including the env→runtime namespace change), replaces Linked Services with Fabric Data Connections and OneLake Shortcuts. Covers Spark Pools, Lake Databases, Notebooks, and Spark Job Definitions.
 
 **Location:** `skills/synapse-migration/`
 
@@ -288,10 +288,10 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 
 | Type | Skills |
 |------|--------|
-| Authoring | activator-authoring-cli, dataflows-authoring-cli, dataflows-save-as-authoring-cli, eventhouse-authoring-cli, eventstream-authoring-cli, hdinsight-migration, powerbi-authoring-cli, spark-authoring-cli, sqldw-authoring-cli, synapse-migration |
+| Authoring | activator-authoring-cli, dataflows-authoring-cli, dataflows-save-as-authoring-cli, eventhouse-authoring-cli, eventstream-authoring-cli, hdinsight-migration, powerbi-authoring-cli, spark-authoring-cli, sqldw-authoring-cli |
 | Consumption | activator-consumption-cli, dataflows-consumption-cli, eventhouse-consumption-cli, eventstream-consumption-cli, powerbi-consumption-cli, search-consumption-cli, spark-consumption-cli, sqldw-consumption-cli |
 | End-to-End | e2e-medallion-architecture |
-| General | databricks-migration |
+| General | databricks-migration, synapse-migration |
 | Operations | spark-operations-cli, sqldw-operations-cli |
 | Utility | check-updates |
 

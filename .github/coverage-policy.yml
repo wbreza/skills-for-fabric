@@ -24,8 +24,5 @@ allowMissing:
     sqldw-authoring-cli:
       status: debt
       reason: Existing authoring skill without a dedicated fast smoke case.
-    synapse-migration:
-      status: exempt
-      reason: Cross-platform migration guidance skill; no stable Fabric runtime action suitable for fast smoke.
   individualEval: {}
   combinedEval: {}

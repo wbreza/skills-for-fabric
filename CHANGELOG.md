@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Query execution and Arrow stream parsing for `dataflows-consumption-cli` — `executeQuery` against persisted queries and `customMashupDocument`, embedded `{"Error":"…"}` failure detection, PowerShell + bash templates, quickref recipes
 
 ### Changed
+- **Expanded `synapse-migration` skill** — 11 new resource files covering full Synapse Spark → Fabric migration lifecycle (pool config, lake databases, HMS, notebooks, SJDs, libraries, validation, security, gotchas, orchestration, reporting). SKILL.md updated with API docs, gotcha quick-reference, post-migration guidance, and context loading guide.
 - **Compatibility files consolidated** — `compatibility/CLAUDE.md`, `compatibility/.cursorrules`, `compatibility/.windsurfrules`, and `compatibility/AGENTS.md` are now the single source of truth for user-facing AI-tool configs. The release flow flattens them to the public repo root (mirroring the `public/README.md → README.md` pattern), so end users get them automatically when cloning the public repo.
 
 ### Removed
