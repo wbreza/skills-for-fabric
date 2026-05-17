@@ -10,10 +10,22 @@ param(
     [Parameter(Mandatory = $false)]
     [switch]$SkipWarehouse,
     [Parameter(Mandatory = $false)]
-    [switch]$SkipLakehouse
+    [switch]$SkipLakehouse,
+    [Parameter(Mandatory = $false)]
+    [string]$spLogin,
+    [Parameter(Mandatory = $false)]
+    [string]$spCertPath,
+    [Parameter(Mandatory = $false)]
+    [string]$spObjectId
 )
 
 $ErrorActionPreference = "Stop"
+
+# Validate SP login parameters: both must be set, or neither.
+if (($spLogin -and -not $spCertPath) -or (-not $spLogin -and $spCertPath)) {
+    Write-Error "-spLogin and -spCertPath must be provided together (got spLogin='$spLogin', spCertPath='$spCertPath'). Pass both to use a service principal, or neither to use the current az identity."
+    return
+}
 
 
 # Resolve paths
@@ -195,13 +207,29 @@ Write-Host "  Workspace:   $workspaceName"
 Write-Host "========================================="
 
 if (-not $skipLogin) {
-    Write-Host "`n--- Logging in to $tenant ---"
-    az login --tenant $tenant
-    if ($LASTEXITCODE -ne 0) {
-        Write-Error "az login failed with exit code $LASTEXITCODE"
-        return
+    if ($spLogin -and $spCertPath) {
+        # Service principal login (CI path).
+        Write-Host "`n--- Logging in as service principal: $spLogin (tenant $tenant) ---" -ForegroundColor Yellow
+        if (-not (Test-Path $spCertPath)) {
+            Write-Error "spCertPath '$spCertPath' does not exist"
+            return
+        }
+        az login --service-principal --tenant $tenant --username $spLogin --certificate $spCertPath --allow-no-subscriptions | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            Write-Error "Service principal login failed (LASTEXITCODE=$LASTEXITCODE)"
+            return
+        }
+        Write-Host "  Logged in as SP."
+    } else {
+        # Interactive login (local dev path).
+        Write-Host "`n--- Logging in to $tenant ---"
+        az login --tenant $tenant
+        if ($LASTEXITCODE -ne 0) {
+            Write-Error "az login failed with exit code $LASTEXITCODE"
+            return
+        }
+        Write-Host "  Logged in."
     }
-    Write-Host "  Logged in."
 }
 
 $token = (az account get-access-token --resource https://api.fabric.microsoft.com --query accessToken -o tsv)

@@ -1,0 +1,447 @@
+name: Fabric Full-Eval (Shared Test Tenant)
+
+# Triggered manually (workflow_dispatch) for ad-hoc runs, and nightly via cron
+# at 07:00 UTC daily (1h after smoke) for full-eval regression coverage.
+# Full-eval typically runs 2-4h per invocation; the runner creates a fresh
+# workspace + warehouse + lakehouse + eventhouse per run and cleans up on success.
+# Companion docs: docs/ephemeral-tenant-smoke.md + docs/tenant-rotation-runbook.md.
+#
+# Two auth modes are supported (selected automatically by which secrets are set);
+# the gate logic is identical to fabric-smoke-ephemeral.yml.
+#
+# Serializes against the shared ephemeral tenant via the same concurrency group
+# as the smoke workflow (`fabric-smoke-shared-tenant`). When both are scheduled,
+# smoke runs first (06:00 UTC), full-eval queues and starts after smoke completes.
+
+on:
+  schedule:
+    # 07:00 UTC daily. Smoke runs at 06:00; full-eval queues behind it via shared concurrency.
+    - cron: '0 7 * * *'
+  workflow_dispatch:
+    inputs:
+      skip-warehouse:
+        description: 'Skip plans that require a Warehouse item. Useful when capacity is limited.'
+        required: false
+        type: boolean
+        default: false
+      skip-lakehouse:
+        description: 'Skip plans that require a Lakehouse item.'
+        required: false
+        type: boolean
+        default: false
+      skip-cleanup:
+        description: 'Skip Phase 0 cleanup (when the workspace is known to be empty).'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  id-token: write   # required for Phase B (OIDC federation -> UAMI)
+  contents: read
+  issues: write     # required for auto-filing rotation issues on AAD errors
+
+# Serialize against the shared ephemeral tenant. Smoke + full-eval queue together
+# (cancel-in-progress: false means queued runs wait, never cancel in-progress).
+concurrency:
+  group: fabric-smoke-shared-tenant
+  cancel-in-progress: false
+
+jobs:
+  full-eval:
+    runs-on: windows-latest
+    timeout-minutes: 360   # full-eval can run 2-4h; give a 6h budget before workflow timeout
+    steps:
+      - uses: actions/checkout@v4
+
+      # -----------------------------------------------------------------
+      # Gate: pick Phase A or Phase B based on which secrets are set.
+      # (Identical logic to fabric-smoke-ephemeral.yml gate step.)
+      # -----------------------------------------------------------------
+      - name: Detect auth mode
+        id: gate
+        env:
+          # Phase A
+          SP_APP_ID: ${{ secrets.SP_APP_ID }}
+          SP_CERT_BASE64: ${{ secrets.SP_CERT_BASE64 }}
+          SP_OBJECT_ID: ${{ secrets.SP_OBJECT_ID }}
+          TENANT_DOMAIN_SECRET: ${{ secrets.TENANT_DOMAIN }}
+          # Copilot CLI auth (required for both phases)
+          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+          # Phase B
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          FABRIC_SMOKE_KV_NAME: ${{ vars.FABRIC_SMOKE_KV_NAME }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$COPILOT_GITHUB_TOKEN" ]; then
+            echo "::warning::COPILOT_GITHUB_TOKEN secret is not configured. Full-eval harness cannot invoke Copilot CLI."
+            echo "mode=skip"  >> "$GITHUB_OUTPUT"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          phaseA_ok=true
+          for v in SP_APP_ID SP_CERT_BASE64 SP_OBJECT_ID TENANT_DOMAIN_SECRET; do
+            if [ -z "${!v}" ]; then phaseA_ok=false; break; fi
+          done
+          phaseB_ok=true
+          for v in AZURE_CLIENT_ID AZURE_TENANT_ID AZURE_SUBSCRIPTION_ID FABRIC_SMOKE_KV_NAME; do
+            if [ -z "${!v}" ]; then phaseB_ok=false; break; fi
+          done
+          if [ "$phaseA_ok" = "true" ]; then
+            echo "::notice::Using Phase A (direct secrets) auth path."
+            echo "mode=phaseA" >> "$GITHUB_OUTPUT"
+            echo "ready=true"   >> "$GITHUB_OUTPUT"
+          elif [ "$phaseB_ok" = "true" ]; then
+            echo "::notice::Using Phase B (OIDC + Key Vault) auth path."
+            echo "mode=phaseB" >> "$GITHUB_OUTPUT"
+            echo "ready=true"   >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Neither Phase A nor Phase B secrets are configured. Skipping full-eval run."
+            echo "mode=skip"  >> "$GITHUB_OUTPUT"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # ───────── Phase A: direct secrets ─────────
+      - name: Phase A — materialise SP cert from secret
+        if: steps.gate.outputs.mode == 'phaseA'
+        shell: bash
+        env:
+          SP_APP_ID: ${{ secrets.SP_APP_ID }}
+          SP_CERT_BASE64: ${{ secrets.SP_CERT_BASE64 }}
+          SP_OBJECT_ID: ${{ secrets.SP_OBJECT_ID }}
+          TENANT_DOMAIN_SECRET: ${{ secrets.TENANT_DOMAIN }}
+        run: |
+          set -euo pipefail
+          PEM_PATH="${RUNNER_TEMP}/sp-cert.pem"
+          # Defensive whitespace strip (CRLF from `gh secret set` via PowerShell pipe).
+          printf '%s' "$SP_CERT_BASE64" | tr -d '\r\n ' | base64 -d > "$PEM_PATH"
+          grep -q "BEGIN PRIVATE KEY\|BEGIN RSA PRIVATE KEY" "$PEM_PATH" || { echo "::error::SP_CERT_BASE64 does not decode to a PEM with a private key"; exit 1; }
+          grep -q "BEGIN CERTIFICATE" "$PEM_PATH" || { echo "::error::SP_CERT_BASE64 does not decode to a PEM with a certificate"; exit 1; }
+          echo "::add-mask::$SP_APP_ID"
+          echo "::add-mask::$SP_OBJECT_ID"
+          {
+            echo "TENANT_DOMAIN=$TENANT_DOMAIN_SECRET"
+            echo "SP_APP_ID=$SP_APP_ID"
+            echo "SP_OBJECT_ID=$SP_OBJECT_ID"
+            echo "SP_CERT_PATH=$PEM_PATH"
+          } >> "$GITHUB_ENV"
+
+      # ───────── Phase B: OIDC + KV ─────────
+      - name: Phase B — Azure login via OIDC -> UAMI
+        if: steps.gate.outputs.mode == 'phaseB'
+        uses: azure/login@v2
+        with:
+          client-id:        ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id:        ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id:  ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Phase B — fetch tenant + SP identifiers from KV
+        if: steps.gate.outputs.mode == 'phaseB'
+        shell: bash
+        env:
+          KV: ${{ vars.FABRIC_SMOKE_KV_NAME }}
+        run: |
+          set -euo pipefail
+          TENANT_ID=$(az keyvault secret show --vault-name "$KV" --name "TENANT-ID"     --query value -o tsv)
+          TENANT_DOMAIN=$(az keyvault secret show --vault-name "$KV" --name "TENANT-DOMAIN" --query value -o tsv)
+          SP_APP_ID=$(az keyvault secret show --vault-name "$KV" --name "SP-APP-ID"      --query value -o tsv)
+          SP_OBJECT_ID=$(az keyvault secret show --vault-name "$KV" --name "SP-OBJECT-ID" --query value -o tsv)
+          CERT_EXPIRY=$(az keyvault secret show --vault-name "$KV" --name "CERT-EXPIRY"  --query value -o tsv)
+          echo "::add-mask::$SP_APP_ID"
+          echo "::add-mask::$SP_OBJECT_ID"
+          {
+            echo "TENANT_ID=$TENANT_ID"
+            echo "TENANT_DOMAIN=$TENANT_DOMAIN"
+            echo "SP_APP_ID=$SP_APP_ID"
+            echo "SP_OBJECT_ID=$SP_OBJECT_ID"
+            echo "CERT_EXPIRY=$CERT_EXPIRY"
+          } >> "$GITHUB_ENV"
+
+      - name: Phase B — download SP cert (PFX from KV -> PEM)
+        if: steps.gate.outputs.mode == 'phaseB'
+        shell: bash
+        env:
+          KV: ${{ vars.FABRIC_SMOKE_KV_NAME }}
+        run: |
+          set -euo pipefail
+          PFX_B64="${RUNNER_TEMP}/sp-cert.b64"
+          PFX_PATH="${RUNNER_TEMP}/sp-cert.pfx"
+          PEM_PATH="${RUNNER_TEMP}/sp-cert.pem"
+          az keyvault secret show --vault-name "$KV" --name "SP-CERT" --query value -o tsv > "$PFX_B64"
+          base64 -d "$PFX_B64" > "$PFX_PATH"
+          openssl pkcs12 -in "$PFX_PATH" -out "$PEM_PATH" -nodes -passin "pass:"
+          rm -f "$PFX_B64" "$PFX_PATH"
+          echo "SP_CERT_PATH=$PEM_PATH" >> "$GITHUB_ENV"
+
+      # ───────── Common steps ─────────
+      - name: Setup Python (for setup_test_env.py and any plan helpers)
+        if: steps.gate.outputs.ready == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Python dependencies
+        if: steps.gate.outputs.ready == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          pip install pyarrow
+
+      - name: Setup Node (for Copilot CLI)
+        if: steps.gate.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Copilot CLI (inline npm — enterprise allow-list deferred)
+        if: steps.gate.outputs.ready == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install -g @github/copilot@1.0.45
+          copilot --version
+
+      - name: Install sqlcmd (go-sqlcmd, for plans hitting Fabric SQL endpoint)
+        if: steps.gate.outputs.ready == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          choco install sqlcmd -y --no-progress
+          which sqlcmd
+
+      - name: Build plugin (materialize skills)
+        if: steps.gate.outputs.ready == 'true'
+        shell: bash
+        run: python build/build_plugins.py
+
+      - name: Run full-eval as service principal
+        if: steps.gate.outputs.ready == 'true'
+        shell: pwsh
+        env:
+          FULL_EVAL_DIR: ${{ runner.temp }}/full-eval-results
+          # inputs.* is empty when triggered by `schedule` (cron); the `|| 'false'`
+          # fallbacks ensure the boolean envs are set correctly in both trigger paths.
+          SKIP_WAREHOUSE: ${{ inputs.skip-warehouse || 'false' }}
+          SKIP_LAKEHOUSE: ${{ inputs.skip-lakehouse || 'false' }}
+          SKIP_CLEANUP: ${{ inputs.skip-cleanup || 'false' }}
+          # Copilot CLI reads this env var first (priority over GH_TOKEN/GITHUB_TOKEN).
+          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+        run: |
+          New-Item -ItemType Directory -Force -Path $env:FULL_EVAL_DIR | Out-Null
+
+          # Defensive trim — secrets/env values can pick up stray whitespace from
+          # the GH secret-set pipe path (PowerShell CRLF). AADSTS90002 / "tenant not
+          # found" is the canonical failure mode if these are not trimmed.
+          $tenantDomain = ($env:TENANT_DOMAIN ?? "").Trim()
+          $spAppId      = ($env:SP_APP_ID ?? "").Trim()
+          $spCertPath   = ($env:SP_CERT_PATH ?? "").Trim()
+          $spObjectId   = ($env:SP_OBJECT_ID ?? "").Trim()
+          if (-not $tenantDomain) { Write-Error "TENANT_DOMAIN env var is empty after trim"; exit 1 }
+          if (-not $spAppId)      { Write-Error "SP_APP_ID env var is empty after trim";      exit 1 }
+          if (-not $spCertPath)   { Write-Error "SP_CERT_PATH env var is empty after trim";   exit 1 }
+          if (-not $spObjectId)   { Write-Error "SP_OBJECT_ID env var is empty after trim";   exit 1 }
+
+          # Build the runner argument list. Switch params (-SkipWarehouse / -SkipLakehouse / -SkipCleanup)
+          # are conditionally added based on workflow inputs.
+          $runnerArgs = @{
+              tenant      = $tenantDomain
+              spLogin     = $spAppId
+              spCertPath  = $spCertPath
+              spObjectId  = $spObjectId
+              TestFolder  = $env:FULL_EVAL_DIR
+          }
+          if ($env:SKIP_WAREHOUSE -eq 'true') { $runnerArgs['SkipWarehouse'] = $true }
+          if ($env:SKIP_LAKEHOUSE -eq 'true') { $runnerArgs['SkipLakehouse'] = $true }
+          if ($env:SKIP_CLEANUP   -eq 'true') { $runnerArgs['SkipCleanup']   = $true }
+
+          # Tee streaming output to a known log path; downstream summary + rotation
+          # detector parse it.
+          ./tests/run-full-tests.ps1 @runnerArgs 2>&1 |
+              Tee-Object -FilePath "$env:FULL_EVAL_DIR/full-eval-run.log"
+
+      # -----------------------------------------------------------------
+      # Summary: parse eval-run-telemetry.json + the merged eval-results.md
+      # produced by run-full-tests.ps1. Surfaces per-plan status + duration
+      # to the workflow log and $GITHUB_STEP_SUMMARY.
+      # -----------------------------------------------------------------
+      - name: Summarise full-eval results
+        if: always() && steps.gate.outputs.ready == 'true'
+        shell: pwsh
+        run: |
+          $temp = $env:RUNNER_TEMP
+          $telemetryFiles = Get-ChildItem $temp -Recurse -Filter "eval-run-telemetry.json" -ErrorAction SilentlyContinue |
+                            Sort-Object LastWriteTime -Descending
+          if (-not $telemetryFiles) {
+              # Missing telemetry = the runner crashed before writing any (e.g. capacity
+              # 429 after az login, AAD hiccup, setup_test_env.py ImportError, plugin
+              # build failure). The workflow already fails via the runner step's exit
+              # code, but the per-plan summary table would be empty and the only signal
+              # would be a buried warning. Promote to step error + visible summary stub
+              # so morning triage cannot miss this case.
+              $msg = "No eval-run-telemetry.json found under $temp - full-eval runner did not produce telemetry (likely crashed before first plan started)."
+              Write-Host "::error::$msg"
+              $stub = "## Full-eval results`n`n**Telemetry missing.** $msg`n`nSee the ``Run full-eval as service principal`` step for the actual failure.`n"
+              $stub | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+              exit 1
+          }
+          $latest = $telemetryFiles[0]
+          Write-Host "Reading telemetry from: $($latest.FullName)"
+          try {
+              $telemetry = Get-Content $latest.FullName -Raw | ConvertFrom-Json
+          } catch {
+              # Same shape as the missing-telemetry case above. Malformed telemetry
+              # means partial-write on crash; promote to error + visible summary stub
+              # so it does not silently disappear into a warning annotation.
+              $msg = "Failed to parse eval-run-telemetry.json - $_"
+              Write-Host "::error::$msg"
+              $stub = "## Full-eval results`n`n**Telemetry malformed.** $msg`n`nSee the ``Run full-eval as service principal`` step for the actual failure.`n"
+              $stub | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+              exit 1
+          }
+
+          $plans = @($telemetry.plans)
+          $completed = @($plans | Where-Object { $_.status -eq 'completed' }).Count
+          $errored   = @($plans | Where-Object { $_.status -eq 'error' }).Count
+          $bailed    = @($plans | Where-Object { $_.status -eq 'bailed_out' }).Count
+          $skipped   = @($plans | Where-Object { $_.status -like 'skipped*' }).Count
+
+          Write-Host "===================================================================="
+          Write-Host "  Full-eval summary: $completed completed, $errored errored, $bailed bailed, $skipped skipped (of $($plans.Count) plans)"
+          Write-Host "===================================================================="
+
+          $sumLines = @()
+          $sumLines += "## Full-eval results"
+          $sumLines += ""
+          $sumLines += "| Metric | Value |"
+          $sumLines += "|---|---|"
+          $sumLines += "| Plans total | $($plans.Count) |"
+          $sumLines += "| Completed | $completed |"
+          $sumLines += "| Errored | $errored |"
+          $sumLines += "| Bailed out | $bailed |"
+          $sumLines += "| Skipped | $skipped |"
+          $sumLines += ""
+          $sumLines += "## Per-plan detail"
+          $sumLines += ""
+          $sumLines += "| Plan | Status | Duration (s) | Notes |"
+          $sumLines += "|---|---|---:|---|"
+          foreach ($p in $plans) {
+              $notes = if ($p.error) { "$($p.error -replace '\|','/')".Substring(0, [Math]::Min(120, "$($p.error)".Length)) } else { '' }
+              $sumLines += "| $($p.plan) | $($p.status) | $($p.durationSeconds) | $notes |"
+          }
+          $sumLines += ""
+          $sumLines -join "`n" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+      - name: Detect tenant-rotation errors + auto-file issue
+        if: steps.gate.outputs.ready == 'true' && failure()
+        uses: actions/github-script@v7
+        env:
+          # Promote FULL_EVAL_DIR to step level (it's defined per-step on "Run full-eval"
+          # but not visible here). Without this, the direct path check below silently
+          # misses the log file every time, and only the recursive walk catches it.
+          FULL_EVAL_DIR: ${{ runner.temp }}/full-eval-results
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+            const evalDir = process.env.FULL_EVAL_DIR || process.env.RUNNER_TEMP;
+            const collected = [];
+            try {
+              const evalLog = path.join(evalDir, 'full-eval-run.log');
+              if (fs.existsSync(evalLog)) {
+                collected.push(fs.readFileSync(evalLog, 'utf8'));
+              }
+              const walk = (dir) => {
+                for (const name of fs.readdirSync(dir, { withFileTypes: true })) {
+                  const full = path.join(dir, name.name);
+                  if (name.isDirectory()) {
+                    walk(full);
+                  } else if (name.name.endsWith('.log') || name.name === 'eval-run-telemetry.json') {
+                    try { collected.push(fs.readFileSync(full, 'utf8')); } catch {}
+                  }
+                }
+              };
+              walk(process.env.RUNNER_TEMP);
+            } catch {}
+            const logSnippet = collected.join('\n---\n').slice(-4000);
+            const aadCodes = ['AADSTS50034', 'AADSTS700016', 'AADSTS900561', 'AADSTS50020'];
+            const matched = aadCodes.filter(c => logSnippet.includes(c));
+            if (matched.length === 0) {
+              core.notice('No AAD rotation codes detected; skipping rotation-issue filing.');
+              return;
+            }
+            const runUrl     = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`;
+            const runbookUrl = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/blob/main/docs/tenant-rotation-runbook.md`;
+            const title = `[chore] Fabric Shared Test Tenant: rotation detected from full-eval (${matched.join(', ')})`;
+            const body  = [
+              `## Auto-filed by Fabric Full-Eval (Shared Test Tenant) workflow`,
+              ``,
+              `**Workflow run:** ${runUrl}`,
+              `**Tenant ID currently in env:** \`${process.env.TENANT_ID || 'unknown'}\``,
+              `**Expected expiry:** ${process.env.CERT_EXPIRY || 'unknown'}`,
+              `**AAD error code(s):** ${matched.join(', ')}`,
+              ``,
+              `## What to do`,
+              ``,
+              `Follow [docs/tenant-rotation-runbook.md](${runbookUrl}).`,
+              ``,
+              `## Log excerpt (last 4 KB)`,
+              ``,
+              '```',
+              logSnippet,
+              '```',
+            ].join('\n');
+            const existing = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo:  context.repo.repo,
+              state: 'open',
+              labels: 'fabric-tenant-rotation,auto-filed',
+            });
+            const issueAssignees = ['mschaumberg_microsoft'];
+            const createIssue = async (assignees) => {
+              return github.rest.issues.create({
+                owner: context.repo.owner,
+                repo:  context.repo.repo,
+                title,
+                body,
+                labels: ['fabric-tenant-rotation', 'auto-filed', 'chore'],
+                assignees,
+              });
+            };
+            if (existing.data.length > 0) {
+              await github.rest.issues.update({
+                owner: context.repo.owner,
+                repo:  context.repo.repo,
+                issue_number: existing.data[0].number,
+                title,
+                body,
+              });
+              core.notice(`Updated existing rotation issue #${existing.data[0].number}`);
+            } else {
+              try {
+                const created = await createIssue(issueAssignees);
+                core.notice(`Filed new rotation issue #${created.data.number}`);
+              } catch (err) {
+                core.warning(`Issue creation with assignees=${issueAssignees.join(',')} failed: ${err.message}. Retrying without assignees.`);
+                const created = await createIssue([]);
+                core.notice(`Filed new rotation issue #${created.data.number} (unassigned)`);
+              }
+            }
+
+      - name: Upload full-eval results
+        if: always() && steps.gate.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: full-eval-results-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/full-eval-results/**
+            ${{ runner.temp }}/**/eval-run-telemetry.json
+            ${{ runner.temp }}/**/eval-results.md
+            ${{ runner.temp }}/**/*.log
+          if-no-files-found: warn
+          # Full-eval runs are sparser (1/day) and larger; keep them around longer
+          # than smoke artifacts so we have a regression baseline for at least a quarter.
+          retention-days: 90
