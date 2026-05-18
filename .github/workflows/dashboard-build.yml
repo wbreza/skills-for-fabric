@@ -51,6 +51,24 @@ jobs:
     name: Build dashboard from recent smoke artifacts
     runs-on: ubuntu-latest
     if: github.repository == 'gim-home/skills-for-fabric'
+    # `actions/configure-pages@v5` + `actions/upload-pages-artifact@v3` (called
+    # inside this job) need Pages API access, so the workflow-level
+    # `contents: read` + `actions: read` defaults are not enough -- they cause
+    # `Resource not accessible by integration` and the deploy job is skipped,
+    # leaving the Pages site with no deployment and the stable URL returning
+    # 404 for everyone.
+    #
+    # Note: job-level `permissions:` REPLACES the workflow-level block (it does
+    # not merge), so we have to repeat `actions: read` here -- the build job's
+    # `gh run list` / `gh run download` / `gh api .../actions/...` steps need
+    # it. Without that line, those steps would fail with permission-denied.
+    #
+    # `id-token: write` is intentionally NOT granted here -- only `deploy-pages`
+    # needs OIDC, and it lives in the deploy job below. Keeps least-privilege.
+    permissions:
+      contents: read
+      actions: read
+      pages: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
