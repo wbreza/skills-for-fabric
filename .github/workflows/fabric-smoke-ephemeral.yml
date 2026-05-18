@@ -42,6 +42,56 @@ on:
         description: 'AI model to pin via copilot CLI --model. Default claude-sonnet-4.5 for cost / cross-team parity. Override for ad-hoc cross-model runs.'
         required: false
         default: 'claude-sonnet-4.5'
+  # workflow_call lets other workflows (e.g., fabric-smoke-pr-touched.yml) invoke this
+  # smoke pipeline with a programmatically-determined test-names list. Same input shape
+  # as workflow_dispatch; outputs are surfaced so callers can post PR comments or
+  # gate on pass counts.
+  workflow_call:
+    inputs:
+      test-names:
+        description: 'Comma-separated test names. Caller computes this from touched skills.'
+        required: false
+        type: string
+        default: 'dataflows-consumption-list-and-inspect'
+      throttle-limit:
+        description: 'Max concurrent copilot processes.'
+        required: false
+        type: string
+        default: '10'
+      timeout-seconds:
+        description: 'Per-test wall-clock timeout in seconds.'
+        required: false
+        type: string
+        default: '900'
+      model:
+        description: 'AI model to pin via copilot CLI --model.'
+        required: false
+        type: string
+        default: 'claude-sonnet-4.5'
+      checkout-ref:
+        description: 'Git ref (commit SHA or branch) to check out before running smoke. Default: github.sha (the commit that triggered this workflow). PR-touched callers should pass github.event.pull_request.head.sha so smoke tests the PR HEAD code, not main.'
+        required: false
+        type: string
+        default: ''
+    outputs:
+      total-count:
+        description: 'Total number of tests run.'
+        value: ${{ jobs.smoke.outputs.total-count }}
+      pass-count:
+        description: 'Number of tests with status Y.'
+        value: ${{ jobs.smoke.outputs.pass-count }}
+      flaky-count:
+        description: 'Number of tests with status F (known flaky).'
+        value: ${{ jobs.smoke.outputs.flaky-count }}
+      fail-count:
+        description: 'Number of tests that failed or timed out.'
+        value: ${{ jobs.smoke.outputs.fail-count }}
+      auth-ready:
+        description: 'Whether the auth gate accepted the configured secrets ("true" / "false"). Callers should check this BEFORE the count outputs - when false, the smoke job exits success without running any tests, and count outputs are zero.'
+        value: ${{ jobs.smoke.outputs.auth-ready }}
+      auth-mode:
+        description: 'Which auth path was used: "phaseA" (direct secrets), "phaseB" (OIDC + Key Vault), or "skip" (no recognised secret set).'
+        value: ${{ jobs.smoke.outputs.auth-mode }}
 
 permissions:
   id-token: write   # required for Phase B (OIDC federation -> UAMI)
@@ -59,11 +109,84 @@ concurrency:
 jobs:
   smoke:
     runs-on: windows-latest   # tests/testFabricSkills.ps1 uses Windows-only commands (cmd.exe, taskkill)
+    outputs:
+      # Default to '0' when summarise doesn't run (e.g. auth gate skips with
+      # ready=false, summarise's `if:` evaluates false, step outputs are unset).
+      # workflow_call callers reading `${{ needs.smoke.outputs.total-count }}`
+      # expect an integer string; an empty string would be falsy in JS/jq.
+      total-count: ${{ steps.summarise.outputs.total-count || '0' }}
+      pass-count: ${{ steps.summarise.outputs.pass-count || '0' }}
+      flaky-count: ${{ steps.summarise.outputs.flaky-count || '0' }}
+      fail-count: ${{ steps.summarise.outputs.fail-count || '0' }}
+      # auth-ready and auth-mode are surfaced from the gate step so workflow_call
+      # callers can distinguish "auth gate skipped, no tests run" from a real
+      # zero-test outcome. The smoke job still exits success when auth-ready is
+      # false (the gate logs a warning and bails politely).
+      auth-ready: ${{ steps.gate.outputs.ready }}
+      auth-mode: ${{ steps.gate.outputs.mode }}
     # NOTE: An "environment: fabric-smoke-shared-tenant" gate is intended once the
     # environment + protection rules are set up via the GitHub UI. Until then, the
     # workflow is workflow_dispatch-only, so only repo collaborators can trigger it.
     steps:
+      # When invoked via workflow_call (e.g. by fabric-smoke-pr-touched.yml on
+      # a fork PR), the caller may pass `checkout-ref` to test the PR HEAD's
+      # code rather than the base. We pin to a SHA, not a ref name, to defend
+      # against TOCTOU race-swap where the PR HEAD changes between checkout
+      # decision and checkout fetch.
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.checkout-ref || github.sha }}
+
+      # When testing PR HEAD content (caller passed `checkout-ref`), restore
+      # the smoke-test INFRASTRUCTURE (runner scripts + schema translator)
+      # from base/main. The PR is allowed to modify the CONTENT under test
+      # (skills/, common/, plugins/) but not the test runner itself. Without
+      # this, a modified `run-smoke-tests.ps1` could emit
+      # `[{passed:"Y"}, ...]` for every test and produce a fake green check.
+      # tests/tests.json is INTENTIONALLY NOT restored: new test entries are
+      # routinely added alongside skill changes (legitimate use), and the
+      # internal trust model accepts that prompt content is contributor-
+      # controlled (per Avi review on PR #209). If that assumption changes,
+      # add tests/tests.json to the restore list below.
+      #
+      # Truthy check (`if: inputs.checkout-ref`) rather than `!= ''` so
+      # null/undefined inputs.checkout-ref on schedule / workflow_dispatch
+      # runs cleanly skip the restore. The `!= ''` form would evaluate to
+      # true for null (null != '') and fire the restore on cron, which
+      # would silently overwrite legitimate runner changes on main.
+      - name: Restore test infrastructure from default branch
+        if: inputs.checkout-ref
+        shell: bash
+        run: |
+          set -euo pipefail
+          default_branch='${{ github.event.repository.default_branch }}'
+          : "${default_branch:=main}"
+          echo "Restoring test infrastructure from origin/${default_branch}..."
+          git fetch --depth=1 origin "${default_branch}"
+          # Restore each file individually so a missing file (e.g. someone
+          # deleted run-full-tests.ps1 on main) doesn't abort the whole step.
+          # Listed files are the trusted execution surface: anything else is
+          # content under test.
+          for f in \
+            tests/run-smoke-tests.ps1 \
+            tests/testFabricSkills.ps1 \
+            tests/run-full-tests.ps1 \
+            tests/copilot-session-telemetry.ps1 \
+            .github/scripts/smoke-results-to-schema.ps1 ; do
+            if git cat-file -e "origin/${default_branch}:${f}" 2>/dev/null; then
+              git checkout "origin/${default_branch}" -- "${f}"
+              echo "  Restored: ${f}"
+            else
+              echo "  Skipped (not on base): ${f}"
+            fi
+          done
+          echo
+          echo "Test infrastructure files vs default branch (should be empty -- restored):"
+          git diff --name-only "origin/${default_branch}" -- \
+            tests/run-smoke-tests.ps1 tests/testFabricSkills.ps1 \
+            tests/run-full-tests.ps1 tests/copilot-session-telemetry.ps1 \
+            .github/scripts/smoke-results-to-schema.ps1 \
+            | sed 's/^/  /'
 
       # -----------------------------------------------------------------
       # Gate: pick Phase A or Phase B based on which secrets are set.
@@ -388,6 +511,7 @@ jobs:
       # needed). Reads testsResults.json + each failed test's _output.txt.
       # -----------------------------------------------------------------
       - name: Summarise smoke results (per-failure detail)
+        id: summarise
         if: always() && steps.gate.outputs.ready == 'true'
         shell: pwsh
         run: |
@@ -396,6 +520,11 @@ jobs:
                          Sort-Object LastWriteTime -Descending
           if (-not $resultFiles) {
               Write-Host "::warning::No testsResults.json found under $temp — smoke runner may not have completed."
+              # Emit zero outputs so workflow_call callers can still read them.
+              "total-count=0" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+              "pass-count=0"  | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+              "flaky-count=0" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+              "fail-count=0"  | Out-File -FilePath $env:GITHUB_OUTPUT -Append
               exit 0
           }
           $latest = $resultFiles[0]
@@ -409,6 +538,11 @@ jobs:
           Write-Host "  Smoke summary: $passed/$total passed, $flaky flaky, $($failed.Count) failed"
           Write-Host "  Results dir:   $resultsDir"
           Write-Host "===================================================================="
+          # Emit job outputs for workflow_call consumers (PR-touched orchestrator etc.).
+          "total-count=$total"        | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "pass-count=$passed"        | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "flaky-count=$flaky"        | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "fail-count=$($failed.Count)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           # GitHub Actions step summary (shows up at the top of the run page)
           $sumLines = @()
           $sumLines += "## Smoke results"

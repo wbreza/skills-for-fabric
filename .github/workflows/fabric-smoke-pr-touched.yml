@@ -1,0 +1,471 @@
+name: Fabric Smoke (PR-touched)
+
+# Per-PR gate. When a PR touches skills/, common/, or plugins/, detect which
+# skills changed, map them to smoke tests via tests/tests.json, and run ONLY
+# those tests through the existing smoke pipeline (via workflow_call into
+# fabric-smoke-ephemeral.yml).
+#
+# Much faster than the full-catalog nightly (~5-15 min vs ~1h) and gives PR
+# authors fast feedback before merge. Nightly continues to cover everything.
+#
+# Mapping rules (in order):
+#   1. test.name starts with touched-skill-name
+#   2. touched skill appears in test.expectedSkills
+# If no tests match the touched skills, falls back to a single sanity test.
+#
+# Trigger model: `pull_request_target` (NOT `pull_request`) so that PRs from
+# forks -- including personal forks owned by Microsoft workload-team members
+# who do not have write access on gim-home/skills-for-fabric -- get access to
+# repo secrets and `pull-requests: write`. The workflow file is loaded from
+# the BASE branch (main), so PR contents can't change CI logic. PR HEAD code
+# is checked out by the called smoke workflow via `checkout-ref` input,
+# pinned to head.sha (not head.ref) to defend against TOCTOU race-swap.
+#
+# Authorize gate: run smoke automatically for first-party contributors
+# (author_association in MEMBER/OWNER/COLLABORATOR). For everyone else --
+# workload-team contributors using personal forks, external contributors --
+# a maintainer must apply the `safe-to-smoke` label to authorize the run.
+# GitHub natively enforces that only users with `write` access can apply
+# labels, so the label IS the maintainer's review-and-trust signal. Without
+# the label, the workflow posts an "awaiting maintainer approval" comment
+# and exits with failure to keep the merge blocked.
+#
+# Concurrency: shares the fabric-smoke-shared-tenant group with the scheduled
+# smoke + full-eval workflows (handled by the called workflow). Within a
+# single PR, a new push cancels any in-progress PR-touched run.
+
+on:
+  pull_request_target:
+    # `labeled` lets a maintainer re-trigger an unauthorized PR by applying
+    # the `safe-to-smoke` label; the authorize gate then unblocks the rest.
+    # `unlabeled` lets a maintainer revoke authorization if they spot a
+    # concern; the next push re-runs the gate fresh.
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+    paths:
+      - 'skills/**'
+      - 'common/**'
+      - 'plugins/**'
+      - 'tests/tests.json'
+
+permissions:
+  id-token: write         # required for Phase B OIDC by the called workflow
+  contents: read
+  issues: write           # required for tenant-rotation auto-issue in the called workflow
+  pull-requests: write    # required for posting the result comment on the PR
+
+# Two-level concurrency:
+#   - share `fabric-smoke-shared-tenant` so PR runs queue behind nightly smoke + full-eval
+#     (cancel-in-progress: false on the parent group prevents nightlies from being killed)
+#   - per-PR sub-group via the workflow name so a new push to the SAME PR cancels the
+#     previous PR-touched run (no point grading stale code).
+# GH Actions doesn't natively support two groups; pick the per-PR group here and rely
+# on the called workflow's group to handle cross-workflow contention.
+concurrency:
+  group: fabric-smoke-pr-touched-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  # -----------------------------------------------------------------
+  # authorize: gate that decides whether to run smoke at all.
+  # First-party contributors (write+ access) auto-authorize via
+  # author_association. Everyone else requires the `safe-to-smoke` label,
+  # which only users with write access can apply (GitHub-native enforcement).
+  # -----------------------------------------------------------------
+  authorize:
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.draft == false
+    outputs:
+      authorized: ${{ steps.gate.outputs.authorized }}
+      reason: ${{ steps.gate.outputs.reason }}
+    steps:
+      - id: gate
+        env:
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          AUTHOR_ASSOCIATION: ${{ github.event.pull_request.author_association }}
+          HAS_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'safe-to-smoke') }}
+          IS_FORK: ${{ github.event.pull_request.head.repo.fork }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Author: $AUTHOR"
+          echo "author_association: $AUTHOR_ASSOCIATION"
+          echo "head.repo.fork: $IS_FORK"
+          echo "has 'safe-to-smoke' label: $HAS_LABEL"
+          echo
+
+          # Authorization tiers:
+          #
+          # 1. Fork PRs ALWAYS require the `safe-to-smoke` label.
+          #    `author_association` cannot be trusted as a write-access proxy
+          #    here: a gim-home org MEMBER may not have write on THIS repo,
+          #    and a fork PR bypasses the "you can push to this branch"
+          #    implicit check that non-fork PRs require. Label is enforced
+          #    by GitHub: only write+ users can apply it.
+          #
+          # 2. Non-fork PRs from MEMBER/OWNER/COLLABORATOR auto-authorize.
+          #    A non-fork PR by definition required push access to push the
+          #    branch; the contributor is already trusted with write on the
+          #    repo, so `author_association` is a meaningful signal here.
+          #
+          # 3. Anything else requires the label.
+          if [[ "$IS_FORK" == "true" ]]; then
+            if [[ "$HAS_LABEL" == "true" ]]; then
+              echo "Maintainer-authorized fork PR: 'safe-to-smoke' label present"
+              echo "authorized=true" >> "$GITHUB_OUTPUT"
+              echo "reason=maintainer-labeled fork (safe-to-smoke)" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "Fork PR without 'safe-to-smoke' label. Awaiting maintainer."
+            echo "authorized=false" >> "$GITHUB_OUTPUT"
+            echo "reason=fork-awaiting-label" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # Non-fork path: branch lives in gim-home/skills-for-fabric, so the
+          # contributor already has push access.
+          if [[ "$AUTHOR_ASSOCIATION" == "OWNER" || "$AUTHOR_ASSOCIATION" == "MEMBER" || "$AUTHOR_ASSOCIATION" == "COLLABORATOR" ]]; then
+            echo "Auto-authorized non-fork PR: author_association=$AUTHOR_ASSOCIATION"
+            echo "authorized=true" >> "$GITHUB_OUTPUT"
+            echo "reason=non-fork first-party (author_association=$AUTHOR_ASSOCIATION)" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [[ "$HAS_LABEL" == "true" ]]; then
+            echo "Maintainer-authorized: 'safe-to-smoke' label present"
+            echo "authorized=true" >> "$GITHUB_OUTPUT"
+            echo "reason=maintainer-labeled (safe-to-smoke)" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "Not authorized. Awaiting maintainer to apply 'safe-to-smoke' label."
+          echo "authorized=false" >> "$GITHUB_OUTPUT"
+          echo "reason=awaiting-label" >> "$GITHUB_OUTPUT"
+
+  # -----------------------------------------------------------------
+  # notify-pending: when not authorized, post a marker comment explaining
+  # what to do, then exit with failure so the merge stays blocked.
+  # -----------------------------------------------------------------
+  notify-pending:
+    needs: authorize
+    if: needs.authorize.outputs.authorized == 'false'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Post awaiting-approval comment
+        uses: actions/github-script@v7
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          AUTHOR_ASSOCIATION: ${{ github.event.pull_request.author_association }}
+        with:
+          script: |
+            const MARKER = '<!-- fabric-smoke-pr-touched -->';
+            const prNumber = parseInt(process.env.PR_NUMBER, 10);
+            const author = process.env.AUTHOR;
+            const association = process.env.AUTHOR_ASSOCIATION;
+            const runUrl = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`;
+
+            const body = [
+              MARKER,
+              `### PR-touched smoke awaiting maintainer authorization`,
+              ``,
+              `**Author:** \`${author}\` (\`author_association=${association}\`)`,
+              ``,
+              `A maintainer (user with \`write\` access on this repo) needs to apply the **\`safe-to-smoke\`** label to authorize the PR-touched smoke run on this PR. The label is the explicit "I reviewed the diff and it's safe to run with secrets" signal. Only users with write access can apply labels (enforced by GitHub).`,
+              ``,
+              `Once labeled, smoke will re-run automatically on the next push, or you can re-run this workflow manually.`,
+              ``,
+              `[View workflow run](${runUrl})`,
+              ``,
+              `<sub>This comment is automatically updated. Nightly smoke at 06:00 UTC runs the full catalog regardless.</sub>`,
+            ].join('\n');
+
+            // Paginate listComments so the marker is reliably found even
+            // on PRs with >100 comments. github.paginate iterates all pages
+            // and concatenates results; we don't get back a `data` wrapper.
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: prNumber,
+              per_page: 100,
+            });
+            const existing = comments.find(c => c.body && c.body.includes(MARKER));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: prNumber,
+                body,
+              });
+            }
+
+      - name: Fail the workflow to block merge
+        run: |
+          echo "::error::PR-touched smoke not authorized -- awaiting 'safe-to-smoke' label from a maintainer."
+          exit 1
+
+  # -----------------------------------------------------------------
+  # detect-touched-skills: read the PR's changed files, extract distinct
+  # skill names from skills/<name>/ paths, map to test names via tests.json.
+  # Reads the PR head's tests.json (not main's) so a PR that ALSO updates
+  # tests.json gets evaluated against its own additions.
+  # -----------------------------------------------------------------
+  detect:
+    needs: authorize
+    if: needs.authorize.outputs.authorized == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      test-names: ${{ steps.detect.outputs.test-names }}
+      touched-skills: ${{ steps.detect.outputs.touched-skills }}
+      touched-count: ${{ steps.detect.outputs.touched-count }}
+      matched-test-count: ${{ steps.detect.outputs.matched-test-count }}
+    steps:
+      # Pin to head.sha (not head.ref) to defend against TOCTOU race-swap:
+      # head.ref can change between the gate decision and this checkout,
+      # head.sha cannot.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Detect touched skills from PR
+        id: detect
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          # List files changed in the PR via the GitHub REST API with explicit
+          # pagination. `gh pr view --json files` is NOT paginated and silently
+          # truncates at ~100 files, which would miss touched skills on large
+          # changesets. The REST endpoint `/repos/{owner}/{repo}/pulls/{n}/files`
+          # supports --paginate to enumerate all pages.
+          files=$(gh api --paginate "/repos/${{ github.repository }}/pulls/$PR_NUMBER/files" --jq '.[].filename')
+          file_count=$(echo "$files" | grep -c . || true)
+          echo "Changed files ($file_count):"
+          echo "$files" | sed 's/^/  /'
+
+          # Infrastructure-file detection: if common/, plugins/, or tests/tests.json
+          # is touched, the change could affect any skill. Skip the skill-specific
+          # filter and run the full catalog. This avoids the trap of a `tests.json`
+          # PR running only the fallback sanity test (which wouldn't exercise the
+          # modified test definitions).
+          #
+          # `|| true` is intentional: grep exits 1 when no match (which is the
+          # happy path here, not an error). Without it `set -e` would abort.
+          infra_touched=$(echo "$files" | grep -E '^(common/|plugins/|tests/tests\.json$)' | head -1 || true)
+          if [ -n "$infra_touched" ]; then
+            echo "Infrastructure file touched ($infra_touched). Running full catalog."
+            echo "test-names=all" >> "$GITHUB_OUTPUT"
+            echo "touched-skills=(infrastructure: $(echo "$files" | grep -E '^(common/|plugins/|tests/tests\.json$)' | paste -sd, -))" >> "$GITHUB_OUTPUT"
+            echo "touched-count=infra" >> "$GITHUB_OUTPUT"
+            echo "matched-test-count=all" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # Extract distinct skill names from skills/<name>/ paths.
+          # `|| true` is intentional: grep exits 1 when no match (legal here,
+          # falls through to the empty-touched path below).
+          touched=$(echo "$files" | grep -E '^skills/[^/]+/' | sed -E 's|^skills/([^/]+)/.*|\1|' | sort -u || true)
+
+          if [ -z "$touched" ]; then
+            echo "No skill paths touched directly. Running single sanity test."
+            echo "test-names=dataflows-consumption-list-and-inspect" >> "$GITHUB_OUTPUT"
+            echo "touched-skills=" >> "$GITHUB_OUTPUT"
+            echo "touched-count=0" >> "$GITHUB_OUTPUT"
+            echo "matched-test-count=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          touched_csv=$(echo "$touched" | paste -sd, -)
+          touched_count=$(echo "$touched" | wc -l | tr -d ' ')
+          echo "Touched skills ($touched_count): $touched_csv"
+
+          # Map touched skills to test names via tests/tests.json.
+          # Rule: test.name starts with skill OR skill in test.expectedSkills.
+          matched=$(python -c "
+          import json, sys
+          touched = '$touched_csv'.split(',')
+          tests = json.load(open('tests/tests.json'))
+          matched = []
+          for t in tests:
+              name = t.get('name', '')
+              expected = t.get('expectedSkills', []) or []
+              for skill in touched:
+                  if name.startswith(skill) or skill in expected:
+                      matched.append(name)
+                      break
+          # de-dup preserving order
+          seen = set()
+          unique = []
+          for n in matched:
+              if n not in seen:
+                  seen.add(n)
+                  unique.append(n)
+          print(','.join(unique))
+          ")
+
+          if [ -z "$matched" ]; then
+            echo "Touched skills don't match any tests in tests.json. Running single sanity test."
+            echo "test-names=dataflows-consumption-list-and-inspect" >> "$GITHUB_OUTPUT"
+            echo "touched-skills=$touched_csv" >> "$GITHUB_OUTPUT"
+            echo "touched-count=$touched_count" >> "$GITHUB_OUTPUT"
+            echo "matched-test-count=0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          matched_count=$(echo "$matched" | tr ',' '\n' | wc -l | tr -d ' ')
+          echo "Matched tests ($matched_count): $matched"
+          echo "test-names=$matched" >> "$GITHUB_OUTPUT"
+          echo "touched-skills=$touched_csv" >> "$GITHUB_OUTPUT"
+          echo "touched-count=$touched_count" >> "$GITHUB_OUTPUT"
+          echo "matched-test-count=$matched_count" >> "$GITHUB_OUTPUT"
+
+      - name: Add detection summary to job log
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## PR-touched smoke detection"
+            echo ""
+            echo "| Field | Value |"
+            echo "|---|---|"
+            echo "| Touched skills | ${{ steps.detect.outputs.touched-count }} |"
+            echo "| Matched tests | ${{ steps.detect.outputs.matched-test-count }} |"
+            echo "| Touched skill names | \`${{ steps.detect.outputs.touched-skills }}\` |"
+            echo "| Tests to run | \`${{ steps.detect.outputs.test-names }}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # -----------------------------------------------------------------
+  # smoke: invokes the existing fabric-smoke-ephemeral.yml via workflow_call
+  # with the test names computed by `detect`. Inherits all repo secrets so the
+  # called workflow's auth gate (Phase A direct secrets, Phase B OIDC + KV)
+  # works the same as for scheduled / dispatch runs.
+  # -----------------------------------------------------------------
+  smoke:
+    needs: [authorize, detect]
+    if: needs.authorize.outputs.authorized == 'true'
+    uses: ./.github/workflows/fabric-smoke-ephemeral.yml
+    with:
+      test-names: ${{ needs.detect.outputs.test-names }}
+      throttle-limit: '10'
+      timeout-seconds: '900'
+      model: 'claude-sonnet-4.5'
+      # CRITICAL: pin smoke to the PR HEAD commit so tests exercise the PR's
+      # modified skill files, not main's. Pinning to SHA (not ref) prevents
+      # TOCTOU race-swap by a malicious force-push between authorize and run.
+      checkout-ref: ${{ github.event.pull_request.head.sha }}
+    secrets: inherit
+
+  # -----------------------------------------------------------------
+  # post-result-comment: read the smoke job's outputs and post (or update) a
+  # comment on the PR. Uses a marker comment so each new run replaces the
+  # previous body rather than appending new comments.
+  # -----------------------------------------------------------------
+  post-comment:
+    needs: [authorize, detect, smoke]
+    runs-on: ubuntu-latest
+    if: always() && needs.authorize.outputs.authorized == 'true' && needs.detect.result == 'success'
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Post or update PR comment
+        uses: actions/github-script@v7
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          TOUCHED_SKILLS: ${{ needs.detect.outputs.touched-skills }}
+          TOUCHED_COUNT: ${{ needs.detect.outputs.touched-count }}
+          MATCHED_TEST_COUNT: ${{ needs.detect.outputs.matched-test-count }}
+          TEST_NAMES: ${{ needs.detect.outputs.test-names }}
+          SMOKE_RESULT: ${{ needs.smoke.result }}
+          AUTH_READY: ${{ needs.smoke.outputs.auth-ready }}
+          AUTH_MODE: ${{ needs.smoke.outputs.auth-mode }}
+          TOTAL_COUNT: ${{ needs.smoke.outputs.total-count }}
+          PASS_COUNT: ${{ needs.smoke.outputs.pass-count }}
+          FLAKY_COUNT: ${{ needs.smoke.outputs.flaky-count }}
+          FAIL_COUNT: ${{ needs.smoke.outputs.fail-count }}
+        with:
+          script: |
+            const MARKER = '<!-- fabric-smoke-pr-touched -->';
+            const prNumber = parseInt(process.env.PR_NUMBER, 10);
+            const runUrl = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`;
+            const smokeResult = process.env.SMOKE_RESULT;
+            const authReady = process.env.AUTH_READY;
+            const authMode = process.env.AUTH_MODE;
+            const touchedSkills = process.env.TOUCHED_SKILLS || '(none)';
+            const touchedCount = process.env.TOUCHED_COUNT || '0';
+            const matchedCount = process.env.MATCHED_TEST_COUNT || '0';
+            const testNames = process.env.TEST_NAMES || '';
+            const total = process.env.TOTAL_COUNT || '0';
+            const pass = process.env.PASS_COUNT || '0';
+            const flaky = process.env.FLAKY_COUNT || '0';
+            const fail = process.env.FAIL_COUNT || '0';
+
+            let icon, headline;
+            // Check auth-ready FIRST: the called smoke workflow exits success when
+            // the auth gate bails (mode=skip / ready=false), which would otherwise
+            // be reported as a misleading "passed 0/0".
+            if (authReady === 'false') {
+              icon = '⏭️';
+              headline = `PR-touched smoke skipped -- auth gate not configured (mode: ${authMode || 'skip'}). Configure either Phase A (SP_APP_ID + SP_CERT_BASE64 + SP_OBJECT_ID + TENANT_DOMAIN) or Phase B (AZURE_CLIENT_ID + KV) secrets.`;
+            } else if (smokeResult === 'success') {
+              icon = '✅';
+              headline = `PR-touched smoke passed: ${pass}/${total} (flaky: ${flaky}, fail: ${fail})`;
+            } else if (smokeResult === 'failure') {
+              icon = '❌';
+              headline = `PR-touched smoke FAILED: ${pass}/${total} (flaky: ${flaky}, fail: ${fail})`;
+            } else if (smokeResult === 'skipped') {
+              icon = '⏭️';
+              headline = `PR-touched smoke skipped at orchestrator level.`;
+            } else {
+              icon = '⚠️';
+              headline = `PR-touched smoke result: ${smokeResult}`;
+            }
+
+            const body = [
+              MARKER,
+              `### ${icon} ${headline}`,
+              ``,
+              `**Touched skills (${touchedCount}):** \`${touchedSkills}\``,
+              `**Matched tests (${matchedCount}):** \`${testNames}\``,
+              ``,
+              `[View workflow run](${runUrl}) for per-test detail.`,
+              ``,
+              `<sub>This comment is automatically updated on each push. Nightly smoke at 06:00 UTC runs the full catalog.</sub>`,
+            ].join('\n');
+
+            // Paginate listComments so the marker is reliably found even
+            // on PRs with >100 comments. github.paginate iterates all pages
+            // and concatenates results; we don't get back a `data` wrapper.
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: prNumber,
+              per_page: 100,
+            });
+            const existing = comments.find(c => c.body && c.body.includes(MARKER));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+              core.notice(`Updated existing PR-touched smoke comment #${existing.id}`);
+            } else {
+              const created = await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: prNumber,
+                body,
+              });
+              core.notice(`Posted new PR-touched smoke comment #${created.data.id}`);
+            }
