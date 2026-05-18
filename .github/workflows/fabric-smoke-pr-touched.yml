@@ -13,34 +13,59 @@ name: Fabric Smoke (PR-touched)
 #   2. touched skill appears in test.expectedSkills
 # If no tests match the touched skills, falls back to a single sanity test.
 #
-# Trigger model: `pull_request_target` (NOT `pull_request`) so that PRs from
+# Trigger model: pull_request_target (NOT pull_request) so that PRs from
 # forks -- including personal forks owned by Microsoft workload-team members
-# who do not have write access on gim-home/skills-for-fabric -- get access to
-# repo secrets and `pull-requests: write`. The workflow file is loaded from
-# the BASE branch (main), so PR contents can't change CI logic. PR HEAD code
-# is checked out by the called smoke workflow via `checkout-ref` input,
+# who do not have write access on gim-home/skills-for-fabric -- get access
+# to repo secrets and pull-requests: write. The workflow file is loaded from
+# the BASE branch (main), so PR contents cannot change CI logic. PR HEAD code
+# is checked out by the called smoke workflow via the `checkout-ref` input,
 # pinned to head.sha (not head.ref) to defend against TOCTOU race-swap.
 #
-# Authorize gate: run smoke automatically for first-party contributors
-# (author_association in MEMBER/OWNER/COLLABORATOR). For everyone else --
-# workload-team contributors using personal forks, external contributors --
-# a maintainer must apply the `safe-to-smoke` label to authorize the run.
-# GitHub natively enforces that only users with `write` access can apply
-# labels, so the label IS the maintainer's review-and-trust signal. Without
-# the label, the workflow posts an "awaiting maintainer approval" comment
-# and exits with failure to keep the merge blocked.
+# Authorization model: GitHub-native fork-PR approval. The repo's
+# Settings > Actions > General > "Fork pull request workflows" enforces
+# "Require approval for fork pull request workflows" (controlled by the
+# enterprise/org policy, not toggleable per-repo). With that policy:
 #
-# Concurrency: shares the fabric-smoke-shared-tenant group with the scheduled
+#   "Fork pull requests from users without write access will require
+#    approval to run workflows."
+#
+# Every fork PR from a non-write-access contributor (workload teams,
+# external contributors) thus gets a yellow banner -- "Workflows awaiting
+# approval from maintainer" -- with a native "Approve and run workflows"
+# button. Approval is required FRESH on each `synchronize` event (each
+# push), not just the first time.
+#
+# Non-fork PRs (i.e. branches pushed directly to gim-home/skills-for-fabric
+# by contributors who already have write access on the repo) run
+# automatically -- the push itself was already gated by write permission.
+#
+# This matches how Skill PR Validation gates fork PRs today. We deliberately
+# do NOT add a custom per-PR or per-push authorize layer on top -- it would
+# duplicate the native gate.
+#
+# If the enterprise/org policy is ever loosened (e.g. to "Require approval
+# for first-time contributors only" or "No approval required"), revisit
+# this design -- repeat external contributors would then run with secrets
+# without per-PR review.
+#
+# Threats this design accepts:
+#   - Repeat trusted contributors (with write access) going rogue
+#     mid-stream: out of scope per the internal-trust model (gim-home
+#     contributors are Microsoft employees; review process catches
+#     deliberate harm).
+#   - Modified test runner faking results: closed by the "Restore test
+#     infrastructure from default branch" step in the called workflow
+#     (introduced in PR #209).
+#   - tests.json prompt content from PR HEAD: accepted per internal-trust
+#     (Avi review on PR #209).
+#
+# Concurrency: shares the fabric-smoke-shared-tenant group with scheduled
 # smoke + full-eval workflows (handled by the called workflow). Within a
 # single PR, a new push cancels any in-progress PR-touched run.
 
 on:
   pull_request_target:
-    # `labeled` lets a maintainer re-trigger an unauthorized PR by applying
-    # the `safe-to-smoke` label; the authorize gate then unblocks the rest.
-    # `unlabeled` lets a maintainer revoke authorization if they spot a
-    # concern; the next push re-runs the gate fresh.
-    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'skills/**'
       - 'common/**'
@@ -66,161 +91,13 @@ concurrency:
 
 jobs:
   # -----------------------------------------------------------------
-  # authorize: gate that decides whether to run smoke at all.
-  # First-party contributors (write+ access) auto-authorize via
-  # author_association. Everyone else requires the `safe-to-smoke` label,
-  # which only users with write access can apply (GitHub-native enforcement).
-  # -----------------------------------------------------------------
-  authorize:
-    runs-on: ubuntu-latest
-    if: github.event.pull_request.draft == false
-    outputs:
-      authorized: ${{ steps.gate.outputs.authorized }}
-      reason: ${{ steps.gate.outputs.reason }}
-    steps:
-      - id: gate
-        env:
-          AUTHOR: ${{ github.event.pull_request.user.login }}
-          AUTHOR_ASSOCIATION: ${{ github.event.pull_request.author_association }}
-          HAS_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'safe-to-smoke') }}
-          IS_FORK: ${{ github.event.pull_request.head.repo.fork }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          echo "Author: $AUTHOR"
-          echo "author_association: $AUTHOR_ASSOCIATION"
-          echo "head.repo.fork: $IS_FORK"
-          echo "has 'safe-to-smoke' label: $HAS_LABEL"
-          echo
-
-          # Authorization tiers:
-          #
-          # 1. Fork PRs ALWAYS require the `safe-to-smoke` label.
-          #    `author_association` cannot be trusted as a write-access proxy
-          #    here: a gim-home org MEMBER may not have write on THIS repo,
-          #    and a fork PR bypasses the "you can push to this branch"
-          #    implicit check that non-fork PRs require. Label is enforced
-          #    by GitHub: only write+ users can apply it.
-          #
-          # 2. Non-fork PRs from MEMBER/OWNER/COLLABORATOR auto-authorize.
-          #    A non-fork PR by definition required push access to push the
-          #    branch; the contributor is already trusted with write on the
-          #    repo, so `author_association` is a meaningful signal here.
-          #
-          # 3. Anything else requires the label.
-          if [[ "$IS_FORK" == "true" ]]; then
-            if [[ "$HAS_LABEL" == "true" ]]; then
-              echo "Maintainer-authorized fork PR: 'safe-to-smoke' label present"
-              echo "authorized=true" >> "$GITHUB_OUTPUT"
-              echo "reason=maintainer-labeled fork (safe-to-smoke)" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-            echo "Fork PR without 'safe-to-smoke' label. Awaiting maintainer."
-            echo "authorized=false" >> "$GITHUB_OUTPUT"
-            echo "reason=fork-awaiting-label" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          # Non-fork path: branch lives in gim-home/skills-for-fabric, so the
-          # contributor already has push access.
-          if [[ "$AUTHOR_ASSOCIATION" == "OWNER" || "$AUTHOR_ASSOCIATION" == "MEMBER" || "$AUTHOR_ASSOCIATION" == "COLLABORATOR" ]]; then
-            echo "Auto-authorized non-fork PR: author_association=$AUTHOR_ASSOCIATION"
-            echo "authorized=true" >> "$GITHUB_OUTPUT"
-            echo "reason=non-fork first-party (author_association=$AUTHOR_ASSOCIATION)" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          if [[ "$HAS_LABEL" == "true" ]]; then
-            echo "Maintainer-authorized: 'safe-to-smoke' label present"
-            echo "authorized=true" >> "$GITHUB_OUTPUT"
-            echo "reason=maintainer-labeled (safe-to-smoke)" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          echo "Not authorized. Awaiting maintainer to apply 'safe-to-smoke' label."
-          echo "authorized=false" >> "$GITHUB_OUTPUT"
-          echo "reason=awaiting-label" >> "$GITHUB_OUTPUT"
-
-  # -----------------------------------------------------------------
-  # notify-pending: when not authorized, post a marker comment explaining
-  # what to do, then exit with failure so the merge stays blocked.
-  # -----------------------------------------------------------------
-  notify-pending:
-    needs: authorize
-    if: needs.authorize.outputs.authorized == 'false'
-    runs-on: ubuntu-latest
-    permissions:
-      pull-requests: write
-    steps:
-      - name: Post awaiting-approval comment
-        uses: actions/github-script@v7
-        env:
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          AUTHOR: ${{ github.event.pull_request.user.login }}
-          AUTHOR_ASSOCIATION: ${{ github.event.pull_request.author_association }}
-        with:
-          script: |
-            const MARKER = '<!-- fabric-smoke-pr-touched -->';
-            const prNumber = parseInt(process.env.PR_NUMBER, 10);
-            const author = process.env.AUTHOR;
-            const association = process.env.AUTHOR_ASSOCIATION;
-            const runUrl = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`;
-
-            const body = [
-              MARKER,
-              `### PR-touched smoke awaiting maintainer authorization`,
-              ``,
-              `**Author:** \`${author}\` (\`author_association=${association}\`)`,
-              ``,
-              `A maintainer (user with \`write\` access on this repo) needs to apply the **\`safe-to-smoke\`** label to authorize the PR-touched smoke run on this PR. The label is the explicit "I reviewed the diff and it's safe to run with secrets" signal. Only users with write access can apply labels (enforced by GitHub).`,
-              ``,
-              `Once labeled, smoke will re-run automatically on the next push, or you can re-run this workflow manually.`,
-              ``,
-              `[View workflow run](${runUrl})`,
-              ``,
-              `<sub>This comment is automatically updated. Nightly smoke at 06:00 UTC runs the full catalog regardless.</sub>`,
-            ].join('\n');
-
-            // Paginate listComments so the marker is reliably found even
-            // on PRs with >100 comments. github.paginate iterates all pages
-            // and concatenates results; we don't get back a `data` wrapper.
-            const comments = await github.paginate(github.rest.issues.listComments, {
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: prNumber,
-              per_page: 100,
-            });
-            const existing = comments.find(c => c.body && c.body.includes(MARKER));
-            if (existing) {
-              await github.rest.issues.updateComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                comment_id: existing.id,
-                body,
-              });
-            } else {
-              await github.rest.issues.createComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: prNumber,
-                body,
-              });
-            }
-
-      - name: Fail the workflow to block merge
-        run: |
-          echo "::error::PR-touched smoke not authorized -- awaiting 'safe-to-smoke' label from a maintainer."
-          exit 1
-
-  # -----------------------------------------------------------------
   # detect-touched-skills: read the PR's changed files, extract distinct
   # skill names from skills/<name>/ paths, map to test names via tests.json.
   # Reads the PR head's tests.json (not main's) so a PR that ALSO updates
   # tests.json gets evaluated against its own additions.
   # -----------------------------------------------------------------
   detect:
-    needs: authorize
-    if: needs.authorize.outputs.authorized == 'true'
+    if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     outputs:
       test-names: ${{ steps.detect.outputs.test-names }}
@@ -351,8 +228,7 @@ jobs:
   # works the same as for scheduled / dispatch runs.
   # -----------------------------------------------------------------
   smoke:
-    needs: [authorize, detect]
-    if: needs.authorize.outputs.authorized == 'true'
+    needs: detect
     uses: ./.github/workflows/fabric-smoke-ephemeral.yml
     with:
       test-names: ${{ needs.detect.outputs.test-names }}
@@ -361,7 +237,7 @@ jobs:
       model: 'claude-sonnet-4.5'
       # CRITICAL: pin smoke to the PR HEAD commit so tests exercise the PR's
       # modified skill files, not main's. Pinning to SHA (not ref) prevents
-      # TOCTOU race-swap by a malicious force-push between authorize and run.
+      # TOCTOU race-swap by a force-push between event dispatch and run.
       checkout-ref: ${{ github.event.pull_request.head.sha }}
     secrets: inherit
 
@@ -371,9 +247,9 @@ jobs:
   # previous body rather than appending new comments.
   # -----------------------------------------------------------------
   post-comment:
-    needs: [authorize, detect, smoke]
+    needs: [detect, smoke]
     runs-on: ubuntu-latest
-    if: always() && needs.authorize.outputs.authorized == 'true' && needs.detect.result == 'success'
+    if: always() && needs.detect.result == 'success'
     permissions:
       pull-requests: write
     steps:
