@@ -8,6 +8,10 @@ applyTo: "skills/**/*.md"
 
 Apply when reviewing changes to `skills/**/*.md`. CI (`quality_checker.py`) already enforces YAML frontmatter, update-notice blockquote, encoding, link validity, trigger uniqueness, Jaccard < 30%, and common-infra leakage. Do NOT re-flag those. Focus on the items below and cite the CONTRIBUTING.md section + file path per finding.
 
+## Fabric REST API accuracy
+
+When a skill or `references/` file refers to a Fabric REST API, verify against https://learn.microsoft.com/en-us/rest/api/fabric (full checklist in [`core-team-only.instructions.md`](core-team-only.instructions.md)).
+
 ## SKILL.md structure
 
 CI (`quality_checker.py`) already blocks on missing YAML frontmatter and missing update-check blockquote — do NOT re-flag those. The following items are warning-only or unenforced in CI; flag them when missing:

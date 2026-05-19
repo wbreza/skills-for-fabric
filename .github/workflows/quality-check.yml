@@ -6,6 +6,7 @@ on:
     paths:
       - 'skills/**/*.md'
       - 'common/**'
+      - 'agents/**'
       - '.github/coverage-policy.yml'
       - '.github/skill-ownership.yml'
       - '.github/instructions/**'
@@ -25,6 +26,7 @@ on:
     paths:
       - 'skills/**/*.md'
       - 'common/**'
+      - 'agents/**'
       - '.github/coverage-policy.yml'
       - '.github/skill-ownership.yml'
       - '.github/instructions/**'

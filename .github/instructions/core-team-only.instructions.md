@@ -32,6 +32,22 @@ If the contributor is hitting a real shared-guidance gap, the proper sequence is
 2. The core team updates `common/`.
 3. The contributor's skill PR follows up referencing the updated common docs.
 
+For coordinated core-team changes under `common/` or `agents/`, also verify Fabric REST API accuracy (see the next section). Common files and agent docs set the canonical examples that every skill inherits, so drift here propagates to every `-cli` skill that follows the pattern.
+
+## Fabric REST API accuracy (common/ and agents/ changes)
+
+When a `common/` or `agents/` change adds or modifies a Fabric REST API endpoint, request/response shape, or example, verify against the official docs at https://learn.microsoft.com/en-us/rest/api/fabric. Common-doc drift propagates to every skill that inherits the pattern.
+
+Check:
+
+- Endpoint path matches the documented `Interface` section
+- Field names match the documented response shape (e.g. Workspace has `displayName`, not `name` -- examples using `name` silently break filter queries; caught in PR #226)
+- Query parameters match documented names and types
+- Request body schemas match (required vs optional, enum values)
+- Response codes match (e.g. 201 vs 202 LRO)
+
+Most common drift: a plausible-sounding field name that does not exist on the response object. Recommended comment: cite the Learn URL directly with the correct field name. If the Learn doc itself appears stale, prefer empirical verification (sample `az rest` call captured in the PR body) and still link Learn for future audit.
+
 ## Why this matters
 
 Skills delegate auth, tooling setup, and Fabric REST patterns to `common/`. Agents delegate cross-workload orchestration to skills. Drift in either layer breaks consistency across the entire skill catalog and can introduce inconsistent auth flows or routing across editor integrations.
