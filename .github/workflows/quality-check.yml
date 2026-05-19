@@ -5,6 +5,7 @@ on:
     branches: [ main, master ]
     paths:
       - 'skills/**/*.md'
+      - 'common/**'
       - '.github/coverage-policy.yml'
       - '.github/skill-ownership.yml'
       - '.github/scripts/check_validation_results.py'
@@ -16,11 +17,13 @@ on:
       - 'docs/skill-catalog.md'
       - 'tests/**/*.md'
       - 'tests/**/*.py'
+      - 'tests/**/*.ps1'
       - 'tests/tests.json'
   push:
     branches: [ main, master ]
     paths:
       - 'skills/**/*.md'
+      - 'common/**'
       - '.github/coverage-policy.yml'
       - '.github/skill-ownership.yml'
       - '.github/scripts/check_validation_results.py'
@@ -31,6 +34,7 @@ on:
       - 'docs/skill-catalog.md'
       - 'tests/**/*.md'
       - 'tests/**/*.py'
+      - 'tests/**/*.ps1'
       - 'tests/tests.json'
   workflow_dispatch:
 

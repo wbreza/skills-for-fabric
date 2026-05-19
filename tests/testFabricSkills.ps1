@@ -126,6 +126,9 @@ try {
         if ($resolvedWorkspace) {
             $prompt = $prompt -replace '{{WORKSPACE}}', $resolvedWorkspace
         }
+        if ($resolvedWorkspaceId) {
+            $prompt = $prompt -replace '{{WORKSPACE_ID}}', $resolvedWorkspaceId
+        }
         # Instruct the agent to use 'az rest' (Azure CLI) for authentication, not PowerShell Az module
         $prompt += " IMPORTANT: For authentication, use 'az rest' with '--resource https://api.fabric.microsoft.com' (Azure CLI). Do NOT use Get-AzAccessToken or the PowerShell Az module."
         $expectedSkills = $test.expectedSkills
