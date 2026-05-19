@@ -52,6 +52,14 @@ Each entry in `tests/tests.json` should include:
 
 Flag entries whose `expectedSkills` reference a folder that no longer exists in `skills/` (rename leftover) or whose `prompt` is empty / placeholder.
 
+## Prompt anti-patterns
+
+Prompts in `tests/tests.json` MUST read like a real user would phrase them. A prompt MUST NOT name a skill by its folder name with a verb of invocation. CI fails on `(using|use|via|through|invoke)\s+(?:the\s+)?<skill-name>\s+skill` where `<skill-name>` matches an existing `skills/<name>/` folder (see `.github/scripts/check_test_prompt_anti_patterns.py`).
+
+WRONG: `Using the activator-authoring-cli skill, create an Activator named X.`
+
+Why: naming the skill explicitly short-circuits routing verification — the smoke catalog stops measuring whether `description` / triggers route for natural phrasings, and a regression goes unnoticed. The fix is on the skill side (strengthen `description`, add disambiguation triggers), not the prompt side.
+
 ## test_routing.py rename leftovers
 
 When a skill is renamed, ensure:

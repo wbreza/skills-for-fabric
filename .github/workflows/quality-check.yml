@@ -8,6 +8,7 @@ on:
       - 'common/**'
       - '.github/coverage-policy.yml'
       - '.github/skill-ownership.yml'
+      - '.github/instructions/**'
       - '.github/scripts/check_validation_results.py'
       - '.github/scripts/generate_skill_catalog.py'
       - '.github/scripts/build-dashboard.py'
@@ -26,6 +27,7 @@ on:
       - 'common/**'
       - '.github/coverage-policy.yml'
       - '.github/skill-ownership.yml'
+      - '.github/instructions/**'
       - '.github/scripts/check_validation_results.py'
       - '.github/scripts/generate_skill_catalog.py'
       - '.github/scripts/build-dashboard.py'
@@ -108,6 +110,20 @@ jobs:
       run: |
         python -m unittest tests/test_skill_ownership_manifest.py -v
 
+    - name: Check test prompts for skill-name anti-pattern
+      id: prompt-anti-patterns
+      continue-on-error: true
+      run: |
+        python -m unittest tests/test_check_test_prompt_anti_patterns.py -v
+        python .github/scripts/check_test_prompt_anti_patterns.py
+
+    - name: Check Copilot instruction file lengths
+      id: instruction-lengths
+      continue-on-error: true
+      run: |
+        python -m unittest tests/test_check_instruction_lengths.py -v
+        python .github/scripts/check_instruction_lengths.py
+
     - name: Run coverage enforcement
       id: coverage-enforcement
       continue-on-error: true
@@ -156,6 +172,8 @@ jobs:
         SEMANTIC_OUTCOME: ${{ steps.semantic-pytest.outcome }}
         COVERAGE_UNIT_OUTCOME: ${{ steps.coverage-unit-tests.outcome }}
         OWNERSHIP_OUTCOME: ${{ steps.ownership.outcome }}
+        PROMPT_ANTI_PATTERNS_OUTCOME: ${{ steps.prompt-anti-patterns.outcome }}
+        INSTRUCTION_LENGTHS_OUTCOME: ${{ steps.instruction-lengths.outcome }}
         COVERAGE_ENFORCEMENT_OUTCOME: ${{ steps.coverage-enforcement.outcome }}
         VALIDATION_RESULTS_OUTCOME: ${{ steps.validation-results.outcome }}
       with:
@@ -200,6 +218,8 @@ jobs:
             process.env.SEMANTIC_OUTCOME,
             process.env.COVERAGE_UNIT_OUTCOME,
             process.env.OWNERSHIP_OUTCOME,
+            process.env.PROMPT_ANTI_PATTERNS_OUTCOME,
+            process.env.INSTRUCTION_LENGTHS_OUTCOME,
             process.env.COVERAGE_ENFORCEMENT_OUTCOME,
             process.env.VALIDATION_RESULTS_OUTCOME,
           ];
@@ -226,6 +246,8 @@ jobs:
           reportContent += `| Semantic pytest | ${statusForOutcome(process.env.SEMANTIC_OUTCOME)} | \`python -m pytest tests/test_semantic.py -q\` |\n`;
           reportContent += `| Policy helper unit tests | ${statusForOutcome(process.env.COVERAGE_UNIT_OUTCOME)} | \`tests/test_coverage_gap_report.py\` + \`tests/test_coverage_enforcement.py\` + \`tests/test_validation_results_check.py\` |\n`;
           reportContent += `| Ownership manifest validation | ${statusForOutcome(process.env.OWNERSHIP_OUTCOME)} | \`python -m unittest tests/test_skill_ownership_manifest.py -v\` |\n`;
+          reportContent += `| Test prompt anti-patterns | ${statusForOutcome(process.env.PROMPT_ANTI_PATTERNS_OUTCOME)} | \`.github/scripts/check_test_prompt_anti_patterns.py\` (no \`Using the X skill\` in tests/tests.json prompts) |\n`;
+          reportContent += `| Copilot instruction file lengths | ${statusForOutcome(process.env.INSTRUCTION_LENGTHS_OUTCOME)} | \`.github/scripts/check_instruction_lengths.py\` (each file under 4000 chars per Copilot code-review limit) |\n`;
           reportContent += `| Coverage enforcement | ${statusForOutcome(process.env.COVERAGE_ENFORCEMENT_OUTCOME)} | ${
             coverageReport
               ? `${summary.violationCount} violation(s), ${summary.changedSkillCount} changed skill(s)`
@@ -315,6 +337,8 @@ jobs:
         SEMANTIC_OUTCOME: ${{ steps.semantic-pytest.outcome }}
         COVERAGE_UNIT_OUTCOME: ${{ steps.coverage-unit-tests.outcome }}
         OWNERSHIP_OUTCOME: ${{ steps.ownership.outcome }}
+        PROMPT_ANTI_PATTERNS_OUTCOME: ${{ steps.prompt-anti-patterns.outcome }}
+        INSTRUCTION_LENGTHS_OUTCOME: ${{ steps.instruction-lengths.outcome }}
         COVERAGE_ENFORCEMENT_OUTCOME: ${{ steps.coverage-enforcement.outcome }}
         VALIDATION_RESULTS_OUTCOME: ${{ steps.validation-results.outcome }}
       run: |
@@ -325,6 +349,8 @@ jobs:
           "$SEMANTIC_OUTCOME" \
           "$COVERAGE_UNIT_OUTCOME" \
           "$OWNERSHIP_OUTCOME" \
+          "$PROMPT_ANTI_PATTERNS_OUTCOME" \
+          "$INSTRUCTION_LENGTHS_OUTCOME" \
           "$COVERAGE_ENFORCEMENT_OUTCOME" \
           "$VALIDATION_RESULTS_OUTCOME"; do
           if [ "$outcome" = "failure" ]; then
