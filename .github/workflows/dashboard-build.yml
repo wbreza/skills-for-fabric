@@ -22,7 +22,12 @@ on:
   # Daily recompute so the dashboard reflects the rolling 30-day window even
   # when smoke didn't run in the last 24 hours.
   schedule:
-    - cron: '17 6 * * *'   # 06:17 UTC daily
+    # 06:00 UTC daily = 09:00 IDT. After both nightly smoke (18:00 UTC prior
+    # day) and full-eval (21:00 UTC prior day, runs 3-5h ending ~00-02 UTC)
+    # have completed. Previously 06:17 UTC. The workflow_run trigger above
+    # still re-aggregates immediately when smoke finishes; this scheduled
+    # backstop catches days when smoke didn't run.
+    - cron: '0 6 * * *'
   # Manual rebuild.
   workflow_dispatch:
     inputs:

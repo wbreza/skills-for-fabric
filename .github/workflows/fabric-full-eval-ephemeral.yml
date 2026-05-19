@@ -15,8 +15,12 @@ name: Fabric Full-Eval (Shared Test Tenant)
 
 on:
   schedule:
-    # 07:00 UTC daily. Smoke runs at 06:00; full-eval queues behind it via shared concurrency.
-    - cron: '0 7 * * *'
+    # 21:00 UTC daily = 00:00 IDT (Israel midnight) = 14:00 PT (US afternoon).
+    # Smoke runs at 18:00 UTC and finishes within ~1h; full-eval picks up at
+    # 21:00 UTC via shared `fabric-smoke-shared-tenant` concurrency and runs
+    # 3-5h, finishing ~00:00-02:00 UTC = 03:00-05:00 IDT. Results are visible
+    # by Israel morning. Previously 07:00 UTC.
+    - cron: '0 21 * * *'
   workflow_dispatch:
     inputs:
       skip-warehouse:

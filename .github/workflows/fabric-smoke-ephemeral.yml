@@ -21,9 +21,13 @@ name: Fabric Smoke (Shared Test Tenant)
 
 on:
   schedule:
-    # 06:00 UTC daily (approximately 23:00 PT / 02:00 ET). Full-catalog nightly regression.
+    # 18:00 UTC daily = 21:00 IDT (Israel evening) = 11:00 PT (US morning).
+    # Israel-evening start: results land before end of day for Matan; runs
+    # during US morning when shared-tenant load is moderate. Full-eval
+    # follows at 21:00 UTC. Previously 06:00 UTC -- shifted to Israel-evening
+    # so the team sees results within the same business day.
     # When triggered by schedule, TEST_NAMES is overridden to 'all' below.
-    - cron: '0 6 * * *'
+    - cron: '0 18 * * *'
   workflow_dispatch:
     inputs:
       test-names:
