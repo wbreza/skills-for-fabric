@@ -234,42 +234,6 @@ class SparklineTests(unittest.TestCase):
         self.assertEqual(svg.count("<polyline"), 2)
 
 
-class TokensSparklineTests(unittest.TestCase):
-    """The token-drift sparkline (Shay's request: spot growth over time)."""
-
-    def test_empty_returns_empty_svg(self) -> None:
-        svg = build_dashboard.render_tokens_sparkline([])
-        self.assertIn('class="sparkline tokens empty"', svg)
-        self.assertIn("No token data", svg)
-
-    def test_all_none_returns_empty_svg(self) -> None:
-        svg = build_dashboard.render_tokens_sparkline([None, None, None])
-        self.assertIn("empty", svg)
-
-    def test_renders_class_tokens(self) -> None:
-        svg = build_dashboard.render_tokens_sparkline([1000, 2000, 3000, 4000])
-        # Class is "sparkline tokens" so CSS can give it a distinct amber stroke.
-        self.assertIn('class="sparkline tokens"', svg)
-        self.assertIn("<polyline", svg)
-
-    def test_normalises_to_max_for_variable_scale(self) -> None:
-        svg = build_dashboard.render_tokens_sparkline([100, 200])
-        # The bigger value (200) should sit higher in the SVG (smaller y).
-        # The smaller value (100) should sit lower (larger y, closer to height).
-        # We just verify two distinct points are emitted at different y coords.
-        import re
-        circles = re.findall(r'<circle cx="([^"]+)" cy="([^"]+)"', svg)
-        self.assertEqual(len(circles), 2)
-        y1 = float(circles[0][1])
-        y2 = float(circles[1][1])
-        self.assertNotEqual(y1, y2)  # different normalized y because values differ
-
-    def test_zero_values_treated_as_missing(self) -> None:
-        svg = build_dashboard.render_tokens_sparkline([0, 0, 0])
-        # All zeros → no meaningful trend → empty class
-        self.assertIn("empty", svg)
-
-
 class TokensColumnTests(unittest.TestCase):
     """Skill-row level token aggregation rendered into the new column."""
 
@@ -293,8 +257,70 @@ class TokensColumnTests(unittest.TestCase):
             "totals": {"runs": 1, "skills": 1, "dates": 1},
         }
         html_str = build_dashboard.render_html(agg, repo="org/repo", window_days=30)
-        self.assertIn("Tokens (window)", html_str)
-        self.assertIn("tokens-cell", html_str)
+        # Header reads "Tokens (window)" and carries the num class so it
+        # right-aligns the same way the cell data does.
+        self.assertIn('class="num">Tokens (window)', html_str)
+
+    def test_html_numeric_th_have_num_class(self) -> None:
+        # Each numeric column header (Latest / Rate / Window pass / total /
+        # Tokens) must carry class="num" so the CSS right-aligns the header
+        # text. Without this, headers center-align by browser default while
+        # cells right-align, producing visible misalignment under the values.
+        today_iso = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
+        agg = {
+            "by_skill": {
+                "sqldw": {
+                    "dates": {
+                        today_iso: {"pass": 1, "fail": 0, "run_id": "1-1", "gh_run_id": "1", "token_totals": {}, "day_tokens": 0}
+                    }
+                }
+            },
+            "all_dates": [today_iso], "all_skills": ["sqldw"],
+            "totals": {"runs": 1, "skills": 1, "dates": 1},
+        }
+        html_str = build_dashboard.render_html(agg, repo="org/repo", window_days=30)
+        self.assertIn('<th class="num">Latest</th>', html_str)
+        self.assertIn('<th class="num">Rate</th>', html_str)
+        self.assertIn('<th class="num">Window pass / total</th>', html_str)
+        self.assertIn('<th class="num">Tokens (window)</th>', html_str)
+
+    def test_html_shows_sparkline_hint_when_single_date(self) -> None:
+        # Single-date windows render sparklines as a single dot; surface that
+        # to the viewer instead of leaving it as an unexplained mystery.
+        today_iso = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
+        agg = {
+            "by_skill": {
+                "sqldw": {
+                    "dates": {
+                        today_iso: {"pass": 1, "fail": 0, "run_id": "1-1", "gh_run_id": "1", "token_totals": {}, "day_tokens": 0}
+                    }
+                }
+            },
+            "all_dates": [today_iso], "all_skills": ["sqldw"],
+            "totals": {"runs": 1, "skills": 1, "dates": 1},
+        }
+        html_str = build_dashboard.render_html(agg, repo="org/repo", window_days=30)
+        self.assertIn('class="hint"', html_str)
+        self.assertIn('at least 2 dates', html_str)
+
+    def test_html_hides_sparkline_hint_when_multiple_dates(self) -> None:
+        # With 2+ dates the sparkline draws a line; no need to apologise for it.
+        today_iso = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
+        yesterday_iso = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=1)).strftime("%Y-%m-%d")
+        agg = {
+            "by_skill": {
+                "sqldw": {
+                    "dates": {
+                        today_iso: {"pass": 1, "fail": 0, "run_id": "2-1", "gh_run_id": "2", "token_totals": {}, "day_tokens": 0},
+                        yesterday_iso: {"pass": 1, "fail": 0, "run_id": "1-1", "gh_run_id": "1", "token_totals": {}, "day_tokens": 0},
+                    }
+                }
+            },
+            "all_dates": [today_iso, yesterday_iso], "all_skills": ["sqldw"],
+            "totals": {"runs": 2, "skills": 1, "dates": 2},
+        }
+        html_str = build_dashboard.render_html(agg, repo="org/repo", window_days=30)
+        self.assertNotIn('class="hint"', html_str)
 
     def test_html_renders_no_data_when_tokens_missing(self) -> None:
         today_iso = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
@@ -338,8 +364,136 @@ class TokensColumnTests(unittest.TestCase):
         }
         html_str = build_dashboard.render_html(agg, repo="org/repo", window_days=30)
         self.assertIn("4,822", html_str)
-        # And the tokens sparkline class should appear.
-        self.assertIn('class="sparkline tokens"', html_str)
+        # Token sparkline was removed (PR #219); cells now show a delta arrow
+        # vs prior day instead. With only 1 date of data, no delta is shown.
+        self.assertNotIn('class="sparkline tokens"', html_str)
+        self.assertNotIn('class="token-delta', html_str)
+
+    def test_html_renders_token_delta_up_when_latest_grew(self) -> None:
+        today_iso = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
+        yesterday_iso = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=1)).strftime("%Y-%m-%d")
+        agg = {
+            "by_skill": {
+                "sqldw": {
+                    "dates": {
+                        today_iso:     {"pass": 1, "fail": 0, "run_id": "2-1", "gh_run_id": "2", "test_results": {"t": {"isPass": True}}, "token_totals": {}, "day_tokens": 1200},
+                        yesterday_iso: {"pass": 1, "fail": 0, "run_id": "1-1", "gh_run_id": "1", "test_results": {"t": {"isPass": True}}, "token_totals": {}, "day_tokens": 1000},
+                    }
+                }
+            },
+            "all_dates": [today_iso, yesterday_iso], "all_skills": ["sqldw"],
+            "totals": {"runs": 2, "skills": 1, "dates": 2},
+        }
+        html_str = build_dashboard.render_html(agg, repo="org/repo", window_days=30)
+        # +20% growth -> up arrow, red class.
+        self.assertIn('class="token-delta up"', html_str)
+        self.assertIn("↑20%", html_str)
+
+    def test_html_renders_token_delta_down_when_latest_shrank(self) -> None:
+        today_iso = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
+        yesterday_iso = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=1)).strftime("%Y-%m-%d")
+        agg = {
+            "by_skill": {
+                "sqldw": {
+                    "dates": {
+                        today_iso:     {"pass": 1, "fail": 0, "run_id": "2-1", "gh_run_id": "2", "test_results": {"t": {"isPass": True}}, "token_totals": {}, "day_tokens": 800},
+                        yesterday_iso: {"pass": 1, "fail": 0, "run_id": "1-1", "gh_run_id": "1", "test_results": {"t": {"isPass": True}}, "token_totals": {}, "day_tokens": 1000},
+                    }
+                }
+            },
+            "all_dates": [today_iso, yesterday_iso], "all_skills": ["sqldw"],
+            "totals": {"runs": 2, "skills": 1, "dates": 2},
+        }
+        html_str = build_dashboard.render_html(agg, repo="org/repo", window_days=30)
+        # -20% shrink -> down arrow, green class (declining cost is good).
+        self.assertIn('class="token-delta down"', html_str)
+        self.assertIn("↓20%", html_str)
+
+    def test_html_renders_token_delta_flat_within_threshold(self) -> None:
+        today_iso = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
+        yesterday_iso = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=1)).strftime("%Y-%m-%d")
+        agg = {
+            "by_skill": {
+                "sqldw": {
+                    "dates": {
+                        today_iso:     {"pass": 1, "fail": 0, "run_id": "2-1", "gh_run_id": "2", "test_results": {"t": {"isPass": True}}, "token_totals": {}, "day_tokens": 1020},
+                        yesterday_iso: {"pass": 1, "fail": 0, "run_id": "1-1", "gh_run_id": "1", "test_results": {"t": {"isPass": True}}, "token_totals": {}, "day_tokens": 1000},
+                    }
+                }
+            },
+            "all_dates": [today_iso, yesterday_iso], "all_skills": ["sqldw"],
+            "totals": {"runs": 2, "skills": 1, "dates": 2},
+        }
+        html_str = build_dashboard.render_html(agg, repo="org/repo", window_days=30)
+        # +2% within the ±5% band -> flat arrow.
+        self.assertIn('class="token-delta flat"', html_str)
+        self.assertIn("→2%", html_str)
+
+    def test_html_renders_no_token_delta_when_only_one_date(self) -> None:
+        # With only 1 token-bearing day there is no delta to compute; cell
+        # must still render the absolute number without a stray arrow.
+        today_iso = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
+        agg = {
+            "by_skill": {
+                "sqldw": {
+                    "dates": {
+                        today_iso: {"pass": 1, "fail": 0, "run_id": "1-1", "gh_run_id": "1", "test_results": {"t": {"isPass": True}}, "token_totals": {}, "day_tokens": 1000},
+                    }
+                }
+            },
+            "all_dates": [today_iso], "all_skills": ["sqldw"],
+            "totals": {"runs": 1, "skills": 1, "dates": 1},
+        }
+        html_str = build_dashboard.render_html(agg, repo="org/repo", window_days=30)
+        self.assertIn(">1,000<", html_str)
+        self.assertNotIn('class="token-delta', html_str)
+
+    def test_html_renders_daily_history_when_multiple_dates(self) -> None:
+        # Expanded view must show a per-day history table when 2+ dates exist,
+        # so readers can see actual numbers per day instead of just a sparkline.
+        today_iso = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
+        yesterday_iso = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=1)).strftime("%Y-%m-%d")
+        agg = {
+            "by_skill": {
+                "sqldw": {
+                    "dates": {
+                        today_iso:     {"pass": 8, "fail": 2, "run_id": "2-1", "gh_run_id": "2", "test_results": {"t": {"isPass": True}}, "token_totals": {}, "day_tokens": 50000},
+                        yesterday_iso: {"pass": 10, "fail": 0, "run_id": "1-1", "gh_run_id": "1", "test_results": {"t": {"isPass": True}}, "token_totals": {}, "day_tokens": 45000},
+                    }
+                }
+            },
+            "all_dates": [today_iso, yesterday_iso], "all_skills": ["sqldw"],
+            "totals": {"runs": 2, "skills": 1, "dates": 2},
+        }
+        html_str = build_dashboard.render_html(agg, repo="org/repo", window_days=30)
+        self.assertIn('class="history-block"', html_str)
+        self.assertIn('Daily history', html_str)
+        # Both dates surfaced as rows.
+        self.assertIn(today_iso, html_str)
+        self.assertIn(yesterday_iso, html_str)
+        # Per-day formatted numbers visible.
+        self.assertIn("8 / 10", html_str)
+        self.assertIn("10 / 10", html_str)
+        self.assertIn("50,000", html_str)
+        self.assertIn("45,000", html_str)
+
+    def test_html_hides_daily_history_when_single_date(self) -> None:
+        # Single-date case: no daily history (it would be a 1-row table that
+        # is redundant with the main skill row).
+        today_iso = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
+        agg = {
+            "by_skill": {
+                "sqldw": {
+                    "dates": {
+                        today_iso: {"pass": 1, "fail": 0, "run_id": "1-1", "gh_run_id": "1", "test_results": {"t": {"isPass": True}}, "token_totals": {}, "day_tokens": 1000},
+                    }
+                }
+            },
+            "all_dates": [today_iso], "all_skills": ["sqldw"],
+            "totals": {"runs": 1, "skills": 1, "dates": 1},
+        }
+        html_str = build_dashboard.render_html(agg, repo="org/repo", window_days=30)
+        self.assertNotIn('class="history-block"', html_str)
 
 
 class HtmlEscapingTests(unittest.TestCase):
@@ -449,6 +603,38 @@ class TestDetailsRenderingTests(unittest.TestCase):
         })
         html_str = build_dashboard.render_html(agg, repo="org/repo", window_days=30)
         self.assertIn('class="duration">—</td>', html_str)
+
+    def test_html_renders_per_test_billable_tokens(self) -> None:
+        today_iso = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
+        agg = {
+            "by_skill": {
+                "sqldw": {
+                    "dates": {
+                        today_iso: {
+                            "pass": 1, "fail": 0, "run_id": "1-1", "gh_run_id": "1",
+                            "test_results": {"t1": {"isPass": True, "rawStatus": "Y"}},
+                            "token_totals": {"t1": {"inputTokens": 4210, "outputTokens": 612, "cacheReadTokens": 0, "cacheWriteTokens": 0, "runCount": 1}},
+                            "day_tokens": 4822,
+                        }
+                    }
+                }
+            },
+            "all_dates": [today_iso], "all_skills": ["sqldw"],
+            "totals": {"runs": 1, "skills": 1, "dates": 1},
+        }
+        html_str = build_dashboard.render_html(agg, repo="org/repo", window_days=30)
+        # billable = inputTokens + outputTokens (no cache tokens) = 4210 + 612 = 4822
+        # Comma-formatted for readability in the per-test row.
+        self.assertIn(">4,822</td>", html_str)
+
+    def test_html_renders_dash_when_per_test_tokens_missing(self) -> None:
+        # token_totals dict missing entirely from the day record -> em-dash placeholder.
+        agg = self._make_aggregated({
+            "t1": {"isPass": True, "rawStatus": "Y", "durationSeconds": 12.0},
+        })
+        html_str = build_dashboard.render_html(agg, repo="org/repo", window_days=30)
+        # Expect an em-dash with the meta class in the tokens column of the test row.
+        self.assertIn('class="num meta">&mdash;</td>', html_str)
 
     def test_html_escapes_test_names_in_detail_rows(self) -> None:
         agg = self._make_aggregated({

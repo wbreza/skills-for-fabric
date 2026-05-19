@@ -254,58 +254,6 @@ def render_sparkline(daily_pass_rates: list[float | None], width: int = 80, heig
     )
 
 
-def render_tokens_sparkline(daily_tokens: list[int | None], width: int = 80, height: int = 20) -> str:
-    """Render an SVG sparkline for daily total tokens.
-
-    Unlike pass-rate (always 0..1), token totals have variable scale, so this
-    normalizes against the max observed value. Missing days render as gaps.
-    Uses the `.tokens` CSS class for a different stroke colour.
-    """
-    present = [v for v in daily_tokens if isinstance(v, int) and v > 0]
-    if not present:
-        return f'<svg width="{width}" height="{height}" class="sparkline tokens empty"><title>No token data</title></svg>'
-
-    vmax = max(present)
-    if vmax == 0:
-        return f'<svg width="{width}" height="{height}" class="sparkline tokens empty"><title>No token data</title></svg>'
-
-    step_x = width / max(1, len(daily_tokens) - 1)
-    points: list[tuple[float, float] | None] = []
-    for i, v in enumerate(daily_tokens):
-        if not isinstance(v, int) or v <= 0:
-            points.append(None)
-        else:
-            x = i * step_x
-            normalised = v / vmax
-            y = height - (normalised * (height - 2)) - 1
-            points.append((x, y))
-
-    polylines: list[str] = []
-    current: list[str] = []
-    for p in points:
-        if p is None:
-            if len(current) >= 2:
-                polylines.append(f'<polyline points="{" ".join(current)}" />')
-            current = []
-        else:
-            current.append(f"{p[0]:.1f},{p[1]:.1f}")
-    if len(current) >= 2:
-        polylines.append(f'<polyline points="{" ".join(current)}" />')
-
-    dots: list[str] = []
-    for p in points:
-        if p is not None:
-            dots.append(f'<circle cx="{p[0]:.1f}" cy="{p[1]:.1f}" r="1.5" />')
-
-    title = f"Tokens (max in window: {vmax:,})"
-    return (
-        f'<svg width="{width}" height="{height}" class="sparkline tokens" '
-        f'preserveAspectRatio="none" viewBox="0 0 {width} {height}">'
-        f'<title>{title}</title>'
-        f'{"".join(polylines)}{"".join(dots)}</svg>'
-    )
-
-
 CSS = """
 /* Lightweight Fabric-flavored theme. Uses Microsoft's Segoe UI Variable
    typography and a subset of Fabric brand tokens (the brand teal accent
@@ -358,7 +306,8 @@ table { border-collapse: separate; border-spacing: 0; width: 100%; margin-top: 1
 th, td { padding: 0.55em 0.9em; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
 tr:last-child td { border-bottom: none; }
 th { background: var(--bg-muted); position: sticky; top: 0; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em; color: var(--fg-muted); }
-td.num { text-align: right; font-variant-numeric: tabular-nums; }
+th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.hint { margin-top: 0.4em; font-size: 12px; color: var(--fg-muted); font-style: italic; }
 .pass-rate { font-variant-numeric: tabular-nums; font-weight: 600; }
 .pass-rate.ok   { color: #117865; }
 .pass-rate.warn { color: #b58300; }
@@ -367,16 +316,23 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .sparkline polyline { fill: none; stroke: #117865; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
 .sparkline circle { fill: #117865; }
 .sparkline.empty { opacity: 0.3; }
-/* Token sparkline uses a distinct accent so it reads as different from
-   pass-rate trend. Amber-ish to signal "watch this for drift". */
-.sparkline.tokens polyline { stroke: #8a5a00; }
-.sparkline.tokens circle { fill: #8a5a00; }
-@media (prefers-color-scheme: dark) {
-  .sparkline.tokens polyline { stroke: #e8c466; }
-  .sparkline.tokens circle { fill: #e8c466; }
-}
-.tokens-cell { font-size: 11px; line-height: 1.3; }
+.tokens-cell { font-size: 13px; line-height: 1.3; }
 .tokens-cell .meta { color: var(--fg-muted); }
+.token-delta { font-size: 11px; font-weight: 600; margin-left: 0.4em; font-variant-numeric: tabular-nums; }
+.token-delta.up   { color: #c50f1f; }
+.token-delta.down { color: #117865; }
+.token-delta.flat { color: var(--fg-muted); }
+@media (prefers-color-scheme: dark) {
+  .token-delta.up   { color: #ff6b76; }
+  .token-delta.down { color: #5fd2c5; }
+}
+.history-block { padding: 0.6em 0.9em 0.2em; background: var(--bg-elevated); }
+.history-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--fg-muted); margin-bottom: 0.4em; }
+.history-grid { width: auto; min-width: 50%; border-collapse: collapse; font-size: 12px; margin-bottom: 0.6em; background: transparent; box-shadow: none; }
+.history-grid th, .history-grid td { padding: 0.3em 0.9em; border: none; border-bottom: 1px solid var(--border); background: transparent; }
+.history-grid tr:last-child td { border-bottom: none; }
+.history-grid th { background: transparent; position: static; }
+.history-date { font-variant-numeric: tabular-nums; }
 footer { margin-top: 3em; color: var(--fg-muted); font-size: 12px; }
 .empty-state { text-align: center; padding: 3em; color: var(--fg-muted); }
 
@@ -435,16 +391,110 @@ def _safe_url(raw: object) -> str | None:
     return None
 
 
-def _render_test_details(test_results: dict) -> str:
+def _render_token_delta(dates_data: dict) -> str:
+    """Render an inline `↑3%` / `↓5%` / `→0%` indicator next to a window-total
+    token count.
+
+    Compares the latest day with token data to the next-most-recent day with
+    token data. Returns empty string when fewer than 2 token-bearing days exist
+    (graceful degradation on day 1 of a fresh window). Sign convention:
+    rising tokens is BAD (skill is growing in cost), falling is good.
+    Threshold is ±5%; within that band we show a neutral `→` indicator so the
+    viewer knows we checked, not "couldn't compute".
+    """
+    days_with_tokens = sorted(
+        [d for d, day in dates_data.items() if isinstance(day.get("day_tokens"), (int, float)) and day["day_tokens"] > 0],
+        reverse=True,  # newest first
+    )
+    if len(days_with_tokens) < 2:
+        return ""
+
+    latest = int(dates_data[days_with_tokens[0]]["day_tokens"])
+    prior  = int(dates_data[days_with_tokens[1]]["day_tokens"])
+    if prior <= 0:
+        return ""
+    pct = (latest - prior) / prior * 100.0
+
+    if pct > 5:
+        arrow, klass = "↑", "up"
+    elif pct < -5:
+        arrow, klass = "↓", "down"
+    else:
+        arrow, klass = "→", "flat"
+    return f' <span class="token-delta {klass}" title="latest day vs prior day">{arrow}{abs(pct):.0f}%</span>'
+
+
+def _render_daily_history(dates_data: dict, repo: str) -> str:
+    """Render a small per-day breakdown table for one skill, newest first.
+
+    Surfaces actual numbers per day (date · pass/total · tokens · run link)
+    so viewers can read the history without inferring from a sparkline shape.
+    Only renders when 2+ dates exist; single-day skills get nothing (the main
+    row already covers that case).
+    """
+    if not dates_data or len(dates_data) < 2:
+        return ""
+
+    rows: list[str] = []
+    for date in sorted(dates_data.keys(), reverse=True):
+        day = dates_data[date]
+        pass_count = int(day.get("pass") or 0)
+        fail_count = int(day.get("fail") or 0)
+        total = pass_count + fail_count
+        day_tokens = int(day.get("day_tokens") or 0)
+        tokens_str = f"{day_tokens:,}" if day_tokens > 0 else "—"
+        rate_str = f"{int(round(pass_count / total * 100))}%" if total else "—"
+        gh_run_id = day.get("gh_run_id")
+        if gh_run_id:
+            # Mirror the URL escape pattern used by the main skill-row link:
+            # assemble first, then html.escape the whole href. This keeps both
+            # call sites consistent so a future contributor doesn't have to
+            # reason about which approach is in play here.
+            run_url = f"https://github.com/{repo}/actions/runs/{gh_run_id}"
+            link = f' <a href="{html.escape(run_url)}" title="GitHub Actions run">↗</a>'
+        else:
+            link = ""
+        rows.append(
+            "<tr>"
+            f'<td class="history-date">{html.escape(date)}{link}</td>'
+            f'<td class="num">{pass_count} / {total}</td>'
+            f'<td class="num">{rate_str}</td>'
+            f'<td class="num">{tokens_str}</td>'
+            "</tr>"
+        )
+
+    return (
+        '<div class="history-block">'
+        '<div class="history-label">Daily history</div>'
+        '<table class="history-grid">'
+        '<thead><tr>'
+        '<th>Date</th>'
+        '<th class="num">Pass / total</th>'
+        '<th class="num">Rate</th>'
+        '<th class="num">Tokens</th>'
+        '</tr></thead>'
+        f'<tbody>{"".join(rows)}</tbody>'
+        '</table>'
+        '</div>'
+    )
+
+
+def _render_test_details(test_results: dict, token_totals: dict | None = None, daily_history_html: str = "") -> str:
     """Render a collapsible per-test details block for one skill row.
 
     `test_results` is the inner object of a per-skill testResults.json:
     {test_name: {isPass, message, rawStatus?, durationSeconds?,
                  foundSkills?, foundResults?, missingSkills?,
                  missingResults?, flakyIssue?, warnings?}}
+
+    `token_totals` is the per-test token usage rollup from token-summary.jsonl:
+    {test_name: {inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens, runCount}}
+    Missing or empty token_totals results in an em-dash placeholder per row.
     """
     if not test_results:
         return ""
+
+    token_totals = token_totals or {}
 
     rows: list[str] = []
     for name, t in test_results.items():
@@ -480,11 +530,22 @@ def _render_test_details(test_results: dict) -> str:
         meta_html = ('<br>' + '<br>'.join(meta_parts)) if meta_parts else ""
         meta_cell = f'<div class="meta">{meta_html}</div>' if meta_html else ""
 
+        # Per-test token rollup (sum of inputTokens + outputTokens across runs
+        # of this test in the window). cache-read / cache-write are tracked but
+        # not surfaced in the cell — they're noise for "is this skill drifting?".
+        token_rec = token_totals.get(name) or {}
+        billable = int(token_rec.get("inputTokens") or 0) + int(token_rec.get("outputTokens") or 0)
+        if billable > 0:
+            tokens_html = f'<td class="num">{billable:,}</td>'
+        else:
+            tokens_html = '<td class="num meta">&mdash;</td>'
+
         rows.append(
             "<tr>"
             f'<td><span class="status-badge {badge_class}">{badge_class}</span></td>'
             f'<td class="test-name">{html.escape(name)}{meta_cell}</td>'
             f"{duration_html}"
+            f"{tokens_html}"
             "</tr>"
         )
 
@@ -493,6 +554,7 @@ def _render_test_details(test_results: dict) -> str:
         '<tr class="details"><td colspan="6">'
         '<details class="skill-details">'
         f'<summary>Show {count} test{"s" if count != 1 else ""}</summary>'
+        f'{daily_history_html}'
         '<table class="test-grid">'
         f'{"".join(rows)}'
         "</table>"
@@ -552,19 +614,16 @@ def render_html(aggregated: dict, repo: str, window_days: int) -> str:
         win_total = win_pass + win_fail
         win_rate = win_pass / win_total if win_total else None
 
-        # Daily total tokens per day for the token-drift sparkline.
-        daily_tokens: list[int | None] = []
-        for d in all_dates_sorted:
-            day = dates_data.get(d)
-            if day is None or not day.get("day_tokens"):
-                daily_tokens.append(None)
-            else:
-                daily_tokens.append(int(day["day_tokens"]))
-
-        # Window-total tokens (sum across all days within window).
+        # Tokens cell = window-total tokens + a delta-vs-prior-day indicator
+        # (latest day with tokens vs the next-most-recent day with tokens).
+        # The delta -- not the line shape -- is what answers Shay's "track
+        # tokens over time" guardrail; an inline sparkline competed visually
+        # with the pass-rate trend column and added nothing once you knew the
+        # direction. With <2 days of token data the delta degrades silently
+        # (no arrow appended) so the cell still renders cleanly on day 1.
         win_tokens = sum(int(d.get("day_tokens") or 0) for d in dates_data.values())
         if win_tokens > 0:
-            tokens_cell = f'{win_tokens:,}<br>{render_tokens_sparkline(daily_tokens)}'
+            tokens_cell = f"{win_tokens:,}{_render_token_delta(dates_data)}"
         else:
             tokens_cell = '<span class="meta">no data</span>'
 
@@ -580,9 +639,23 @@ def render_html(aggregated: dict, repo: str, window_days: int) -> str:
         )
         # Expandable per-test details under the skill row, populated from
         # the latest day's enriched test_results (rawStatus / duration /
-        # found+missing skills + results when present).
+        # found+missing skills + results when present). Also surface per-test
+        # billable tokens (inputTokens + outputTokens summed over the window)
+        # from the day's token_totals rollup -- helps spot which specific test
+        # is driving the skill's window-total token cost. The expanded view
+        # also includes a per-day breakdown table when 2+ dates exist, so
+        # viewers can read actual numbers instead of interpreting a sparkline.
         if latest and latest.get("test_results"):
-            rows_html.append(_render_test_details(latest["test_results"]))
+            daily_history_html = _render_daily_history(dates_data, repo)
+            rows_html.append(_render_test_details(latest["test_results"], latest.get("token_totals", {}), daily_history_html))
+
+    # Compute the sparkline-hint banner outside the f-string for readability:
+    # avoids nested ternaries inside a multi-line template and keeps the
+    # template's interpolation slots one-name-each.
+    if totals['dates'] < 2:
+        sparkline_hint = '<div class="hint">Trend sparklines render as a single dot until at least 2 dates of data accumulate. Tokens show a delta arrow vs the prior day once a second day arrives; the per-skill expanded view also gains a daily history table.</div>'
+    else:
+        sparkline_hint = ''
 
     body = f"""<!DOCTYPE html>
 <html lang="en">
@@ -599,11 +672,12 @@ Schema: <code>docs/skill-test-result-schema.md</code>.</p>
 <div class="summary">
   <strong>Window totals.</strong>
   {totals['runs']} run(s) across {totals['skills']} skill(s) over {totals['dates']} date(s).
+  {sparkline_hint}
 </div>
 
 <table>
 <thead>
-<tr><th>Skill area</th><th>Latest</th><th>Rate</th><th>Trend (last {window_days}d)</th><th>Window pass / total</th><th>Tokens (window)</th></tr>
+<tr><th>Skill area</th><th class="num">Latest</th><th class="num">Rate</th><th>Trend (last {window_days}d)</th><th class="num">Window pass / total</th><th class="num">Tokens (window)</th></tr>
 </thead>
 <tbody>
 {chr(10).join(rows_html)}
