@@ -276,9 +276,11 @@ The Activator definition can become large when this plan runs AAC-01 through AAC
   - The rule `payload.definition.instance` is a JSON-encoded string and every rule template step has an `id`
   - The binding includes a non-empty `fabricJobConnectionDocumentId` that references the standalone `fabricItemAction-v1.uniqueIdentifier`
   - The binding includes `subitemId` equal to `{{UDF_FUNCTION_NAME}}`
-  - The binding includes only parameters exposed by the target UDF metadata, with `parameterName` and `parameterType` matching that metadata exactly
-  - The binding includes a `FabricItemParameter` named `name` with a static string literal value when the UDF exposes that parameter
-  - The binding includes a `FabricItemParameter` named `temperature` whose value is dynamically sourced from the triggering temperature field / attribute rather than hardcoded when the UDF exposes that parameter; dynamic AttributeReference / EventFieldReference parameter values use `type: "complexReference"`
+  - The binding includes only parameters exposed by the target UDF metadata, with `parameterName` matching that metadata exactly and `parameterType` set to the canonical Activator value (`String`, `Number`, or `Boolean`) corresponding to the metadata's Python type — **not** the raw Python type name (e.g. `float` is rejected; use `Number`)
+  - The binding includes a `FabricItemParameter` named `name` with `parameterType: "String"` and a static string literal value (a single string part inside `parameterValue.values`) when the UDF exposes that parameter
+  - The binding includes a `FabricItemParameter` named `temperature` with `parameterType: "Number"` whose value is dynamically sourced from the triggering temperature field / attribute rather than hardcoded when the UDF exposes that parameter. Specifically:
+    - `parameterValue.values` contains an `AttributeReference` / `EventFieldReference` part with `type: "complexReference"` rather than only a literal string part
+    - for `AttributeReference`, `entityId` resolves to a `BasicEventAttribute` entity in the same definition (not an `IdentityPartAttribute`)
   - Rule uses a transition-style numeric detector equivalent to `NumberBecomes` with `BecomesGreaterThan` and value 38
   - New rule is created with `shouldRun: true` by default
 

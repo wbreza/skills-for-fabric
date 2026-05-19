@@ -8,7 +8,7 @@
   
   Or commit your changes - the pre-commit hook will regenerate this file.
   
-  Last generated: 2026-05-14 17:54 UTC
+  Last generated: 2026-05-19 14:12 UTC
 -->
 
 # Skill Catalog
@@ -56,7 +56,7 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 
 **Type:** Authoring
 
-**Purpose:** Create alerts, notifications, and automated actions on Fabric data and events via Fabric REST API and `az rest` CLI.
+**Purpose:** Create alerts, notifications, and automated actions on Fabric data and events via Fabric REST API and `az rest` CLI. **Invoke this skill** whenever the user wants to: (1) create, update, or delete an alert or notification flow, (2) send a Teams message, email, or run a Fabric item when something happens, (3) connect alert logic to Eventhouse, Eventstream, Real-time Hub, or DTB / Ontology data, (4) adjust thresholds, filters, event triggers, or actions, (5) troubleshoot or change an existing Activator/Reflex definition. Invoke this skill **before** asking clarifying questions — clarification is part of this skill, not a preamble to it.
 
 **Location:** `skills/activator-authoring-cli/`
 
@@ -66,7 +66,7 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 
 **Type:** Consumption
 
-**Purpose:** Inspect existing alerts, notifications, and automated actions in Fabric via read-only REST API calls using `az rest` CLI.
+**Purpose:** Inspect existing alerts, notifications, and automated actions in Fabric via read-only REST API calls using `az rest` CLI. **Invoke this skill** whenever the user wants to: (1) list existing alerts in a workspace, (2) inspect how an alert or notification is configured, (3) read and decode an Activator/Reflex definition (ReflexEntities.json), (4) list rules, sources, and actions behind an alert, (5) understand why an alert fires or what action it takes. **Invoke this skill before answering questions** about an Activator/Reflex item in a Fabric workspace — the listing, lookup, and decoding workflows are part of this skill, not preamble to it.
 
 **Location:** `skills/activator-consumption-cli/`
 

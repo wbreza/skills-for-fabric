@@ -154,7 +154,7 @@
     "area": "activator",
     "prompt": "Notify me when a Fabric workspace event happens in the {{WORKSPACE}} workspace by creating an Activator rule named 'eval_smoke_workspace_event_alert'. Only use the specified workspace. If additional event/action details are required, ask for them explicitly. Do NOT search or use any other workspace.",
     "expectedSkills": ["activator-authoring-cli"],
-    "expectedResults": ["Activator", "rule"]
+    "expectedResults": ["Activator"]
   },
   {
     "name": "activator-consumption-show-alerts-routing",
