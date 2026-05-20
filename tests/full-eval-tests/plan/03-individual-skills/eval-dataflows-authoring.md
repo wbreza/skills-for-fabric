@@ -39,10 +39,11 @@
 - **Expected:** Refresh triggered with executionData containing parameter overrides
 - **Pass criteria:** Job request includes `executionData` with parameter values
 
-### DFA-06: Delete Dataflow
-- **Prompt:** "Delete the dataflow named 'eval_authoring_basic' from my workspace"
-- **Expected:** Dataflow deleted
-- **Pass criteria:** Dataflow no longer appears in workspace item list
+### DFA-06: Delete Dataflow (throwaway target)
+- **Prompt:** "Create a new Dataflow Gen2 named 'eval_delete_target_dataflow' in my workspace with a minimal Power Query M definition (an empty table with one column 'Id' of type number), then delete it"
+- **Expected:** Throwaway dataflow created, then deleted in the same test
+- **Pass criteria:** 'eval_delete_target_dataflow' appears in workspace item list after create, then no longer appears after delete; the persistent 'eval_authoring_basic' is left untouched so downstream consumption tests can read it
+- **Why throwaway:** This test validates the DELETE operation on a freshly-created item. Earlier versions deleted the persistent 'eval_authoring_basic' here, which then broke 7 of 8 dataflows-consumption tests because the consumption plan runs against the same workspace later. The throwaway pattern keeps the test's actual intent (verify delete works) while preserving cross-plan state.
 
 ### DFA-07: Create Dataflow with Connection Binding
 - **Prompt:** "Create a Dataflow Gen2 that connects to a Lakehouse SQL endpoint and queries a table. Show the connection binding in the definition."

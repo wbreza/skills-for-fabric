@@ -7,8 +7,6 @@ Machine-facing evaluation guidance for the Copilot CLI agent. This README define
 ```
 full-eval-tests/
 +-- README.md                          # This file
-+-- eval-results.md                    # Detailed evaluation results (latest run)
-+-- executive-summary.md               # Executive summary of latest eval run
 +-- plan/
 |   +-- 00-overview.md                 # Master evaluation plan
 |   +-- 01-data-generation.md          # How to generate eval datasets

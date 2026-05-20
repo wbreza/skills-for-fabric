@@ -56,10 +56,11 @@
 - **Expected:** Topology updated with additional Eventhouse destination alongside existing Lakehouse destination
 - **Pass criteria:** `GET .../topology` shows both Lakehouse and Eventhouse destinations, both referencing the DefaultStream
 
-### ESA-09: Delete Eventstream
-- **Prompt:** "Delete the Eventstream called eval-stock-agg from my workspace"
-- **Expected:** Eventstream deleted
-- **Pass criteria:** `GET .../eventstreams` no longer includes `eval-stock-agg`; `DELETE` returns 200
+### ESA-09: Delete Eventstream (throwaway target)
+- **Prompt:** "Create a new Eventstream named 'eval-delete-target-eventstream' with a SampleData Bicycles source and no destination, then delete it"
+- **Expected:** Throwaway eventstream created, then deleted in the same test
+- **Pass criteria:** `GET .../eventstreams` includes `eval-delete-target-eventstream` after create, then no longer includes it after delete (DELETE returns 200); the persistent `eval-stock-agg` from ESA-04 is left untouched so downstream consumption tests can read it
+- **Why throwaway:** This test validates the DELETE operation. Earlier versions deleted the persistent `eval-stock-agg` here, which broke ESC-05 (eventstream-consumption) because the consumption plan runs against the same workspace and reads `eval-stock-agg`. The throwaway pattern keeps the test's actual intent (verify delete works) while preserving cross-plan state.
 
 ### ESA-10: Node Naming Validation
 - **Prompt:** "Create an Eventstream called eval-naming-test with a SampleData Bicycles source named BikeSource, a Filter operator named TempFilter, and a Lakehouse destination named LHOutput"

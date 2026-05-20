@@ -150,11 +150,11 @@ Show the user existing evaluation results.
 
 ### Detailed Results
 
-Read `tests/full-eval-tests/eval-results.md` — contains per-skill, per-test-case pass/fail with notes, consistency test results, failure analysis, and skip reasons.
+Read `tests/full-eval-tests/result/eval-results.md` — contains per-skill, per-test-case pass/fail with notes, consistency test results, failure analysis, and skip reasons. This file is regenerated on every full-eval run by `tests/run-full-tests.ps1`; the previously-committed top-level `tests/full-eval-tests/eval-results.md` was removed in favor of this runner-generated path so the displayed numbers never go stale.
 
 ### Executive Summary
 
-Read `tests/full-eval-tests/executive-summary.md` — contains the high-level summary: overall pass rate, results by skill, data consistency scores, failure analysis, and recommendations.
+For the high-level summary (overall pass rate, results by skill, data consistency scores, failure analysis, recommendations), read the workflow run's `full-eval-results-<run-id>` artifact's `result/eval-results.md` plus the sibling `regression_analysis.md`. The previously-committed top-level `tests/full-eval-tests/executive-summary.md` was removed alongside the stale eval-results.md.
 
 ### Key Metrics from Latest Run
 
@@ -298,4 +298,4 @@ Compare installed skills against existing eval plans to identify gaps.
 
 **User:** "Show me the eval results"
 
-**Agent:** Reads `tests/full-eval-tests/eval-results.md` and presents the summary table, highlighting pass rates and any failures.
+**Agent:** Reads `tests/full-eval-tests/result/eval-results.md` and presents the summary table, highlighting pass rates and any failures.

@@ -276,9 +276,25 @@ jobs:
         if: always() && steps.gate.outputs.ready == 'true'
         shell: pwsh
         run: |
+          # run-full-tests.ps1 writes the canonical eval-run-telemetry.json to
+          # $GITHUB_WORKSPACE/tests/full-eval-tests/result/ (see $evalSource +
+          # $resultDest in the runner). Copies may also exist under $RUNNER_TEMP
+          # because the runner copies the eval framework into $TestFolder and
+          # Copilot writes its own working copies there. Search both roots and
+          # take the most recently written file. Searching only $RUNNER_TEMP --
+          # as the original implementation did -- always missed the canonical
+          # telemetry and produced the misleading "runner crashed before first
+          # plan started" error even when the eval completed all plans cleanly.
           $temp = $env:RUNNER_TEMP
-          $telemetryFiles = Get-ChildItem $temp -Recurse -Filter "eval-run-telemetry.json" -ErrorAction SilentlyContinue |
-                            Sort-Object LastWriteTime -Descending
+          $wsResult = if ($env:GITHUB_WORKSPACE) { Join-Path $env:GITHUB_WORKSPACE "tests/full-eval-tests/result" } else { $null }
+          $searchRoots = @()
+          if ($temp -and (Test-Path $temp)) { $searchRoots += $temp }
+          if ($wsResult -and (Test-Path $wsResult)) { $searchRoots += $wsResult }
+          $telemetryFiles = @()
+          foreach ($root in $searchRoots) {
+              $telemetryFiles += Get-ChildItem $root -Recurse -Filter "eval-run-telemetry.json" -ErrorAction SilentlyContinue
+          }
+          $telemetryFiles = $telemetryFiles | Sort-Object LastWriteTime -Descending
           if (-not $telemetryFiles) {
               # Missing telemetry = the runner crashed before writing any (e.g. capacity
               # 429 after az login, AAD hiccup, setup_test_env.py ImportError, plugin
@@ -286,7 +302,8 @@ jobs:
               # code, but the per-plan summary table would be empty and the only signal
               # would be a buried warning. Promote to step error + visible summary stub
               # so morning triage cannot miss this case.
-              $msg = "No eval-run-telemetry.json found under $temp - full-eval runner did not produce telemetry (likely crashed before first plan started)."
+              $rootsStr = if ($searchRoots.Count -gt 0) { $searchRoots -join ', ' } else { '(no search roots existed)' }
+              $msg = "No eval-run-telemetry.json found under $rootsStr - full-eval runner did not produce telemetry (likely crashed before first plan started)."
               Write-Host "::error::$msg"
               $stub = "## Full-eval results`n`n**Telemetry missing.** $msg`n`nSee the ``Run full-eval as service principal`` step for the actual failure.`n"
               $stub | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
@@ -337,6 +354,59 @@ jobs:
               $sumLines += "| $($p.plan) | $($p.status) | $($p.durationSeconds) | $notes |"
           }
           $sumLines += ""
+
+          # ----- Test-level pass-rate breakdown ---------------------------------
+          # Telemetry above is *plan-level* (did the runner finish each plan).
+          # The *test-level* pass rate (e.g. "170 PASS / 11 FAIL / 6 ERROR = 93.9%")
+          # lives in eval-results.md, written by the merged-summary phase of
+          # run-full-tests.ps1. Locate the same way as telemetry (workspace
+          # canonical location first, RUNNER_TEMP working copies as fallback)
+          # and inline its ## Summary section so triage can read pass rate
+          # directly from the run page without downloading the artifact.
+          $resultsFiles = @()
+          foreach ($root in $searchRoots) {
+              $resultsFiles += Get-ChildItem $root -Recurse -Filter "eval-results.md" -ErrorAction SilentlyContinue
+          }
+          $resultsFiles = $resultsFiles | Sort-Object LastWriteTime -Descending
+          if ($resultsFiles) {
+              $resultsPath = $resultsFiles[0].FullName
+              Write-Host "Reading test-level results from: $resultsPath"
+              $resultsContent = Get-Content $resultsPath -Raw
+              # Extract the "## Summary" section -- spans until the next H2.
+              $summaryMatch = [regex]::Match($resultsContent, '(?ms)^## Summary\b.*?(?=^## (?!#)|\z)')
+              if ($summaryMatch.Success) {
+                  $sumLines += "## Test-level pass-rate breakdown"
+                  $sumLines += ""
+                  $sumLines += "_From ``$resultsPath`` (eval-results.md ## Summary section). Plan-level table above shows whether the runner finished; this table shows what fraction of tests inside each plan passed._"
+                  $sumLines += ""
+                  # Strip the leading "## Summary" heading so we do not double-render it.
+                  $summaryBody = $summaryMatch.Value -replace '^## Summary\s*\r?\n', ''
+                  # Demote any H3s inside (### Individual Skills etc.) to H4 so they
+                  # nest under our new H2 cleanly in the rendered step-summary tree.
+                  $summaryBody = $summaryBody -replace '(?m)^### ', '#### '
+                  $sumLines += $summaryBody.TrimEnd()
+                  $sumLines += ""
+                  # Pull the headline pass-rate for the console log + a workflow notice.
+                  $overallMatch = [regex]::Match($resultsContent, 'Overall Pass Rate:\s*([\d.]+)%')
+                  if ($overallMatch.Success) {
+                      $overallRate = $overallMatch.Groups[1].Value
+                      Write-Host "===================================================================="
+                      Write-Host "  Test-level Overall Pass Rate: ${overallRate}% (from eval-results.md)"
+                      Write-Host "===================================================================="
+                      Write-Host "::notice title=Full-eval pass rate::${overallRate}% test-level (see step summary for per-skill breakdown)"
+                  }
+              } else {
+                  Write-Host "::warning::Found eval-results.md at $resultsPath but could not locate a ## Summary section."
+              }
+          } else {
+              # Not fatal -- telemetry-only summary is still useful, and the
+              # merged-summary phase may have bailed (or been disabled in a
+              # narrow-scope dispatch). Surface as a workflow notice so triage
+              # knows the test-level rollup is missing.
+              Write-Host "::notice::eval-results.md not found under $($searchRoots -join ', '); step summary will show plan-level metrics only."
+          }
+          # ---------------------------------------------------------------------
+
           $sumLines -join "`n" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
       - name: Detect tenant-rotation errors + auto-file issue
@@ -359,6 +429,7 @@ jobs:
                 collected.push(fs.readFileSync(evalLog, 'utf8'));
               }
               const walk = (dir) => {
+                if (!dir || !fs.existsSync(dir)) return;
                 for (const name of fs.readdirSync(dir, { withFileTypes: true })) {
                   const full = path.join(dir, name.name);
                   if (name.isDirectory()) {
@@ -369,6 +440,13 @@ jobs:
                 }
               };
               walk(process.env.RUNNER_TEMP);
+              // Also walk the canonical workspace result dir -- run-full-tests.ps1
+              // writes eval-run-telemetry.json there (under $GITHUB_WORKSPACE), so
+              // a RUNNER_TEMP-only walk misses the authoritative copy and would
+              // skip rotation-code detection on full runs.
+              if (process.env.GITHUB_WORKSPACE) {
+                walk(path.join(process.env.GITHUB_WORKSPACE, 'tests', 'full-eval-tests', 'result'));
+              }
             } catch {}
             const logSnippet = collected.join('\n---\n').slice(-4000);
             const aadCodes = ['AADSTS50034', 'AADSTS700016', 'AADSTS900561', 'AADSTS50020'];
@@ -445,6 +523,7 @@ jobs:
             ${{ runner.temp }}/**/eval-run-telemetry.json
             ${{ runner.temp }}/**/eval-results.md
             ${{ runner.temp }}/**/*.log
+            ${{ github.workspace }}/tests/full-eval-tests/result/**
           if-no-files-found: warn
           # Full-eval runs are sparser (1/day) and larger; keep them around longer
           # than smoke artifacts so we have a regression baseline for at least a quarter.

@@ -67,6 +67,7 @@ This diagnostic plan needs at least one completed Spark application and one inte
 - **Expected:** The skill uses `queryActivityRuns` to correlate pipeline activities with Spark sessions, identifies the failed activity, and extracts error details.
 - **Pass criteria:** Response identifies the failed pipeline activity, correlates to a Spark session, and presents error details from `output.result.error`.
 - **Metrics:** Correct cross-activity correlation, error extraction completeness.
+- **Missing infra note:** If no `DataPipeline` item exists in the eval workspace (Phase 0b does not provision one today), record status as `ERROR` with detail `EVAL-BAIL-001: no DataPipeline item available in eval workspace`. Do NOT use SKIP — SKIP triggers a suite-level abort per `00-overview.md`. This deterministic failure mode prevents the silent error class observed in run #25988928060.
 
 ### SO-08: Lakehouse Past Runs Diagnosis *(infrastructure)*
 - **Prompt:** "In workspace {{WORKSPACE}}, review the health and diagnose failures across the past operation runs for lakehouse {{LAKEHOUSE}}."
@@ -79,6 +80,7 @@ This diagnostic plan needs at least one completed Spark application and one inte
 - **Expected:** The skill retrieves SJD job instance history and diagnoses any failures.
 - **Pass criteria:** Response includes SJD run history, identifies failures, and provides root cause analysis.
 - **Metrics:** Correct SJD item discovery, job instance retrieval.
+- **Missing infra note:** If no `SparkJobDefinition` item exists in the eval workspace (Phase 0b does not provision one today), record status as `ERROR` with detail `EVAL-BAIL-001: no SparkJobDefinition item available in eval workspace`. Do NOT use SKIP — SKIP triggers a suite-level abort per `00-overview.md`. This deterministic failure mode prevents the silent error class observed in run #25988928060.
 
 ### SO-10: Retention-Expired Fallback *(infrastructure)*
 - **Prompt:** "In workspace {{WORKSPACE}}, diagnose the failed Spark job for notebook spark_operations_failing_notebook — the job ran several days ago and Spark Monitoring API data may have expired."

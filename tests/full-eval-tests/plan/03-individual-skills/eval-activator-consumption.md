@@ -124,6 +124,7 @@ Ingest all `activator_timeaxis_source.Timestamp` values inside that window, and 
   - `eventTimeSettings.timeFieldName` is `Timestamp`
    - `queryParameters` includes one `DURATION_START` entry and one `DURATION_END` entry
    - Response explains that DTB time parameters are applied as endpoint query params rather than referenced inside the JSON query body
+- **Missing infra note:** ACC-08 depends on the `eval-dtb-monitor` Activator from authoring plan AAC-06. If AAC-06 failed with `EVAL-BAIL-001` because no DTB / Ontology item was available, record `ACC-08` as `ERROR` with detail `EVAL-BAIL-001: prerequisite AAC-06 unavailable (no DTB / Ontology item)`. Do NOT use SKIP — SKIP triggers a suite-level abort per `00-overview.md`. This deterministic failure mode prevents the silent error class observed in run #25988928060.
 
 ### ACC-09: Inspect Eventstream Push-Source Wiring
 - **Prompt:** "Inspect `eval-eventstream-monitor` and explain the Eventstream-backed source flow — show me the Eventstream source entity, the auto-created source event, and how the rule is wired to it."

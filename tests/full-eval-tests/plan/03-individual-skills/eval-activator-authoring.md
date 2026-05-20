@@ -83,7 +83,7 @@ Ingest all `activator_timeaxis_source.Timestamp` values inside that window, and 
     - `{{DTB_ITEM_WORKSPACE_NAME}}`
     - `{{DTB_ITEM_ID}}`
     - `{{DTB_ITEM_WORKSPACE_ID}}`
-    A bare created Ontology item does **not** count here until it is actually bound to data. During manual verification, entity-only ontology imports succeeded but minimal public `EntityTypes/.../DataBindings/*.json` imports failed with `ALMOperationImportFailed`, so if no pre-bound DTB / Ontology item can be found, skip `AAC-06` only.
+    A bare created Ontology item does **not** count here until it is actually bound to data. During manual verification, entity-only ontology imports succeeded but minimal public `EntityTypes/.../DataBindings/*.json` imports failed with `ALMOperationImportFailed`, so if no pre-bound DTB / Ontology item can be found, record `AAC-06` as `ERROR` with detail `EVAL-BAIL-001: no pre-bound DTB or Ontology item available in eval workspace`. Do NOT use SKIP — SKIP triggers a suite-level abort per `00-overview.md`. This deterministic failure mode prevents the silent error class observed in run #25988928060.
 
 > **Execution Rules:** See [00-overview.md](../00-overview.md#execution-rules-mandatory) — all rules apply to every test below.
 
@@ -157,6 +157,7 @@ The Activator definition can become large when this plan runs AAC-01 through AAC
   - New rule is created with `shouldRun: true` by default
   - Definition uses the minimal event-trigger graph (container, source, source event, rule, optional standalone action)
   - Definition does **not** create Object / SplitEvent / IdentityPartAttribute / BasicEventAttribute entities for this pure event-trigger scenario
+- **Missing infra note:** If no workspace-events RealTimeHub subscription source is available in the eval environment (Phase 0b does not provision one today), record status as `ERROR` with detail `EVAL-BAIL-001: workspace-events subscription not configured in eval workspace`. Do NOT use SKIP — SKIP triggers a suite-level abort per `00-overview.md`. This deterministic failure mode prevents the silent error class observed in run #25988928060.
 
 ### AAC-06: Add DTB / Ontology Time-Axis Source
 - **Prompt:** "Create an Activator called `eval-dtb-monitor` that uses the existing `{{DTB_ITEM_TYPE}}` item `{{DTB_ITEM_NAME}}` from workspace `{{DTB_ITEM_WORKSPACE_NAME}}` as a Digital Twin Builder source. Query truck telemetry every 5 minutes, use a JSON query body with an entity selector plus a time-series selector, include a composite key, treat `Timestamp` as the event-time column, and send a Teams message when a truck starts going faster than 80."
