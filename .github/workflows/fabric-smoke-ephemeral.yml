@@ -90,6 +90,9 @@ on:
       fail-count:
         description: 'Number of tests that failed or timed out.'
         value: ${{ jobs.smoke.outputs.fail-count }}
+      failed-tests:
+        description: 'JSON array of non-flaky failed test names (empty array when no failures). Consumed by post-comment jobs to surface which tests went red so authors can spot if any cover their diff.'
+        value: ${{ jobs.smoke.outputs.failed-tests }}
       auth-ready:
         description: 'Whether the auth gate accepted the configured secrets ("true" / "false"). Callers should check this BEFORE the count outputs - when false, the smoke job exits success without running any tests, and count outputs are zero.'
         value: ${{ jobs.smoke.outputs.auth-ready }}
@@ -122,6 +125,7 @@ jobs:
       pass-count: ${{ steps.summarise.outputs.pass-count || '0' }}
       flaky-count: ${{ steps.summarise.outputs.flaky-count || '0' }}
       fail-count: ${{ steps.summarise.outputs.fail-count || '0' }}
+      failed-tests: ${{ steps.summarise.outputs.failed-tests || '[]' }}
       # auth-ready and auth-mode are surfaced from the gate step so workflow_call
       # callers can distinguish "auth gate skipped, no tests run" from a real
       # zero-test outcome. The smoke job still exits success when auth-ready is
@@ -529,6 +533,7 @@ jobs:
               "pass-count=0"  | Out-File -FilePath $env:GITHUB_OUTPUT -Append
               "flaky-count=0" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
               "fail-count=0"  | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+              "failed-tests=[]" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
               exit 0
           }
           $latest = $resultFiles[0]
@@ -547,6 +552,16 @@ jobs:
           "pass-count=$passed"        | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "flaky-count=$flaky"        | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "fail-count=$($failed.Count)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          # Emit failed test names as a JSON array (empty array when no failures).
+          # Consumed by fabric-smoke-pr-touched.yml's post-comment job to list
+          # which tests went red so the PR author can spot if any cover their
+          # diff and need fixing before merging. We pass JSON (not a CSV) so
+          # the consumer can parse without ambiguity even if a future test
+          # name contains a comma.
+          $failedNamesJson = if ($failed.Count -gt 0) {
+              ($failed | ForEach-Object { $_.name }) | ConvertTo-Json -Compress -AsArray
+          } else { '[]' }
+          "failed-tests=$failedNamesJson" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           # GitHub Actions step summary (shows up at the top of the run page)
           $sumLines = @()
           $sumLines += "## Smoke results"

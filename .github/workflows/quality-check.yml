@@ -13,6 +13,7 @@ on:
       - '.github/scripts/check_validation_results.py'
       - '.github/scripts/generate_skill_catalog.py'
       - '.github/scripts/build-dashboard.py'
+      - '.github/scripts/diff_changed_test_names.py'
       - '.github/PULL_REQUEST_TEMPLATE/*.md'
       - '.github/workflows/*.py'
       - '.github/workflows/*.yml'
@@ -33,6 +34,7 @@ on:
       - '.github/scripts/check_validation_results.py'
       - '.github/scripts/generate_skill_catalog.py'
       - '.github/scripts/build-dashboard.py'
+      - '.github/scripts/diff_changed_test_names.py'
       - '.github/workflows/*.py'
       - '.github/workflows/*.yml'
       - 'docs/skill-catalog.md'
@@ -126,6 +128,12 @@ jobs:
         python -m unittest tests/test_check_instruction_lengths.py -v
         python .github/scripts/check_instruction_lengths.py
 
+    - name: Run smoke detect helper unit tests
+      id: smoke-detect-helper-tests
+      continue-on-error: true
+      run: |
+        python -m unittest tests/test_diff_changed_test_names.py -v
+
     - name: Run coverage enforcement
       id: coverage-enforcement
       continue-on-error: true
@@ -176,6 +184,7 @@ jobs:
         OWNERSHIP_OUTCOME: ${{ steps.ownership.outcome }}
         PROMPT_ANTI_PATTERNS_OUTCOME: ${{ steps.prompt-anti-patterns.outcome }}
         INSTRUCTION_LENGTHS_OUTCOME: ${{ steps.instruction-lengths.outcome }}
+        SMOKE_DETECT_HELPER_OUTCOME: ${{ steps.smoke-detect-helper-tests.outcome }}
         COVERAGE_ENFORCEMENT_OUTCOME: ${{ steps.coverage-enforcement.outcome }}
         VALIDATION_RESULTS_OUTCOME: ${{ steps.validation-results.outcome }}
       with:
@@ -222,6 +231,7 @@ jobs:
             process.env.OWNERSHIP_OUTCOME,
             process.env.PROMPT_ANTI_PATTERNS_OUTCOME,
             process.env.INSTRUCTION_LENGTHS_OUTCOME,
+            process.env.SMOKE_DETECT_HELPER_OUTCOME,
             process.env.COVERAGE_ENFORCEMENT_OUTCOME,
             process.env.VALIDATION_RESULTS_OUTCOME,
           ];
@@ -250,6 +260,7 @@ jobs:
           reportContent += `| Ownership manifest validation | ${statusForOutcome(process.env.OWNERSHIP_OUTCOME)} | \`python -m unittest tests/test_skill_ownership_manifest.py -v\` |\n`;
           reportContent += `| Test prompt anti-patterns | ${statusForOutcome(process.env.PROMPT_ANTI_PATTERNS_OUTCOME)} | \`.github/scripts/check_test_prompt_anti_patterns.py\` (no \`Using the X skill\` in tests/tests.json prompts) |\n`;
           reportContent += `| Copilot instruction file lengths | ${statusForOutcome(process.env.INSTRUCTION_LENGTHS_OUTCOME)} | \`.github/scripts/check_instruction_lengths.py\` (each file under 4000 chars per Copilot code-review limit) |\n`;
+          reportContent += `| Smoke detect helper unit tests | ${statusForOutcome(process.env.SMOKE_DETECT_HELPER_OUTCOME)} | \`tests/test_diff_changed_test_names.py\` (covers \`.github/scripts/diff_changed_test_names.py\`, the PR-touched smoke targeting helper) |\n`;
           reportContent += `| Coverage enforcement | ${statusForOutcome(process.env.COVERAGE_ENFORCEMENT_OUTCOME)} | ${
             coverageReport
               ? `${summary.violationCount} violation(s), ${summary.changedSkillCount} changed skill(s)`
@@ -341,6 +352,7 @@ jobs:
         OWNERSHIP_OUTCOME: ${{ steps.ownership.outcome }}
         PROMPT_ANTI_PATTERNS_OUTCOME: ${{ steps.prompt-anti-patterns.outcome }}
         INSTRUCTION_LENGTHS_OUTCOME: ${{ steps.instruction-lengths.outcome }}
+        SMOKE_DETECT_HELPER_OUTCOME: ${{ steps.smoke-detect-helper-tests.outcome }}
         COVERAGE_ENFORCEMENT_OUTCOME: ${{ steps.coverage-enforcement.outcome }}
         VALIDATION_RESULTS_OUTCOME: ${{ steps.validation-results.outcome }}
       run: |
@@ -353,6 +365,7 @@ jobs:
           "$OWNERSHIP_OUTCOME" \
           "$PROMPT_ANTI_PATTERNS_OUTCOME" \
           "$INSTRUCTION_LENGTHS_OUTCOME" \
+          "$SMOKE_DETECT_HELPER_OUTCOME" \
           "$COVERAGE_ENFORCEMENT_OUTCOME" \
           "$VALIDATION_RESULTS_OUTCOME"; do
           if [ "$outcome" = "failure" ]; then

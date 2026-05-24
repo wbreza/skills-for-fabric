@@ -130,19 +130,23 @@ jobs:
           echo "Changed files ($file_count):"
           echo "$files" | sed 's/^/  /'
 
-          # Infrastructure-file detection: if common/, plugins/, or tests/tests.json
-          # is touched, the change could affect any skill. Skip the skill-specific
-          # filter and run the full catalog. This avoids the trap of a `tests.json`
-          # PR running only the fallback sanity test (which wouldn't exercise the
-          # modified test definitions).
+          # Infrastructure-file detection: if common/ or plugins/ is touched,
+          # the change could affect ANY skill. Run the full catalog.
+          # NOTE: tests/tests.json is NOT in this set anymore. A PR that modifies
+          # tests.json only changes specific test entries; we run ONLY those
+          # entries below (plus skill-derived tests if any skill folders were also
+          # touched). Earlier we treated tests.json as infra, but that ran all 48
+          # tests on every prompt tweak -- noisy PR comments and wasted tenant
+          # capacity for no signal. The targeted approach matches test scope to
+          # change scope.
           #
           # `|| true` is intentional: grep exits 1 when no match (which is the
           # happy path here, not an error). Without it `set -e` would abort.
-          infra_touched=$(echo "$files" | grep -E '^(common/|plugins/|tests/tests\.json$)' | head -1 || true)
+          infra_touched=$(echo "$files" | grep -E '^(common/|plugins/)' | head -1 || true)
           if [ -n "$infra_touched" ]; then
             echo "Infrastructure file touched ($infra_touched). Running full catalog."
             echo "test-names=all" >> "$GITHUB_OUTPUT"
-            echo "touched-skills=(infrastructure: $(echo "$files" | grep -E '^(common/|plugins/|tests/tests\.json$)' | paste -sd, -))" >> "$GITHUB_OUTPUT"
+            echo "touched-skills=(infrastructure: $(echo "$files" | grep -E '^(common/|plugins/)' | paste -sd, -))" >> "$GITHUB_OUTPUT"
             echo "touched-count=infra" >> "$GITHUB_OUTPUT"
             echo "matched-test-count=all" >> "$GITHUB_OUTPUT"
             exit 0
@@ -153,8 +157,69 @@ jobs:
           # falls through to the empty-touched path below).
           touched=$(echo "$files" | grep -E '^skills/[^/]+/' | sed -E 's|^skills/([^/]+)/.*|\1|' | sort -u || true)
 
-          if [ -z "$touched" ]; then
-            echo "No skill paths touched directly. Running single sanity test."
+          # Detect whether tests/tests.json itself changed. If so, compute the
+          # CHANGED test entries (added or modified) via the helper script,
+          # which JSON-diffs the PR HEAD's tests.json against main's.
+          # On any parse error from the helper, fall back to running all tests
+          # (the prior behavior) so we never silently lose coverage.
+          tests_json_touched=$(echo "$files" | grep -E '^tests/tests\.json$' | head -1 || true)
+          json_changed_tests=""
+          if [ -n "$tests_json_touched" ]; then
+            base_json="${RUNNER_TEMP}/tests-base.json"
+            git_show_err="${RUNNER_TEMP}/git-show-err.log"
+            # The detect job's checkout above used default fetch-depth=1, so
+            # `origin/${base.ref}` may not yet be in the local object store.
+            # Fetch it explicitly (shallow) before trying `git show`. Capture
+            # stderr to a tempfile rather than `2>/dev/null` so failures are
+            # diagnosable in the workflow log.
+            base_ref="${{ github.event.pull_request.base.ref }}"
+            if ! git fetch origin "${base_ref}:refs/remotes/origin/${base_ref}" \
+                --depth=1 --no-tags 2> "$git_show_err"; then
+              echo "WARNING: git fetch of base ref failed. stderr was:"
+              sed 's/^/  /' "$git_show_err" || true
+              echo "Falling back to full catalog (safe default)."
+              echo "test-names=all" >> "$GITHUB_OUTPUT"
+              echo "touched-skills=(infrastructure: tests/tests.json -- base fetch failed)" >> "$GITHUB_OUTPUT"
+              echo "touched-count=infra" >> "$GITHUB_OUTPUT"
+              echo "matched-test-count=all" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if git show "origin/${base_ref}:tests/tests.json" > "$base_json" 2> "$git_show_err"; then
+              # Security: run the helper script from the TRUSTED base branch, not
+              # the PR HEAD, since pull_request_target has write permissions.
+              trusted_helper=$(mktemp)
+              if ! git show "origin/${base_ref}:.github/scripts/diff_changed_test_names.py" > "$trusted_helper" 2> "$git_show_err"; then
+                # Helper doesn't exist in base branch (new file in this PR) -- skip
+                echo "diff_changed_test_names.py not in base branch; skipping tests.json diff."
+                json_changed_tests=""
+              elif json_changed_tests=$(python "$trusted_helper" \
+                  --base "$base_json" \
+                  --head tests/tests.json); then
+                echo "tests.json changed entries: ${json_changed_tests:-(none)}"
+              else
+                echo "WARNING: diff_changed_test_names.py exited non-zero; falling back to full catalog."
+                echo "test-names=all" >> "$GITHUB_OUTPUT"
+                echo "touched-skills=(infrastructure: tests/tests.json -- diff failed)" >> "$GITHUB_OUTPUT"
+                echo "touched-count=infra" >> "$GITHUB_OUTPUT"
+                echo "matched-test-count=all" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            else
+              echo "WARNING: git show of base tests.json failed. stderr was:"
+              sed 's/^/  /' "$git_show_err" || true
+              echo "Falling back to full catalog (safe default)."
+              echo "test-names=all" >> "$GITHUB_OUTPUT"
+              echo "touched-skills=(infrastructure: tests/tests.json -- base unavailable)" >> "$GITHUB_OUTPUT"
+              echo "touched-count=infra" >> "$GITHUB_OUTPUT"
+              echo "matched-test-count=all" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+
+          # No skills AND no tests.json changes (the on.paths filter shouldn't
+          # let this case through, but defensively handle it): sanity test only.
+          if [ -z "$touched" ] && [ -z "$json_changed_tests" ]; then
+            echo "No skill paths touched and no tests.json changes. Running single sanity test."
             echo "test-names=dataflows-consumption-list-and-inspect" >> "$GITHUB_OUTPUT"
             echo "touched-skills=" >> "$GITHUB_OUTPUT"
             echo "touched-count=0" >> "$GITHUB_OUTPUT"
@@ -163,14 +228,19 @@ jobs:
           fi
 
           touched_csv=$(echo "$touched" | paste -sd, -)
-          touched_count=$(echo "$touched" | wc -l | tr -d ' ')
-          echo "Touched skills ($touched_count): $touched_csv"
+          touched_count=$(echo "$touched" | grep -c . || true)
+          if [ -n "$touched" ]; then
+            echo "Touched skills ($touched_count): $touched_csv"
+          fi
 
           # Map touched skills to test names via tests/tests.json.
           # Rule: test.name starts with skill OR skill in test.expectedSkills.
-          matched=$(python -c "
+          # Empty $touched_csv produces no skill-derived matches (the python
+          # block below handles the empty-list case cleanly).
+          matched_from_skills=$(python -c "
           import json, sys
-          touched = '$touched_csv'.split(',')
+          raw = '$touched_csv'
+          touched = [s for s in raw.split(',') if s] if raw else []
           tests = json.load(open('tests/tests.json'))
           matched = []
           for t in tests:
@@ -190,8 +260,25 @@ jobs:
           print(','.join(unique))
           ")
 
+          # Union skill-derived tests with tests.json-changed entries. Either
+          # set may be empty; the union is empty only when both are empty.
+          # De-dup preserving order: skill-derived first, then tests.json-only.
+          matched=$(python -c "
+          skill_csv = '$matched_from_skills'
+          json_csv = '$json_changed_tests'
+          skill_set = [n for n in skill_csv.split(',') if n] if skill_csv else []
+          json_set = [n for n in json_csv.split(',') if n] if json_csv else []
+          seen = set()
+          unique = []
+          for n in skill_set + json_set:
+              if n not in seen:
+                  seen.add(n)
+                  unique.append(n)
+          print(','.join(unique))
+          ")
+
           if [ -z "$matched" ]; then
-            echo "Touched skills don't match any tests in tests.json. Running single sanity test."
+            echo "Neither touched skills nor tests.json changes mapped to any tests. Running single sanity test."
             echo "test-names=dataflows-consumption-list-and-inspect" >> "$GITHUB_OUTPUT"
             echo "touched-skills=$touched_csv" >> "$GITHUB_OUTPUT"
             echo "touched-count=$touched_count" >> "$GITHUB_OUTPUT"
@@ -199,11 +286,22 @@ jobs:
             exit 0
           fi
 
-          matched_count=$(echo "$matched" | tr ',' '\n' | wc -l | tr -d ' ')
+          matched_count=$(echo "$matched" | tr ',' '\n' | grep -c . || true)
           echo "Matched tests ($matched_count): $matched"
           echo "test-names=$matched" >> "$GITHUB_OUTPUT"
-          echo "touched-skills=$touched_csv" >> "$GITHUB_OUTPUT"
-          echo "touched-count=$touched_count" >> "$GITHUB_OUTPUT"
+          # Composite touched-skills string. When tests.json was the only trigger
+          # (no skill folders touched), surface that as a tests.json-prefixed
+          # marker so the PR comment is clear about why these tests were selected.
+          if [ -z "$touched" ] && [ -n "$json_changed_tests" ]; then
+            echo "touched-skills=(tests.json: $json_changed_tests)" >> "$GITHUB_OUTPUT"
+            echo "touched-count=0" >> "$GITHUB_OUTPUT"
+          elif [ -n "$touched" ] && [ -n "$json_changed_tests" ]; then
+            echo "touched-skills=$touched_csv + (tests.json: $json_changed_tests)" >> "$GITHUB_OUTPUT"
+            echo "touched-count=$touched_count" >> "$GITHUB_OUTPUT"
+          else
+            echo "touched-skills=$touched_csv" >> "$GITHUB_OUTPUT"
+            echo "touched-count=$touched_count" >> "$GITHUB_OUTPUT"
+          fi
           echo "matched-test-count=$matched_count" >> "$GITHUB_OUTPUT"
 
       - name: Add detection summary to job log
@@ -268,6 +366,7 @@ jobs:
           PASS_COUNT: ${{ needs.smoke.outputs.pass-count }}
           FLAKY_COUNT: ${{ needs.smoke.outputs.flaky-count }}
           FAIL_COUNT: ${{ needs.smoke.outputs.fail-count }}
+          FAILED_TESTS: ${{ needs.smoke.outputs.failed-tests }}
         with:
           script: |
             const MARKER = '<!-- fabric-smoke-pr-touched -->';
@@ -284,6 +383,17 @@ jobs:
             const pass = process.env.PASS_COUNT || '0';
             const flaky = process.env.FLAKY_COUNT || '0';
             const fail = process.env.FAIL_COUNT || '0';
+            const failNum = parseInt(fail, 10) || 0;
+            // Parse failed-tests JSON safely. Defaults to empty array if unset,
+            // empty string, or malformed -- never throws.
+            let failedTests = [];
+            try {
+              const raw = process.env.FAILED_TESTS;
+              if (raw) failedTests = JSON.parse(raw);
+              if (!Array.isArray(failedTests)) failedTests = [];
+            } catch (e) {
+              failedTests = [];
+            }
 
             let icon, headline;
             // Check auth-ready FIRST: the called smoke workflow exits success when
@@ -292,9 +402,17 @@ jobs:
             if (authReady === 'false') {
               icon = '⏭️';
               headline = `PR-touched smoke skipped -- auth gate not configured (mode: ${authMode || 'skip'}). Configure either Phase A (SP_APP_ID + SP_CERT_BASE64 + SP_OBJECT_ID + TENANT_DOMAIN) or Phase B (AZURE_CLIENT_ID + KV) secrets.`;
-            } else if (smokeResult === 'success') {
+            } else if (smokeResult === 'success' && failNum === 0) {
               icon = '✅';
               headline = `PR-touched smoke passed: ${pass}/${total} (flaky: ${flaky}, fail: ${fail})`;
+            } else if (smokeResult === 'success' && failNum > 0) {
+              // The smoke job is observation-grade: it exits success regardless
+              // of per-test outcomes (failures don't currently block merge).
+              // Surface non-flaky failures here so PR authors notice without
+              // having to click through to the workflow run. The check status
+              // stays green; the author applies judgment to the failures listed.
+              icon = '⚠️';
+              headline = `PR-touched smoke: ${pass}/${total} passed (flaky: ${flaky}, fail: ${fail}) -- ${fail} non-flaky failure(s). Check stays green (observation-grade); review failures below.`;
             } else if (smokeResult === 'failure') {
               icon = '❌';
               headline = `PR-touched smoke FAILED: ${pass}/${total} (flaky: ${flaky}, fail: ${fail})`;
@@ -306,17 +424,30 @@ jobs:
               headline = `PR-touched smoke result: ${smokeResult}`;
             }
 
-            const body = [
+            // Assemble the body. When non-flaky failures occurred, include a
+            // bullet list of failed test names + an author-action prompt so
+            // the PR author sees immediately what went red and what they own.
+            const bodyLines = [
               MARKER,
               `### ${icon} ${headline}`,
               ``,
               `**Touched skills (${touchedCount}):** \`${touchedSkills}\``,
               `**Matched tests (${matchedCount}):** \`${testNames}\``,
               ``,
-              `[View workflow run](${runUrl}) for per-test detail.`,
-              ``,
-              `<sub>This comment is automatically updated on each push. Nightly smoke at 06:00 UTC runs the full catalog.</sub>`,
-            ].join('\n');
+            ];
+            if (failedTests.length > 0) {
+              bodyLines.push(`**Failed tests (${failedTests.length} non-flaky):**`);
+              for (const name of failedTests) {
+                bodyLines.push(`- \`${name}\``);
+              }
+              bodyLines.push(``);
+              bodyLines.push(`> If any of these tests cover the skills you modified in this PR, please investigate and fix before merging. Failures in unrelated tests are likely pipeline-side issues -- safe to merge if your touched-skill tests pass.`);
+              bodyLines.push(``);
+            }
+            bodyLines.push(`[View workflow run](${runUrl}) for per-test detail.`);
+            bodyLines.push(``);
+            bodyLines.push(`<sub>This comment is automatically updated on each push. Nightly smoke at 06:00 UTC runs the full catalog.</sub>`);
+            const body = bodyLines.join('\n');
 
             // Paginate listComments so the marker is reliably found even
             // on PRs with >100 comments. github.paginate iterates all pages
