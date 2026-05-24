@@ -1,37 +1,98 @@
-schemaVersion: 1
-description: Repository ownership buckets for checked-in skills.
+schemaVersion: 2
+description: Repository ownership buckets for checked-in skills + per-team contact info.
+
+# schemaVersion history:
+#   1 - teams + skills (owningTeam + area only)
+#   2 - adds optional 'contact: {name, email, github}' per team. When schemaVersion
+#       is >= 2, every team that owns at least one skill MUST have contact info.
+#       Consumed by .github/scripts/weekly-flake-report.py to route per-test
+#       findings to the correct owner. Validated by tests/skill_ownership_manifest.py.
 
 teams:
   platform:
     displayName: Platform / repo maintainers
     scope: Shared repo workflow, utility skills, contributor tooling
-  migration:
-    displayName: Migration guidance
-    scope: Cross-platform migration skills and migration playbooks
+    contact:
+      name: Fabric Skills Owners
+      email: FabSkillsOwners@microsoft.com
+      github: mschaumberg_microsoft
+  databricks-migration:
+    displayName: Databricks migration
+    scope: Databricks-to-Fabric migration skill and playbook
+    contact:
+      name: Yi Lin
+      email: yilin3@microsoft.com
+      github: yilin3_microsoft
+  synapse-migration:
+    displayName: Synapse migration
+    scope: Synapse-to-Fabric migration skill and playbook
+    contact:
+      name: Jenny Jiang
+      email: jejiang@microsoft.com
+      github: jejiang_microsoft
+  hdinsight-migration:
+    displayName: HDInsight migration
+    scope: HDInsight-to-Fabric migration skill and playbook
+    contact:
+      name: Jenny Jiang
+      email: jejiang@microsoft.com
+      github: jejiang_microsoft
   data-engineering:
     displayName: Data engineering
     scope: Spark-oriented skills and end-to-end data engineering patterns
+    contact:
+      name: Yi Lin
+      email: yilin3@microsoft.com
+      github: yilin3_microsoft
   sqldw:
     displayName: SQL Data Warehouse
     scope: Warehouse and SQL endpoint authoring/consumption skills
+    contact:
+      name: Mariya Ali
+      email: mariyaali@microsoft.com
+      github: mariyaali_microsoft
   dataflows:
     displayName: Dataflows Gen2
     scope: Dataflows Gen2 authoring/consumption skills
+    contact:
+      name: Shani Zalah
+      email: shzalah@microsoft.com
+      github: shzalah_microsoft
   eventhouse:
     displayName: Eventhouse / KQL
     scope: Eventhouse and KQL authoring/consumption skills
+    contact:
+      name: Ravit Dennis
+      email: radennis@microsoft.com
+      github: radennis_microsoft
   eventstream:
     displayName: Eventstream / Real-Time Intelligence
     scope: Eventstream authoring/consumption skills
+    contact:
+      name: Arindam Chatterjee
+      email: arindamc@microsoft.com
+      github: arindamc_microsoft
   activator:
     displayName: Activator / Reflex
     scope: Activator authoring/consumption skills
+    contact:
+      name: Charles Yang
+      email: charlesyang@microsoft.com
+      github: charlesyang_microsoft
   catalog:
     displayName: OneLake Catalog
     scope: Catalog search and item discovery skills
+    contact:
+      name: Nadav Shachter
+      email: nschachter@microsoft.com
+      github: nschachter_microsoft
   powerbi:
     displayName: Power BI semantic models
     scope: Power BI authoring/consumption skills
+    contact:
+      name: Jeffrey Wang
+      email: jewang@microsoft.com
+      github: jewang_microsoft
 
 skills:
   activator-authoring-cli:
@@ -44,7 +105,7 @@ skills:
     owningTeam: platform
     area: utility
   databricks-migration:
-    owningTeam: migration
+    owningTeam: databricks-migration
     area: migration
   dataflows-authoring-cli:
     owningTeam: dataflows
@@ -71,7 +132,7 @@ skills:
     owningTeam: eventstream
     area: consumption
   hdinsight-migration:
-    owningTeam: migration
+    owningTeam: hdinsight-migration
     area: migration
   powerbi-authoring-cli:
     owningTeam: powerbi
@@ -101,5 +162,5 @@ skills:
     owningTeam: catalog
     area: consumption
   synapse-migration:
-    owningTeam: migration
+    owningTeam: synapse-migration
     area: migration

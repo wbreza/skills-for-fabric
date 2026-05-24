@@ -42,9 +42,26 @@ The manifest is the repository source of truth for **who owns what inside this r
 Its `owningTeam` values are repository ownership buckets. They do not need to match GitHub
 teams or Azure AD groups one-to-one.
 
+As of schemaVersion 2, every team that owns at least one skill MUST declare a
+`contact` block with `name`, `email`, and `github` fields. The weekly smoke
+health ritual (see [weekly-smoke-health.md](weekly-smoke-health.md)) routes
+flake/fail findings to that contact, so missing or stale contact info silently
+degrades who gets pinged about regressions in your area.
+
 ### Example entry
 
 ```yaml
+schemaVersion: 2
+
+teams:
+  sqldw:
+    displayName: SQL Data Warehouse
+    scope: Warehouse and SQL endpoint authoring/consumption skills
+    contact:
+      name: Mariya Ali
+      email: mariyaali@microsoft.com
+      github: mariyaali_microsoft
+
 skills:
   sqldw-authoring-cli:
     owningTeam: sqldw
@@ -55,10 +72,12 @@ skills:
 
 Update `.github/skill-ownership.yml` when you:
 
-- add a new skill
+- add a new skill (CI gate: `tests/coverage_enforcement.py` fails the PR otherwise)
 - rename a skill
 - move a skill between ownership buckets
 - split one skill into multiple skills
+- change a team's primary contact (name / email / GitHub handle)
+- add a new team (must include a `contact` block before any skill references it)
 
 ## Coverage expectations
 

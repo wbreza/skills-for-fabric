@@ -387,7 +387,7 @@ When adding a new skill or agent, update these compatibility files if needed:
 - [ ] Skill folder and `SKILL.md` created
 - [ ] **Plugin manifest(s) updated** — skill added to the appropriate `plugins/<name>/.github/plugin/plugin.json` per the [routing table](#plugin-manifest-update-required-for-new-skills); `python build/build_plugins.py` succeeds locally
 - [ ] **Regenerated marketplace files committed** — the build updates `.github/plugin/marketplace.json` and `.claude-plugin/marketplace.json`; commit those changes alongside your manifest edits
-- [ ] `.github/skill-ownership.yml` updated for every added/renamed/moved skill
+- [ ] `.github/skill-ownership.yml` updated for every added/renamed/moved skill (new TEAMS must include a `contact` block before they own any skill -- see [contributor-kit.md](docs/contributor-kit.md#ownership-manifest))
 - [ ] `.github/coverage-policy.yml` updated if a new coverage exemption is added or tracked debt is paid down
 - [ ] **No agent files modified** — agents under `agents/` are core-team-owned; gaps must be raised via issue, not PR
 - [ ] **No `common/` files modified** — `common/` is core-team-owned; coordinate via issue for changes
