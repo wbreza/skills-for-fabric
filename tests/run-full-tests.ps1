@@ -72,26 +72,31 @@ function Invoke-CopilotMonitored {
         [int]$UnknownOptionThreshold = 3
     )
 
+    # Placeholder used only for failure-path identifiers. The actual session-state
+    # directory is discovered via cwd matching after the run -- see comment below.
     $sessionId = [System.Guid]::NewGuid().ToString()
-    $sessionPath = Join-Path (Get-CopilotSessionStateRoot) $sessionId
+    $invocationStartUtc = [DateTime]::UtcNow
 
     if (Test-Path $LogPath) {
         Remove-Item -Path $LogPath -Force
     }
 
     $job = Start-Job -ScriptBlock {
-        param($PromptArg, $WorkingDirectoryArg, $LogPathArg, $SessionIdArg)
+        param($PromptArg, $WorkingDirectoryArg, $LogPathArg)
 
         Set-Location $WorkingDirectoryArg
-        # Use an explicit session ID so the runner can read the exact Copilot
-        # session log afterward. The CLI creates or resumes the session with
-        # this ID, which makes telemetry lookup deterministic.
-        & copilot --yolo --resume=$SessionIdArg -p $PromptArg 2>&1 | Tee-Object -FilePath $LogPathArg -Append
+        # Copilot CLI assigns its own session ID. Previously this harness
+        # pinned the ID via `--resume=<new-uuid>` so the log directory name
+        # was deterministic, but `--resume` was redefined in CLI 1.0.46+ to
+        # only resume EXISTING sessions and errors out for fresh UUIDs.
+        # The session is discovered after the run by matching the
+        # session.start record's cwd against $WorkingDirectoryArg.
+        & copilot --yolo -p $PromptArg 2>&1 | Tee-Object -FilePath $LogPathArg -Append
 
         [PSCustomObject]@{
             __copilot_exit_code = if ($LASTEXITCODE -ne $null) { [int]$LASTEXITCODE } else { 0 }
         }
-    } -ArgumentList $Prompt, $WorkingDirectory, $LogPath, $sessionId
+    } -ArgumentList $Prompt, $WorkingDirectory, $LogPath
 
     $unsupportedCount = 0
     while ((Get-Job -Id $job.Id).State -eq 'Running') {
@@ -108,15 +113,17 @@ function Invoke-CopilotMonitored {
                 $detectedCode = if ($agentBail.Line -match "(EVAL-BAIL-00[13])") { $matches[1] } else { "EVAL-BAIL-00x" }
                 Stop-Job -Id $job.Id -ErrorAction SilentlyContinue
                 Remove-Job -Id $job.Id -Force -ErrorAction SilentlyContinue
-                $sessionTelemetry = Get-CopilotSessionTelemetry -SessionId $sessionId -MaxWaitSeconds 5
+                $discoveredId = Find-CopilotSessionByCwd -Cwd $WorkingDirectory -MaxWaitSeconds 5 -MinTimestampUtc $invocationStartUtc
+                $effectiveId = if ($discoveredId) { $discoveredId } else { $sessionId }
+                $sessionTelemetry = Get-CopilotSessionTelemetry -SessionId $effectiveId -MaxWaitSeconds 5
                 return [PSCustomObject]@{
                     ExitCode              = 998
                     UnsupportedOptionHits = $unsupportedCount
                     BailedOut             = $true
                     BailOutCode           = $detectedCode
                     Context               = $Context
-                    SessionId             = $sessionId
-                    SessionPath           = $sessionPath
+                    SessionId             = $effectiveId
+                    SessionPath           = (Join-Path (Get-CopilotSessionStateRoot) $effectiveId)
                     SessionTelemetry      = $sessionTelemetry
                 }
             }
@@ -141,7 +148,22 @@ function Invoke-CopilotMonitored {
         $unsupportedCount = (Select-String -Path $LogPath -SimpleMatch "unknown option '--no-warnings'" 2>$null).Count
     }
 
-    $sessionTelemetry = Get-CopilotSessionTelemetry -SessionId $sessionId -MaxWaitSeconds 10
+    # Discover the session by cwd (works on any CLI version). All full-eval
+    # plans share $TestFolder as their working directory, so multiple sequential
+    # Invoke-CopilotMonitored calls in the same run produce sessions with
+    # identical session.start.data.context.cwd. The disambiguation relies on
+    # TWO mechanisms in Find-CopilotSessionByCwd:
+    #   1. -MinTimestampUtc rejects candidates whose session-state directory
+    #      LastWriteTimeUtc is earlier than this invocation's start. This
+    #      excludes sessions written by prior Invoke-CopilotMonitored calls.
+    #   2. Candidates are scanned in descending LastWriteTimeUtc order, so the
+    #      most-recently-active session wins on ties (defense-in-depth).
+    # If a different harness ever runs Copilot concurrently with this one,
+    # full-eval call sites should be migrated to per-plan working directories
+    # (matching the smoke harness's $perTestCwd pattern).
+    $discoveredId = Find-CopilotSessionByCwd -Cwd $WorkingDirectory -MaxWaitSeconds 10 -MinTimestampUtc $invocationStartUtc
+    $effectiveId = if ($discoveredId) { $discoveredId } else { $sessionId }
+    $sessionTelemetry = Get-CopilotSessionTelemetry -SessionId $effectiveId -MaxWaitSeconds 5
 
     return [PSCustomObject]@{
         ExitCode              = $jobExitCode
@@ -149,8 +171,8 @@ function Invoke-CopilotMonitored {
         BailedOut             = $false
         BailOutCode           = $null
         Context               = $Context
-        SessionId             = $sessionId
-        SessionPath           = $sessionPath
+        SessionId             = $effectiveId
+        SessionPath           = (Join-Path (Get-CopilotSessionStateRoot) $effectiveId)
         SessionTelemetry      = $sessionTelemetry
     }
 }

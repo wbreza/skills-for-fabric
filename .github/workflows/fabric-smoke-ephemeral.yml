@@ -372,7 +372,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          npm install -g @github/copilot@1.0.45
+          npm install -g @github/copilot@1.0.50
           # Verify install — if this fails the smoke step would hang/fail without diagnosis
           copilot --version
 

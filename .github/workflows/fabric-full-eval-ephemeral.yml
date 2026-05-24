@@ -205,7 +205,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          npm install -g @github/copilot@1.0.45
+          npm install -g @github/copilot@1.0.50
           copilot --version
 
       - name: Install sqlcmd (go-sqlcmd, for plans hitting Fabric SQL endpoint)

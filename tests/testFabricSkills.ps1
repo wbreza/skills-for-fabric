@@ -145,27 +145,48 @@ try {
         }
 
         $job = Start-ThreadJob -ScriptBlock {
-            param($testName, $prompt, $outputFile, $expectedSkills, $expectedResults, $dtFormat, $dirPath, $timeoutSeconds, $flakyIssue, $model, $telemetryHelperPath)
+            param($testName, $prompt, $outputFile, $expectedSkills, $expectedResults, $dtFormat, $dirPath, $timeoutSeconds, $flakyIssue, $model, $telemetryHelperPath, $safeName)
 
             $testStart = Get-Date
             $lines = @()
             $errorMsg = $null
             $timedOut = $false
 
-            # Generate a deterministic session ID per test so the runner can
-            # read the exact Copilot session events.jsonl after completion to
-            # capture token usage. Pattern borrowed from
-            # tests/run-full-tests.ps1::Invoke-CopilotMonitored which uses
-            # `--resume=<guid>` to pin the session ID.
+            # Per-test working directory: each test gets its own subdirectory
+            # under the run's $dirPath. This serves two purposes:
+            #  1. Isolation between parallel tests (up to $throttleLimit
+            #     concurrent agents; default 10, configurable via -throttleLimit).
+            #  2. The session.start record in events.jsonl captures this cwd,
+            #     which lets us discover the matching session-state directory
+            #     even when --resume=<new-uuid> doesn't pin the session ID
+            #     (Copilot CLI 1.0.46+ regressed that behavior; see
+            #     Find-CopilotSessionByCwd in copilot-session-telemetry.ps1).
+            # Use $safeName (same sanitization as outputFile) so test names
+            # containing characters invalid for Windows directories never break
+            # New-Item or create unexpected nested paths.
+            $perTestCwd = Join-Path $dirPath $safeName
+            New-Item -ItemType Directory -Force -Path $perTestCwd | Out-Null
+
+            # Generate a random session-id placeholder used only for
+            # log lines and the fallback "no telemetry found" tokenUsage
+            # record (we still want some identifier to reference). On any
+            # supported CLI version the actual session-state directory is
+            # discovered by cwd via Find-CopilotSessionByCwd below.
             $sessionId = [System.Guid]::NewGuid().ToString()
+            $testStartUtc = [DateTime]::UtcNow
 
             # Run copilot as a separate process with a timeout.
             # --model pins the AI model so CI runs are reproducible and comparable across runs.
-            # --resume=<id> pins the session ID so per-test telemetry can be read back.
+            # We do NOT pass --resume=<new-uuid> because that flag was
+            # redefined on CLI 1.0.46+ to only resume EXISTING sessions; it
+            # errors out for fresh UUIDs and prevents the test from running.
+            # The agent generates its own session ID; we discover it after
+            # the fact via Find-CopilotSessionByCwd matching on $perTestCwd.
             $modelFlag = if ([string]::IsNullOrWhiteSpace($model)) { "" } else { "--model `"$model`" " }
             try {
                 $proc = Start-Process -FilePath "cmd.exe" `
-                    -ArgumentList "/c", "copilot --yolo --resume=$sessionId $modelFlag-p `"$prompt`" > `"$outputFile`" 2>&1" `
+                    -ArgumentList "/c", "copilot --yolo $modelFlag-p `"$prompt`" > `"$outputFile`" 2>&1" `
+                    -WorkingDirectory $perTestCwd `
                     -NoNewWindow -PassThru
                 if (-not $proc.WaitForExit($timeoutSeconds * 1000)) {
                     $timedOut = $true
@@ -255,27 +276,35 @@ try {
             $resultColor = switch ($passed) { "Y" { "Green" } "F" { "Yellow" } default { "Red" } }
             $lines += @{ Text = "  Test result: $passed"; Color = $resultColor }
 
-            # Best-effort: read Copilot session telemetry for per-test token
-            # usage. Re-dot-source the helper inside the thread job (each
-            # ThreadJob has its own runspace).
+            # Discovery strategy: walk ~/.copilot/session-state/* and find the
+            # session whose session.start record has data.context.cwd ==
+            # $perTestCwd. This is version-agnostic across CLI versions; the
+            # session ID itself is not under our control (Copilot CLI assigns
+            # one). We use $sessionId only as a fallback placeholder when
+            # discovery returns nothing (so token-summary.jsonl always has an
+            # identifier field).
             $tokenUsage = $null
+            $telemetryError = $null
+            $diagLines = [System.Collections.ArrayList]::new()
             try {
                 if ($telemetryHelperPath -and (Test-Path $telemetryHelperPath)) {
                     . $telemetryHelperPath
-                    $telemetry = Get-CopilotSessionTelemetry -SessionId $sessionId -MaxWaitSeconds 5
+                    $resolvedSessionId = $null
+                    $cwdResolved = Find-CopilotSessionByCwd -Cwd $perTestCwd -MaxWaitSeconds 5 -MinTimestampUtc $testStartUtc -DiagnosticBuffer ([ref]$diagLines)
+                    if ($cwdResolved) {
+                        $resolvedSessionId = $cwdResolved
+                    } else {
+                        $resolvedSessionId = $sessionId
+                        $telemetryError = "cwd-discovery returned null. trace: " + ($diagLines -join '; ')
+                    }
+                    # We already waited up to 5s in Find-CopilotSessionByCwd for
+                    # the session-state directory + events.jsonl to appear. By the
+                    # time we read here, the file already exists -- so a 5s budget
+                    # on the inner telemetry read is just defensive padding for
+                    # slow filesystems flushing the session.shutdown record.
+                    $telemetry = Get-CopilotSessionTelemetry -SessionId $resolvedSessionId -MaxWaitSeconds 5
                     if ($telemetry -and $telemetry.found -and $telemetry.tokenUsage) {
                         $tu = $telemetry.tokenUsage
-                        # session-shutdown event records cumulative totals.
-                        # Map to the schema's token-summary.jsonl field names
-                        # (inputTokens/outputTokens/cacheReadTokens/cacheWriteTokens).
-                        # The Copilot CLI shutdown event uses different names;
-                        # see tests/copilot-session-telemetry.ps1 for the raw
-                        # shape. We map conservatively: input = systemTokens +
-                        # conversationTokens + toolDefinitionsTokens (the
-                        # prompt-side budget), output = currentTokens minus the
-                        # prompt-side (rough; CLI doesn't break down completion
-                        # tokens explicitly), cache counters default to 0 when
-                        # the shutdown event doesn't carry them.
                         $inputTokens  = 0
                         $outputTokens = 0
                         if ($null -ne $tu.systemTokens)          { $inputTokens += [int]$tu.systemTokens }
@@ -290,13 +319,17 @@ try {
                             cacheReadTokens   = 0
                             cacheWriteTokens  = 0
                             totalApiDurationMs = $tu.totalApiDurationMs
-                            sessionId         = $sessionId
+                            sessionId         = $resolvedSessionId
                         }
+                    } elseif (-not $telemetryError) {
+                        $telemetryError = "telemetry not found for session $resolvedSessionId"
                     }
                 }
             } catch {
-                # Telemetry capture is best-effort; never fail a test on it.
-                $lines += @{ Text = "  (telemetry capture skipped: $($_.Exception.Message))"; Color = "DarkGray" }
+                $telemetryError = $_.Exception.Message
+            }
+            if ($telemetryError) {
+                $lines += @{ Text = "  (telemetry: $telemetryError)"; Color = "DarkGray" }
             }
 
             return @{
@@ -306,7 +339,7 @@ try {
                 Lines      = $lines
                 TokenUsage = $tokenUsage
             }
-        } -ArgumentList $currentTestName, $prompt, $outputFile, $expectedSkills, $expectedResults, $dtFormat, $directoryPath, $timeoutSeconds, $flakyIssue, $model, $telemetryHelperPath
+        } -ArgumentList $currentTestName, $prompt, $outputFile, $expectedSkills, $expectedResults, $dtFormat, $directoryPath, $timeoutSeconds, $flakyIssue, $model, $telemetryHelperPath, $safeName
 
         $jobs += $job
     }

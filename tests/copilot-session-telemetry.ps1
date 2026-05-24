@@ -11,6 +11,114 @@ function Get-CopilotSessionEventsPath {
     return Join-Path (Join-Path (Get-CopilotSessionStateRoot) $SessionId) "events.jsonl"
 }
 
+function Find-CopilotSessionByCwd {
+    <#
+    .SYNOPSIS
+    Discover a Copilot CLI session by matching the cwd recorded in session.start.
+
+    .OUTPUTS
+    The session ID (directory name) if found, otherwise $null.
+    If $DiagnosticBuffer is provided (caller passes [ref] to a resizable list, e.g. [System.Collections.Generic.List[string]]), the
+    function writes step-by-step trace lines into it so callers running inside
+    a ThreadJob can surface failure detail without standalone re-running.
+    #>
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Cwd,
+        [int]$MaxWaitSeconds = 5,
+        [DateTime]$MinTimestampUtc = [DateTime]::MinValue,
+        [ref]$DiagnosticBuffer = $null
+    )
+
+    function _diag {
+        param([string]$Message)
+        if ($DiagnosticBuffer -and $DiagnosticBuffer.Value -is [System.Collections.IList]) {
+            if ($DiagnosticBuffer.Value.IsFixedSize) { return }
+            [void]$DiagnosticBuffer.Value.Add($Message)
+        }
+    }
+
+    $sessionRoot = Get-CopilotSessionStateRoot
+    if (-not (Test-Path $sessionRoot)) {
+        _diag "sessionRoot not found: $sessionRoot"
+        return $null
+    }
+    _diag "sessionRoot: $sessionRoot"
+
+    try {
+        $normalizedTarget = (Resolve-Path -LiteralPath $Cwd -ErrorAction Stop).Path
+    } catch {
+        $normalizedTarget = $Cwd
+    }
+    $normalizedTarget = $normalizedTarget.TrimEnd('\','/').ToLowerInvariant()
+    _diag "normalizedTarget: $normalizedTarget"
+
+    $useMinTs = $MinTimestampUtc -ne [DateTime]::MinValue
+    $candidateMtimeFloor = if ($useMinTs) { $MinTimestampUtc } else { [DateTime]::UtcNow.AddHours(-1) }
+    _diag "useMinTs=$useMinTs candidateMtimeFloor=$candidateMtimeFloor"
+
+    $deadline = (Get-Date).AddSeconds($MaxWaitSeconds)
+    $candidateCount = 0
+    $cwdMatches = 0
+    while ((Get-Date) -lt $deadline) {
+        # Sort candidates by LastWriteTimeUtc descending so the most-recently-
+        # active session wins when multiple session-state directories share a
+        # cwd (e.g. full-eval reuses $TestFolder across sequential plans). The
+        # outer LastWriteTimeUtc >= candidateMtimeFloor filter combined with
+        # MinTimestampUtc disambiguates between this invocation's session and
+        # prior invocations in the same harness.
+        $candidates = Get-ChildItem -LiteralPath $sessionRoot -Directory -ErrorAction SilentlyContinue |
+            Where-Object { $_.LastWriteTimeUtc -ge $candidateMtimeFloor } |
+            Sort-Object LastWriteTimeUtc -Descending
+        $candidateCount = @($candidates).Count
+
+        foreach ($candidate in $candidates) {
+            $eventsPath = Join-Path $candidate.FullName "events.jsonl"
+            if (-not (Test-Path $eventsPath)) { continue }
+            # Read up to the first 10 lines and find the session.start record.
+            # Today's Copilot CLI always emits session.start as the first line,
+            # but scanning a small prefix instead of assuming line 1 protects
+            # against future CLI changes that might prepend other events.
+            $startEvent = $null
+            try {
+                $reader = [System.IO.File]::OpenText($eventsPath)
+                try {
+                    for ($i = 0; $i -lt 10; $i++) {
+                        $line = $reader.ReadLine()
+                        if ($null -eq $line) { break }
+                        if ([string]::IsNullOrWhiteSpace($line)) { continue }
+                        try {
+                            $candidateEvent = $line | ConvertFrom-Json
+                        } catch { continue }
+                        if ($candidateEvent.type -eq 'session.start') {
+                            $startEvent = $candidateEvent
+                            break
+                        }
+                    }
+                } finally { $reader.Dispose() }
+            } catch { continue }
+            if (-not $startEvent) { continue }
+            $eventCwd = $startEvent.data.context.cwd
+            if ([string]::IsNullOrWhiteSpace($eventCwd)) { continue }
+            $normalizedCandidate = $eventCwd.TrimEnd('\','/').ToLowerInvariant()
+            if ($normalizedCandidate -ne $normalizedTarget) { continue }
+            $cwdMatches++
+
+            # First cwd match wins. The candidate list is pre-sorted by
+            # LastWriteTimeUtc descending (above), so this returns the most-
+            # recently-active session that matches the target cwd. Combined
+            # with the MinTimestampUtc outer filter, this disambiguates between
+            # multiple sessions sharing a cwd (e.g. full-eval call sites that
+            # reuse $TestFolder across sequential Copilot invocations).
+            _diag "matched $($candidate.Name) (candidates=$candidateCount cwdMatches=$cwdMatches)"
+            return $candidate.Name
+        }
+        Start-Sleep -Milliseconds 250
+    }
+    _diag "no match (candidates=$candidateCount cwdMatches=$cwdMatches normalizedTarget=$normalizedTarget)"
+    return $null
+}
+
 function Get-CopilotSessionTelemetry {
     param(
         [Parameter(Mandatory = $true)]
