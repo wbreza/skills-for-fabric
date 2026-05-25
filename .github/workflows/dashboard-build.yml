@@ -15,9 +15,15 @@ name: Build smoke dashboard
 # can view the Pages site). No new data exposure surface.
 
 on:
-  # Re-aggregate after every smoke run finishes (success OR failure).
+  # Re-aggregate after every smoke run OR every full-eval run finishes
+  # (success OR failure). When the full-eval workflow uploads its
+  # `full-eval-results-*` artifact, this workflow picks it up and adds it
+  # to the rendered dashboard. The two trigger types share a single job
+  # (concurrency group below ensures only the latest aggregation wins).
   workflow_run:
-    workflows: ["Fabric Smoke (Shared Test Tenant)"]
+    workflows:
+      - "Fabric Smoke (Shared Test Tenant)"
+      - "Fabric Full-Eval (Shared Test Tenant)"
     types: [completed]
   # Daily recompute so the dashboard reflects the rolling 30-day window even
   # when smoke didn't run in the last 24 hours.
@@ -32,9 +38,14 @@ on:
   workflow_dispatch:
     inputs:
       window-days:
-        description: 'Aggregation window in days'
+        description: 'Smoke aggregation window in days'
         required: false
         default: '30'
+        type: string
+      fulleval-window-days:
+        description: 'Full-eval aggregation window in days'
+        required: false
+        default: '60'
         type: string
 
 permissions:
@@ -162,17 +173,115 @@ jobs:
           total_results=$(find artifacts-in -name 'testResults.json' | wc -l)
           echo "Total testResults.json files: $total_results"
 
+      # ------------------------------------------------------------------
+      # Discover recent full-eval workflow runs and download their result
+      # artifacts. Full-evals run nightly (sparser than smoke) with 90-day
+      # retention, so we use a wider window (default 60 days) to avoid
+      # near-empty trends. Mirrors the smoke download loop above; safe to
+      # no-op when the producer hasn't run yet (empty `run-ids.txt`).
+      # ------------------------------------------------------------------
+      - name: Download recent full-eval artifacts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FE_WINDOW_DAYS: ${{ github.event.inputs.fulleval-window-days || '60' }}
+        run: |
+          set -euo pipefail
+          window_days="${FE_WINDOW_DAYS:-60}"
+          # Fetch 1.5x window for full-eval (vs 2x for smoke) because retention
+          # is already capped at 90 days; deeper than ~90 days is wasted calls.
+          fetch_horizon=$(( window_days * 3 / 2 ))
+          mkdir -p fulleval-in
+          echo "Listing full-eval workflow runs (limit 100, last $fetch_horizon days)..."
+          cutoff=$(date -u -d "-$fetch_horizon days" '+%Y-%m-%dT%H:%M:%SZ')
+          default_branch=$(gh api "repos/${{ github.repository }}" --jq '.default_branch')
+          # Same trade-offs as the smoke loop: do NOT swallow gh failures with
+          # `|| true` (an auth/rate-limit error would silently produce an
+          # empty full-eval tab); list returns 0 lines when no runs exist.
+          gh run list \
+            --workflow fabric-full-eval-ephemeral.yml \
+            --branch "$default_branch" \
+            --limit 100 \
+            --json databaseId,createdAt,conclusion \
+            --jq "[.[] | select(.createdAt > \"$cutoff\") | .databaseId] | unique | join(\"\n\")" \
+            > fe-run-ids.txt
+
+          if [ ! -s fe-run-ids.txt ]; then
+            echo "No full-eval runs found on $default_branch in the last $fetch_horizon days. Full-eval tab will show an empty-state message."
+            exit 0
+          fi
+
+          echo "Found $(wc -l < fe-run-ids.txt) recent full-eval run(s) on $default_branch. Downloading artifacts..."
+          while IFS= read -r run_id; do
+            [ -z "$run_id" ] && continue
+            artifacts_file=$(mktemp)
+            # `gh api --paginate` follows the Link headers so we don't miss
+            # artifacts when a single run uploads >30 (the default page
+            # size). Without --paginate, a later refactor that splits
+            # artifacts across pages would silently drop telemetry files.
+            # NOTE: the smoke loop above does not currently paginate; if
+            # smoke ever uploads >30 artifacts per run, the same fix
+            # should be applied there in a separate PR.
+            if ! gh api --paginate "repos/${{ github.repository }}/actions/runs/$run_id/artifacts" \
+                --jq '.artifacts[] | select(.name | startswith("full-eval-results-")) | .name' \
+                > "$artifacts_file"; then
+              echo "::error::gh api failed listing full-eval artifacts for run $run_id (auth/rate-limit/transient). Aborting."
+              rm -f "$artifacts_file"
+              exit 1
+            fi
+            artifacts_json=$(cat "$artifacts_file")
+            rm -f "$artifacts_file"
+            if [ -z "$artifacts_json" ]; then
+              echo "  Run $run_id: no full-eval-results-* artifact (likely failed before upload)."
+              continue
+            fi
+            echo "  Run $run_id: downloading full-eval artifact..."
+            gh run download "$run_id" \
+              --pattern 'full-eval-results-*' \
+              --dir "fulleval-in/run-$run_id"
+          done < fe-run-ids.txt
+
+          echo
+          echo "Downloaded full-eval artifacts:"
+          find fulleval-in -name 'eval-run-telemetry.json' -printf '  %p\n' | head -n 30 || true
+          total_fe=$(find fulleval-in -name 'eval-run-telemetry.json' | wc -l)
+          echo "Total eval-run-telemetry.json files: $total_fe"
+          # Surface zero-telemetry-after-download as a warning: the producer
+          # ran in the window but no usable artifacts came back. This is
+          # different from "producer never ran" (handled above by the empty
+          # fe-run-ids.txt exit). Distinguish the two so a regression in
+          # artifact upload doesn't silently hide the tab without signal.
+          if [ "$total_fe" -eq 0 ] && [ -s fe-run-ids.txt ]; then
+            echo "::warning::Found $(wc -l < fe-run-ids.txt) full-eval run(s) on $default_branch but downloaded 0 telemetry files. Producer may have a regression in artifact upload. Dashboard will fall back to single-tab smoke-only."
+          fi
+
       - name: Run aggregator -> static HTML
         env:
           WINDOW_DAYS: ${{ github.event.inputs.window-days || '30' }}
+          FE_WINDOW_DAYS: ${{ github.event.inputs.fulleval-window-days || '60' }}
         run: |
           set -euo pipefail
           mkdir -p dashboard-out
+          # Pass --fulleval-input-root only when at least one full-eval
+          # artifact actually downloaded. When fulleval-in/ is empty (e.g.
+          # producer hasn't run yet on a fresh deploy), omit the flag so the
+          # dashboard falls back to the single-tab smoke-only page rather
+          # than rendering a tabbed UI with a "no data" full-eval tab.
+          # NOTE: when at least one run was listed but no telemetry came
+          # back, the previous step emits a ::warning:: so the producer
+          # regression is surfaced in the Actions summary rather than
+          # being silently hidden behind a single-tab page.
+          fe_args=()
+          if find fulleval-in -name 'eval-run-telemetry.json' 2>/dev/null | grep -q .; then
+            fe_args=(--fulleval-input-root ./fulleval-in --fulleval-window-days "${FE_WINDOW_DAYS:-60}")
+          else
+            echo "No full-eval telemetry found - rendering single-tab smoke-only dashboard."
+          fi
           python ./.github/scripts/build-dashboard.py \
             --input-root ./artifacts-in \
             --output-dir ./dashboard-out \
             --repo "${{ github.repository }}" \
-            --window-days "${WINDOW_DAYS:-30}"
+            --window-days "${WINDOW_DAYS:-30}" \
+            "${fe_args[@]}"
           echo "Generated $(wc -c < dashboard-out/index.html) bytes of HTML."
 
       - name: Append rollup to workflow summary

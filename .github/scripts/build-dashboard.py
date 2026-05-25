@@ -41,6 +41,15 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "gim-home/skills-for-fabric"))
     parser.add_argument("--window-days", type=int, default=30)
+    # Optional full-eval inputs. When omitted, the dashboard renders a single
+    # smoke-only tab (backward compatible with the pre-PR behaviour). When
+    # provided, a second "Full evals" tab is added with per-plan rows grouped
+    # by skill family. Full-eval runs are nightly + sparser + larger, so a
+    # wider default window (60 days) avoids a near-empty trend on day 1.
+    parser.add_argument("--fulleval-input-root", type=Path, default=None,
+                        help="Directory containing `full-eval-results-*` artifact contents (eval-run-telemetry.json + eval-results.md). When omitted, no full-eval tab is emitted.")
+    parser.add_argument("--fulleval-window-days", type=int, default=60,
+                        help="Aggregation window for the full-eval tab (days). Default 60 because full-evals run nightly, are sparser, and have 90-day artifact retention.")
     return parser.parse_args(argv)
 
 
@@ -370,6 +379,106 @@ details.skill-details[open] > summary::before { content: "▾ "; }
   .test-grid .meta .miss { color: #ff6b76; }
   .test-grid .meta .flaky { color: #e8c466; }
 }
+
+/* ============================================================
+ * Tab UI + full-eval-specific styles. Added when the full-eval
+ * tab is enabled (via --fulleval-input-root). All styles here
+ * are scoped via class names so a smoke-only render is unaffected.
+ * ============================================================ */
+
+/* Pure-CSS tabs (radio inputs hidden, labels styled as tabs). No JS so
+   the page renders identically with JavaScript disabled. The inputs are
+   positioned off-screen rather than `display: none` so checked state still
+   takes effect for the sibling-selector rules below. */
+.tabs { display: flex; gap: 4px; margin: 1.5em 0 0 0; border-bottom: 1px solid var(--border); }
+input[type="radio"][name="tab"] { position: absolute; left: -9999px; }
+.tabs label {
+  padding: 0.55em 1.1em;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg-muted);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  user-select: none;
+  letter-spacing: 0.01em;
+}
+.tabs label:hover { color: var(--fg); }
+.tabs label .count {
+  display: inline-block;
+  margin-left: 0.4em;
+  padding: 0.05em 0.45em;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--bg-muted);
+  color: var(--fg-muted);
+  vertical-align: 1px;
+}
+.tab-panel { display: none; padding-top: 0.5em; }
+#tab-smoke:checked ~ .tabs label[for="tab-smoke"],
+#tab-fulleval:checked ~ .tabs label[for="tab-fulleval"] {
+  color: var(--fabric-accent);
+  border-bottom-color: var(--fabric-accent);
+}
+#tab-smoke:checked ~ #panel-smoke,
+#tab-fulleval:checked ~ #panel-fulleval { display: block; }
+
+/* Full-eval section headers (skill-family grouping inside the tab). */
+.fe-section {
+  margin-top: 1.5em;
+  font: 600 12px/1 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--fg-muted);
+  padding-bottom: 0.4em;
+}
+.fe-section .count {
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  margin-left: 0.4em;
+}
+
+/* Plan status pill in the full-eval tab. */
+.plan-status {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 0.15em 0.55em;
+  border-radius: 10px;
+  letter-spacing: 0.02em;
+}
+.plan-status.completed  { background: #dff6dd; color: #0e7032; }
+.plan-status.bailed_out { background: #fff4ce; color: #855700; }
+.plan-status.failed,
+.plan-status.error,
+.plan-status.timed_out  { background: #fde7e9; color: #a01f23; }
+.plan-status.skipped,
+.plan-status.skipped_warehouse,
+.plan-status.skipped_lakehouse { background: #ebf3ff; color: #1a4480; }
+.plan-status.not_run    { background: var(--bg-muted); color: var(--fg-muted); }
+@media (prefers-color-scheme: dark) {
+  .plan-status.completed  { background: #0a3a16; color: #6ccb8f; }
+  .plan-status.bailed_out { background: #3a2a00; color: #e8c466; }
+  .plan-status.failed,
+  .plan-status.error,
+  .plan-status.timed_out  { background: #4a0a14; color: #ff6b76; }
+  .plan-status.skipped,
+  .plan-status.skipped_warehouse,
+  .plan-status.skipped_lakehouse { background: #0a2540; color: #7fb2ff; }
+}
+
+/* Expanded full-eval plan detail: telemetry chips above the case table. */
+.fe-detail-chips { display: flex; flex-wrap: wrap; gap: 0.8em; padding: 0.4em 0.9em 0.6em; font-size: 12px; color: var(--fg-muted); background: var(--bg-elevated); }
+.fe-detail-chips .chip strong { color: var(--fg); font-variant-numeric: tabular-nums; }
+.fe-detail-chips .chip.bailout strong { color: #b58300; }
+.fe-detail-chips .chip.failed strong  { color: #c50f1f; }
+@media (prefers-color-scheme: dark) {
+  .fe-detail-chips .chip.bailout strong { color: #e8c466; }
+  .fe-detail-chips .chip.failed strong  { color: #ff6b76; }
+}
+.plan-name { font-family: ui-monospace, "Cascadia Code", Consolas, "SF Mono", monospace; }
 """
 
 
@@ -563,16 +672,71 @@ def _render_test_details(test_results: dict, token_totals: dict | None = None, d
     )
 
 
-def render_html(aggregated: dict, repo: str, window_days: int) -> str:
-    """Render the aggregated data into a single index.html."""
+def render_html(aggregated: dict, repo: str, window_days: int,
+                aggregated_fulleval: dict | None = None,
+                fulleval_window_days: int | None = None) -> str:
+    """Render the aggregated data into a single index.html.
+
+    When ``aggregated_fulleval`` is None (the default), the output is a
+    single-panel smoke dashboard (the legacy smoke-only behaviour) and the
+    empty state is the original `_empty_html` page.
+
+    When ``aggregated_fulleval`` is provided (even if it contains zero plans),
+    a two-tab UI is emitted: a "Smoke" tab containing the existing per-skill
+    table and a "Full evals" tab containing one row per plan grouped by skill
+    family. Empty states for either tab degrade to an in-panel "no data"
+    message rather than the whole-page empty state.
+    """
     generated = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    skills = aggregated["all_skills"]
+
+    # Backward compat: no full-eval input AND no smoke skills -> original
+    # whole-page empty state. We only fall through to the tabbed UI when
+    # full-eval data was loaded (so reviewers don't see an empty page just
+    # because smoke is missing today).
+    if aggregated_fulleval is None and not skills:
+        return _empty_html(generated, window_days)
+
+    smoke_body = _render_smoke_panel_inner(aggregated, repo, window_days)
+
+    if aggregated_fulleval is None:
+        # Single-tab page (smoke only). Preserves the pre-PR HTML structure
+        # used by tests and downstream consumers (`smoke-dashboard-html`
+        # artifact, GitHub Pages bookmark, etc.).
+        return _wrap_single_smoke(smoke_body, generated, repo, window_days)
+
+    # Two-tab page (smoke + full-eval). Both panels render even when one is
+    # empty, so the reviewer can tell at a glance "the data isn't loaded"
+    # rather than "the feature was removed".
+    fe_window = fulleval_window_days if fulleval_window_days is not None else window_days
+    fe_body, fe_counts = _render_fulleval_panel_inner(aggregated_fulleval, repo, fe_window)
+    smoke_count = len(skills)
+    fe_count = fe_counts["plans"]
+    return _wrap_tabbed(smoke_body, fe_body, generated, repo,
+                        window_days, fe_window, smoke_count, fe_count)
+
+
+def _render_smoke_panel_inner(aggregated: dict, repo: str, window_days: int) -> str:
+    """Render the smoke panel inner HTML (summary box + per-skill table).
+
+    Returns just the inner content - no `<html>`, `<head>`, or `<body>` wrap -
+    so the same string can be used as the single-page body or as the contents
+    of the smoke tab panel.
+
+    Returns an in-panel empty state when ``aggregated`` has no skills.
+    """
     by_skill = aggregated["by_skill"]
     all_dates_sorted = sorted(aggregated["all_dates"])  # oldest first for sparkline
     skills = aggregated["all_skills"]
     totals = aggregated["totals"]
 
     if not skills:
-        return _empty_html(generated, window_days)
+        return (
+            '<div class="empty-state">'
+            '<p>No smoke-results artifacts found yet for this window.</p>'
+            '<p>The first results will appear here after a smoke run uploads a <code>smoke-results-schema-*</code> artifact.</p>'
+            '</div>'
+        )
 
     rows_html: list[str] = []
     for skill in skills:
@@ -657,19 +821,7 @@ def render_html(aggregated: dict, repo: str, window_days: int) -> str:
     else:
         sparkline_hint = ''
 
-    body = f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<title>skills-for-fabric — smoke dashboard</title>
-<style>{CSS}</style>
-</head>
-<body>
-<h1>skills-for-fabric smoke dashboard</h1>
-<p class="subtitle">Generated {html.escape(generated)} from the last {window_days} day(s) of smoke runs.
-Schema: <code>docs/skill-test-result-schema.md</code>.</p>
-
-<div class="summary">
+    return f"""<div class="summary">
   <strong>Window totals.</strong>
   {totals['runs']} run(s) across {totals['skills']} skill(s) over {totals['dates']} date(s).
   {sparkline_hint}
@@ -683,6 +835,24 @@ Schema: <code>docs/skill-test-result-schema.md</code>.</p>
 {chr(10).join(rows_html)}
 </tbody>
 </table>
+"""
+
+
+def _wrap_single_smoke(smoke_body: str, generated: str, repo: str, window_days: int) -> str:
+    """Wrap the smoke panel inner HTML in a full single-tab HTML document."""
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>skills-for-fabric — smoke dashboard</title>
+<style>{CSS}</style>
+</head>
+<body>
+<h1>skills-for-fabric smoke dashboard</h1>
+<p class="subtitle">Generated {html.escape(generated)} from the last {window_days} day(s) of smoke runs.
+Schema: <code>docs/skill-test-result-schema.md</code>.</p>
+
+{smoke_body}
 
 <footer>
 Static dashboard built by <code>.github/scripts/build-dashboard.py</code>.
@@ -691,7 +861,45 @@ Source: <a href="https://github.com/{html.escape(repo)}">{html.escape(repo)}</a>
 </body>
 </html>
 """
-    return body
+
+
+def _wrap_tabbed(smoke_body: str, fe_body: str, generated: str, repo: str,
+                 smoke_window_days: int, fulleval_window_days: int,
+                 smoke_count: int, fe_count: int) -> str:
+    """Wrap smoke + full-eval panel bodies in a tabbed full HTML document.
+
+    Pure-CSS tabs: two hidden radio inputs (one ``checked``) act as the
+    selected-tab state. Sibling ``~`` selectors in the stylesheet target the
+    matching label + panel. No JavaScript so the page renders identically with
+    JS disabled.
+    """
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>skills-for-fabric — evaluation dashboard</title>
+<style>{CSS}</style>
+</head>
+<body>
+<h1>skills-for-fabric evaluation dashboard</h1>
+<p class="subtitle">Generated {html.escape(generated)} from recent nightly runs. Smoke window: last {smoke_window_days} day(s). Full-eval window: last {fulleval_window_days} day(s).</p>
+
+<input type="radio" name="tab" id="tab-smoke" checked>
+<input type="radio" name="tab" id="tab-fulleval">
+<div class="tabs" role="tablist">
+  <label id="tab-label-smoke" for="tab-smoke" role="tab" aria-controls="panel-smoke">Smoke <span class="count">{smoke_count}</span></label>
+  <label id="tab-label-fulleval" for="tab-fulleval" role="tab" aria-controls="panel-fulleval">Full evals <span class="count">{fe_count}</span></label>
+</div>
+<section id="panel-smoke" class="tab-panel" role="tabpanel" aria-labelledby="tab-label-smoke">{smoke_body}</section>
+<section id="panel-fulleval" class="tab-panel" role="tabpanel" aria-labelledby="tab-label-fulleval">{fe_body}</section>
+
+<footer>
+Static dashboard built by <code>.github/scripts/build-dashboard.py</code>.
+Source: <a href="https://github.com/{html.escape(repo)}">{html.escape(repo)}</a>.
+</footer>
+</body>
+</html>
+"""
 
 
 def _empty_html(generated: str, window_days: int) -> str:
@@ -714,21 +922,775 @@ def _empty_html(generated: str, window_days: int) -> str:
 """
 
 
+# ---------------------------------------------------------------------------
+# Full-eval support
+#
+# A full-eval RUN downloads to a tree with one or more sibling files:
+#     eval-run-telemetry.json   - canonical run metadata (plans[], session
+#                                 token usage, exit codes, bail codes)
+#     eval-results.md            - human-readable rollup with `## Summary`
+#                                  per-skill table and `### <skill>` per-case
+#                                  tables.
+# Producer: .github/workflows/fabric-full-eval-ephemeral.yml
+# Artifact name: full-eval-results-{run_id}
+#
+# These functions parse both formats, aggregate per-plan across the window,
+# and render the "Full evals" tab.
+# ---------------------------------------------------------------------------
+
+# Maps plan-folder prefix (under tests/full-eval-tests/plan/...) to a
+# user-visible family label. Order matters: families with overlapping prefixes
+# must be ordered most-specific first (none today, but keep the dict-walk
+# defensive in case folders are added later).
+_PLAN_FOLDER_FAMILY: tuple[tuple[str, str], ...] = (
+    ("04-combined-skills", "Cross-skill"),
+    ("01-foundations", "Foundation"),
+    ("02-cross-skill", "Cross-skill"),
+)
+
+# Maps a plan-slug-fragment to a family label. Used when the plan lives under
+# 03-individual-skills (or has no folder hint). First match wins; ordered so
+# specific multi-word prefixes resolve before single tokens (e.g. "powerbi"
+# before "spark"-anything).
+_PLAN_SLUG_FAMILY: tuple[tuple[str, str], ...] = (
+    ("databricks-migration", "Migrations"),
+    ("hdinsight-migration", "Migrations"),
+    ("synapse-migration", "Migrations"),
+    ("medallion", "Cross-skill"),
+    ("foundation", "Foundation"),
+    ("powerbi", "Power BI"),
+    ("eventhouse", "Eventhouse"),
+    ("eventstream", "Eventstream"),
+    ("dataflows", "Dataflows"),
+    ("activator", "Activator"),
+    ("sqldw", "SQL DW"),
+    ("spark", "Spark"),
+)
+
+# Render order for family sections. Families not listed here fall to the end
+# in alphabetical order (defensive: keeps a never-mapped family visible
+# rather than dropping it).
+_FAMILY_ORDER: tuple[str, ...] = (
+    "Spark", "SQL DW", "Eventhouse", "Dataflows", "Power BI",
+    "Activator", "Eventstream", "Migrations", "Foundation", "Cross-skill",
+)
+
+
+def family_of(plan_path: str | None, plan_slug: str = "") -> str:
+    """Classify a plan into a family label.
+
+    Uses the folder prefix from ``plan_path`` first (so a plan moved into
+    ``04-combined-skills/`` is grouped under Cross-skill regardless of its
+    slug), then falls back to a slug-keyword scan.
+    """
+    path_norm = (plan_path or "").replace("\\", "/").lower()
+    for prefix, family in _PLAN_FOLDER_FAMILY:
+        if f"/{prefix}/" in f"/{path_norm}/" or path_norm.startswith(f"{prefix}/") or path_norm.startswith(f"plan/{prefix}/"):
+            return family
+    slug = (plan_slug or "").lower()
+    # Strip a leading "eval-" prefix (str.startswith, not lstrip(), so we
+    # do not nibble individual e/v/a/l characters from genuine slugs like
+    # "eval-eventhouse-authoring" -> "enthouse-authoring").
+    if slug.startswith("eval-"):
+        slug = slug[len("eval-"):]
+    for keyword, family in _PLAN_SLUG_FAMILY:
+        if keyword in slug:
+            return family
+    return "Other"
+
+
+def _plan_slug_to_skill_names(plan_slug: str) -> list[str]:
+    """Map a plan slug to one or more `<skill>-cli` section names.
+
+    Examples:
+        eval-spark-authoring -> ["spark-authoring-cli"]
+        eval-spark-authoring-plus-consumption -> ["spark-authoring-cli", "spark-consumption-cli"]
+        eval-medallion -> ["medallion"]  # no -cli suffix; may match no section
+        eval-databricks-migration -> ["databricks-migration"]
+    """
+    s = (plan_slug or "").strip()
+    if s.startswith("eval-"):
+        s = s[len("eval-"):]
+    if "-plus-" in s:
+        # eval-spark-authoring-plus-consumption -> ["spark-authoring", "spark-consumption"]
+        # The token to the left of "-plus-" is the family-prefixed pair head;
+        # the token after is the second half (consumption / authoring).
+        head, _, tail = s.partition("-plus-")
+        # Determine the family prefix by stripping the trailing role from head.
+        # e.g. "spark-authoring" -> family="spark", second_role=tail.
+        last_dash = head.rfind("-")
+        if last_dash > 0:
+            family_prefix = head[:last_dash]
+            return [f"{head}-cli", f"{family_prefix}-{tail}-cli"]
+        return [f"{head}-cli", f"{tail}-cli"]
+    return [f"{s}-cli"]
+
+
+# Per-case markdown rows in the form
+# `| Case | Title | Result | Notes |`.
+_RE_CASE_ROW = __import__("re").compile(
+    r"^\|\s*(?P<case>[^|]+?)\s*\|\s*(?P<title>[^|]+?)\s*\|\s*(?P<result>[^|]+?)\s*\|\s*(?P<notes>[^|]*?)\s*\|\s*$",
+    __import__("re").MULTILINE,
+)
+
+
+def parse_eval_results_md(text: str) -> dict:
+    """Parse an `eval-results.md` file.
+
+    Returns:
+        {
+            "perSkill": {
+                "<skill-name>": [
+                    {"case": str, "title": str, "result": "PASS"|"FAIL"|"SKIP"|other, "notes": str},
+                    ...
+                ],
+                ...
+            },
+        }
+
+    The summary table is intentionally NOT parsed - the per-plan telemetry
+    JSON is the authoritative pass/fail/skip source. The markdown is read
+    only for the per-case detail block.
+    """
+    import re
+
+    per_skill: dict[str, list[dict]] = {}
+    if not text:
+        return {"perSkill": per_skill}
+
+    # Find each `### <skill>` section and the markdown body between it and
+    # the next H2/H3 / EOF.
+    headings = list(re.finditer(r"^(?P<level>#{2,3})\s+(?P<title>.+?)\s*$", text, re.MULTILINE))
+    for i, m in enumerate(headings):
+        if m.group("level") != "###":
+            continue
+        skill_name = m.group("title").strip()
+        body_start = m.end()
+        body_end = headings[i + 1].start() if i + 1 < len(headings) else len(text)
+        body = text[body_start:body_end]
+
+        cases: list[dict] = []
+        for row in _RE_CASE_ROW.finditer(body):
+            case = row.group("case").strip()
+            title = row.group("title").strip()
+            result_raw = row.group("result").strip()
+            notes = row.group("notes").strip()
+            # Skip the header row and the markdown table separator (`---`).
+            if case.lower() == "case" or set(case.replace(":", "").replace("-", "")) <= {""}:
+                continue
+            if "---" in case:
+                continue
+            cases.append({
+                "case": case,
+                "title": title,
+                "result": _normalize_eval_result(result_raw),
+                "result_raw": result_raw,
+                "notes": notes,
+            })
+
+        if cases:
+            per_skill[skill_name] = cases
+
+    return {"perSkill": per_skill}
+
+
+def _normalize_eval_result(raw: str) -> str:
+    """Map a raw markdown result cell to one of: PASS, FAIL, ERROR, SKIP, OTHER.
+
+    The producer emits ``✅ PASS`` / ``❌ FAIL`` / ``❌ ERROR`` / ``⏭️ SKIP`` etc.
+    We map on substring so future emoji/format tweaks don't break parsing.
+    Order matters: check ERROR before FAIL (some emitters write "ERROR" in
+    a cell that also contains the word "fail" via context).
+    """
+    s = (raw or "").upper()
+    if "PASS" in s:
+        return "PASS"
+    if "ERROR" in s:
+        return "ERROR"
+    if "FAIL" in s:
+        return "FAIL"
+    if "SKIP" in s:
+        return "SKIP"
+    return "OTHER"
+
+
+def discover_fulleval_runs(input_root: Path) -> list[dict]:
+    """Walk ``input_root`` for full-eval artifact contents.
+
+    Each downloaded ``full-eval-results-*`` artifact gives us a tree with
+    (at least) an ``eval-run-telemetry.json`` somewhere inside it. We
+    associate each telemetry file with the nearest sibling ``eval-results.md``
+    (if any) and tag each run with a date derived from the telemetry's
+    ``generatedAt`` field (UTC).
+
+    Returns:
+        list of run records, one per telemetry file found:
+            {
+                "date": "YYYY-MM-DD",       # from generatedAt (UTC)
+                "run_id": str,              # from path (run-<id>) or generatedAt fallback
+                "telemetry": dict,          # parsed JSON
+                "per_skill_cases": dict,    # from sibling eval-results.md
+            }
+
+    Missing or malformed telemetry files are skipped (with a print warning).
+    """
+    if not input_root or not input_root.exists():
+        return []
+
+    out: list[dict] = []
+    for tel_path in input_root.rglob("eval-run-telemetry.json"):
+        try:
+            telemetry = json.loads(tel_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            print(f"WARNING: skipping malformed telemetry at {tel_path}: {exc}", file=sys.stderr)
+            continue
+
+        generated_at = telemetry.get("generatedAt")
+        date_str = _date_from_generated_at(generated_at)
+        if not date_str:
+            print(f"WARNING: skipping telemetry without parseable generatedAt at {tel_path}: {generated_at!r}", file=sys.stderr)
+            continue
+
+        # Find a sibling eval-results.md - look in the same directory first,
+        # then walk up to the artifact root. There is exactly one md per run
+        # in the producer's upload step.
+        results_md_path = _find_sibling(tel_path, "eval-results.md", input_root)
+        per_skill_cases: dict[str, list[dict]] = {}
+        if results_md_path is not None:
+            try:
+                md_text = results_md_path.read_text(encoding="utf-8")
+                per_skill_cases = parse_eval_results_md(md_text).get("perSkill", {})
+            except OSError as exc:
+                print(f"WARNING: failed to read {results_md_path}: {exc}", file=sys.stderr)
+
+        # Derive a run_id from the artifact folder name (the workflow
+        # downloads each artifact into `run-<id>`). Fall back to the
+        # generatedAt timestamp if we can't find it.
+        run_id = _derive_run_id_from_path(tel_path, input_root) or generated_at or "unknown"
+
+        out.append({
+            "date": date_str,
+            "run_id": str(run_id),
+            "telemetry": telemetry,
+            "per_skill_cases": per_skill_cases,
+        })
+    return out
+
+
+def _date_from_generated_at(generated_at: object) -> str | None:
+    """Parse ``2026-04-12T17:23:12.4573390+03:00`` -> ``2026-04-12`` (UTC)."""
+    if not isinstance(generated_at, str) or not generated_at:
+        return None
+    try:
+        # fromisoformat handles offset suffixes from Python 3.11+.
+        parsed = dt.datetime.fromisoformat(generated_at)
+    except ValueError:
+        # Try to strip subsecond precision past 6 digits (some emitters
+        # produce 7-digit fractional seconds which 3.11 rejects).
+        import re
+        cleaned = re.sub(r"(\.\d{6})\d+", r"\1", generated_at)
+        try:
+            parsed = dt.datetime.fromisoformat(cleaned)
+        except ValueError:
+            return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=dt.timezone.utc)
+    return parsed.astimezone(dt.timezone.utc).strftime("%Y-%m-%d")
+
+
+def _find_sibling(start_path: Path, name: str, root: Path) -> Path | None:
+    """Walk up from ``start_path`` (exclusive) looking for a sibling ``name``."""
+    parent = start_path.parent
+    root_resolved = root.resolve()
+    while True:
+        candidate = parent / name
+        if candidate.exists() and candidate.is_file():
+            return candidate
+        if parent.resolve() == root_resolved:
+            return None
+        if parent.parent == parent:  # filesystem root
+            return None
+        parent = parent.parent
+
+
+def _derive_run_id_from_path(tel_path: Path, root: Path) -> str | None:
+    """Look for a ``run-<id>`` directory name in the path relative to root."""
+    try:
+        rel = tel_path.relative_to(root)
+    except ValueError:
+        return None
+    for part in rel.parts:
+        if part.startswith("run-") and len(part) > 4:
+            return part[4:]
+    return None
+
+
+def _fulleval_run_key(run_id_str: object) -> tuple[int, str]:
+    """Parse a run_id for ordering. Returns ``(int_part, original)``.
+
+    Used to compare two same-day full-eval runs. String compare is wrong
+    here -- ``"9" >= "10"`` is True under lex compare, which would let an
+    older same-day run beat a newer one when their IDs differ in length.
+    GitHub Actions run IDs are numeric (e.g. ``"25988928060"``). The
+    original string is kept as a stable tiebreaker for non-numeric IDs.
+    """
+    s = str(run_id_str or "")
+    try:
+        return (int(s), s)
+    except ValueError:
+        return (0, s)
+
+
+def aggregate_fulleval_by_plan(runs: list[dict], window_days: int) -> dict:
+    """Aggregate per-plan results across all in-window full-eval runs.
+
+    Returns:
+        {
+            "plans": {plan_slug: {
+                "plan": str,
+                "planPath": str,
+                "family": str,
+                "dates": {date: {  # one entry per (plan, date)
+                    "run_id": str,
+                    "status": "completed"|"bailed_out"|"error"|"failed"|"timed_out"|"skipped"|"skipped_warehouse"|"skipped_lakehouse",
+                    "duration_seconds": float|None,
+                    "input_tokens": int,
+                    "output_tokens": int,
+                    "cache_read_tokens": int,
+                    "cache_write_tokens": int,
+                    "bail_code": str|None,
+                    "exit_code": int|None,
+                    "skills_used": list[str],
+                    "assistant_turns": int|None,
+                    "tool_calls": int|None,
+                    "cases": list[dict],   # from results.md for this plan's skill(s)
+                    "pass": int, "fail": int, "error": int, "skip": int,
+                }},
+            }},
+            "all_dates": sorted desc list of date strings,
+            "totals": {"runs": int, "plans": int, "dates": int},
+        }
+    """
+    today = dt.datetime.now(dt.timezone.utc).date()
+    cutoff = today - dt.timedelta(days=window_days)
+
+    plans_by_slug: dict[str, dict] = {}
+    all_dates: set[str] = set()
+    windowed_runs: set[str] = set()
+
+    for run in runs:
+        try:
+            run_date = dt.datetime.strptime(run["date"], "%Y-%m-%d").date()
+        except (KeyError, ValueError):
+            continue
+        if run_date < cutoff:
+            continue
+
+        windowed_runs.add(run.get("run_id") or run["date"])
+        all_dates.add(run["date"])
+
+        telemetry = run.get("telemetry") or {}
+        per_skill_cases = run.get("per_skill_cases") or {}
+
+        for plan_entry in telemetry.get("plans") or []:
+            slug = (plan_entry.get("plan") or "").strip()
+            if not slug:
+                continue
+            plan_path = (plan_entry.get("planPath") or "").replace("\\", "/")
+            family = family_of(plan_path, slug)
+
+            rec = plans_by_slug.setdefault(slug, {
+                "plan": slug,
+                "planPath": plan_path,
+                "family": family,
+                "dates": {},
+            })
+            # If we already have an entry for this plan on this date from a
+            # different run_id (rare but possible if two runs landed on the
+            # same day), keep the most recent by NUMERIC run_id compare.
+            # String compare is wrong: "9" >= "10" is True lex, so an older
+            # same-day run would beat a newer one if ID lengths differ.
+            existing = rec["dates"].get(run["date"])
+            if existing and _fulleval_run_key(existing.get("run_id", "")) >= _fulleval_run_key(run["run_id"]):
+                continue
+
+            # Collect token usage across all models exercised by this plan.
+            input_t = output_t = cache_r = cache_w = 0
+            session = plan_entry.get("session") or {}
+            metrics = ((session.get("tokenUsage") or {}).get("modelMetrics") or {})
+            for model_metrics in metrics.values():
+                usage = (model_metrics or {}).get("usage") or {}
+                input_t += int(usage.get("inputTokens") or 0)
+                output_t += int(usage.get("outputTokens") or 0)
+                cache_r += int(usage.get("cacheReadTokens") or 0)
+                cache_w += int(usage.get("cacheWriteTokens") or 0)
+
+            # Stitch per-skill cases from the markdown. A plan may exercise
+            # multiple skills (combined plans). Concatenate the case lists in
+            # source order so the expanded view shows them grouped by skill.
+            case_rows: list[dict] = []
+            for skill_name in _plan_slug_to_skill_names(slug):
+                cases = per_skill_cases.get(skill_name) or []
+                for c in cases:
+                    case_rows.append({**c, "skill": skill_name})
+
+            pass_count = sum(1 for c in case_rows if c.get("result") == "PASS")
+            fail_count = sum(1 for c in case_rows if c.get("result") == "FAIL")
+            error_count = sum(1 for c in case_rows if c.get("result") == "ERROR")
+            skip_count = sum(1 for c in case_rows if c.get("result") == "SKIP")
+
+            rec["dates"][run["date"]] = {
+                "run_id": run["run_id"],
+                "status": plan_entry.get("status") or "skipped",
+                "duration_seconds": plan_entry.get("durationSeconds"),
+                "input_tokens": input_t,
+                "output_tokens": output_t,
+                "cache_read_tokens": cache_r,
+                "cache_write_tokens": cache_w,
+                "bail_code": plan_entry.get("bailOutCode"),
+                "exit_code": plan_entry.get("exitCode"),
+                "skills_used": list(session.get("skillsUsed") or []),
+                "assistant_turns": session.get("assistantTurnCount"),
+                "tool_calls": session.get("toolCallCount"),
+                "cases": case_rows,
+                "pass": pass_count,
+                "fail": fail_count,
+                "error": error_count,
+                "skip": skip_count,
+            }
+
+    return {
+        "plans": plans_by_slug,
+        "all_dates": sorted(all_dates, reverse=True),
+        "totals": {
+            "runs": len(windowed_runs),
+            "plans": len(plans_by_slug),
+            "dates": len(all_dates),
+        },
+    }
+
+
+def _family_sort_key(family: str) -> tuple[int, str]:
+    """Stable family ordering: known families first (in declared order),
+    unknown families alphabetical at the end.
+    """
+    try:
+        return (_FAMILY_ORDER.index(family), family)
+    except ValueError:
+        return (len(_FAMILY_ORDER), family)
+
+
+def _render_fulleval_panel_inner(aggregated_fulleval: dict, repo: str, window_days: int) -> tuple[str, dict]:
+    """Render the full-eval tab inner HTML (summary + family-grouped tables).
+
+    Returns ``(html, counts)`` where ``counts`` is a small dict the tab
+    UI uses for the badge next to the tab label.
+    """
+    plans = aggregated_fulleval.get("plans") or {}
+    all_dates_sorted = sorted(aggregated_fulleval.get("all_dates") or [])  # oldest first
+    totals = aggregated_fulleval.get("totals") or {}
+
+    if not plans:
+        empty = (
+            '<div class="empty-state">'
+            '<p>No full-eval artifacts found yet for this window.</p>'
+            '<p>The first results will appear here after a nightly run uploads a <code>full-eval-results-*</code> artifact.</p>'
+            '</div>'
+        )
+        return empty, {"plans": 0}
+
+    # Group by family.
+    families: dict[str, list[dict]] = defaultdict(list)
+    for slug in sorted(plans.keys()):
+        rec = plans[slug]
+        families[rec["family"]].append(rec)
+
+    completed_total = bailed_total = errored_total = skipped_total = 0
+    pass_total = fail_total = error_total = skip_total = 0
+    sections_html: list[str] = []
+
+    for family in sorted(families.keys(), key=_family_sort_key):
+        plan_recs = families[family]
+        rows: list[str] = []
+        for rec in plan_recs:
+            dates_data = rec["dates"]
+            if not dates_data:
+                continue
+            latest_date = sorted(dates_data.keys(), reverse=True)[0]
+            latest = dates_data[latest_date]
+
+            status = latest["status"]
+            if status == "completed":
+                completed_total += 1
+            elif status == "bailed_out":
+                bailed_total += 1
+            elif status in ("error", "failed", "timed_out"):
+                # The producer (tests/run-full-tests.ps1 Get-RunStatus)
+                # emits "error" -- not "failed"/"timed_out" -- for any
+                # non-zero exit code. Bucket all three together so a
+                # genuine plan-level failure is never reported as 0.
+                errored_total += 1
+            elif status.startswith("skipped"):
+                # Covers "skipped", "skipped_warehouse", "skipped_lakehouse".
+                skipped_total += 1
+            pass_total += latest["pass"]
+            fail_total += latest["fail"]
+            error_total += latest.get("error", 0)
+            skip_total += latest["skip"]
+
+            # Pass-rate trend across in-window dates for this plan
+            # (chronological oldest -> newest for the sparkline). The
+            # denominator includes ERROR test results -- they're failures,
+            # not skips, even when the cause is infrastructure missing.
+            daily_rates: list[float | None] = []
+            for d in all_dates_sorted:
+                day = dates_data.get(d)
+                if day is None:
+                    daily_rates.append(None)
+                else:
+                    exec_count = day["pass"] + day["fail"] + day.get("error", 0)
+                    daily_rates.append(day["pass"] / exec_count if exec_count else None)
+
+            executed = latest["pass"] + latest["fail"] + latest.get("error", 0)
+            rate = (latest["pass"] / executed) if executed else None
+            if rate is None:
+                rate_class = "warn"
+                rate_str = "—"
+            else:
+                rate_class = "ok" if rate >= 0.9 else ("warn" if rate >= 0.5 else "bad")
+                rate_str = f"{rate * 100:.0f}%"
+
+            tokens_total = latest["input_tokens"] + latest["output_tokens"]
+            tokens_cell = f"{tokens_total:,}" if tokens_total > 0 else '<span class="meta">—</span>'
+
+            duration_s = latest.get("duration_seconds")
+            if isinstance(duration_s, (int, float)) and duration_s > 0:
+                duration_str = f"{duration_s / 60:.1f}m"
+            else:
+                duration_str = "—"
+
+            run_link = ""
+            if latest.get("run_id") and str(latest["run_id"]).isdigit():
+                run_url = f"https://github.com/{repo}/actions/runs/{latest['run_id']}"
+                run_link = f' <a href="{html.escape(run_url)}" title="GitHub Actions run">↗</a>'
+
+            status_label = status.replace("_", " ")
+            # Surface error count separately in the "Latest pass" cell so a
+            # row reading "5/10 (2 skip)" + 3 errors doesn't look like 5/10
+            # pass when it's really 5/(5+2+3)=50%, not 5/10=50% by accident.
+            extras: list[str] = []
+            if latest["skip"]:
+                extras.append(f'{latest["skip"]} skip')
+            if latest.get("error", 0):
+                extras.append(f'{latest["error"]} error')
+            extras_html = ""
+            if extras:
+                extras_html = f' <span class="meta" style="color:var(--fg-muted)">({", ".join(extras)})</span>'
+
+            rows.append(
+                "<tr>"
+                f'<td><span class="plan-name">{html.escape(rec["plan"])}</span>{run_link}</td>'
+                f'<td><span class="plan-status {html.escape(status)}">{html.escape(status_label)}</span></td>'
+                f'<td class="num">{latest["pass"]}/{executed}{extras_html}</td>'
+                f'<td class="pass-rate {rate_class}">{rate_str}</td>'
+                f'<td>{render_sparkline(daily_rates)}</td>'
+                f'<td class="num">{duration_str}</td>'
+                f'<td class="num tokens-cell">{tokens_cell}</td>'
+                "</tr>"
+            )
+            rows.append(_render_fulleval_details(rec, latest))
+
+        plan_count = len(plan_recs)
+        sections_html.append(
+            f'<div class="fe-section">{html.escape(family)} '
+            f'<span class="count">({plan_count} plan{"s" if plan_count != 1 else ""})</span></div>'
+            '<table>'
+            '<thead>'
+            f'<tr><th>Plan</th><th>Status</th><th class="num">Latest pass</th><th class="num">Rate</th>'
+            f'<th>Trend (last {window_days}d)</th><th class="num">Duration</th><th class="num">Tokens</th></tr>'
+            '</thead>'
+            f'<tbody>{chr(10).join(rows)}</tbody>'
+            '</table>'
+        )
+
+    executed_total = pass_total + fail_total + error_total
+    overall_rate = (pass_total / executed_total) if executed_total else None
+    if overall_rate is None:
+        overall_rate_class = "warn"
+        overall_rate_str = "—"
+    else:
+        overall_rate_class = "ok" if overall_rate >= 0.9 else ("warn" if overall_rate >= 0.5 else "bad")
+        overall_rate_str = f"{overall_rate * 100:.1f}%"
+
+    sparkline_hint = ""
+    if (totals.get("dates") or 0) < 2:
+        sparkline_hint = '<span class="hint" style="display:block; margin-top:0.4em;">Trend sparklines render as a single dot until at least 2 dates of data accumulate.</span>'
+
+    # Build summary chip list dynamically so we don't show "0 skipped" noise
+    # on healthy runs, but DO surface a skipped chip when one or more plans
+    # were skipped (so the run doesn't look like it had nothing to do).
+    plan_chips: list[str] = [
+        f'<span class="plan-status completed">{completed_total} completed</span>',
+        f'<span class="plan-status bailed_out">{bailed_total} bailed</span>',
+        f'<span class="plan-status error">{errored_total} errored</span>',
+    ]
+    if skipped_total:
+        plan_chips.append(f'<span class="plan-status skipped">{skipped_total} skipped</span>')
+
+    # Same logic for test-level chips.
+    case_parts: list[str] = [
+        f'<strong>{pass_total}</strong> pass',
+        f'{fail_total} fail',
+    ]
+    if error_total:
+        case_parts.append(f'{error_total} error')
+    case_parts.append(f'{skip_total} skip')
+
+    summary_html = (
+        '<div class="summary">'
+        f'<strong>Latest nightly.</strong> '
+        f'{len(plans)} plan(s): '
+        f'{" ".join(plan_chips)}. '
+        f'Test-level: {" / ".join(case_parts)} '
+        f'(<span class="pass-rate {overall_rate_class}">{overall_rate_str}</span> over executed). '
+        f'Window: last {window_days} day(s) across {totals.get("dates", 0)} date(s).'
+        f'{sparkline_hint}'
+        '</div>'
+    )
+
+    return summary_html + "\n" + "\n".join(sections_html), {"plans": len(plans)}
+
+
+def _render_fulleval_details(plan_rec: dict, latest: dict) -> str:
+    """Render the expandable per-plan detail row: telemetry chips + case table."""
+    plan_slug = plan_rec.get("plan", "")
+    plan_path = plan_rec.get("planPath", "")
+
+    chips: list[str] = []
+    if plan_path:
+        chips.append(f'<span class="chip">Plan path: <strong class="plan-name">{html.escape(plan_path)}</strong></span>')
+    duration_s = latest.get("duration_seconds")
+    if isinstance(duration_s, (int, float)) and duration_s > 0:
+        chips.append(f'<span class="chip">Duration: <strong>{duration_s:.1f}s</strong></span>')
+    if latest.get("input_tokens"):
+        chips.append(f'<span class="chip">Input tokens: <strong>{latest["input_tokens"]:,}</strong></span>')
+    if latest.get("output_tokens"):
+        chips.append(f'<span class="chip">Output tokens: <strong>{latest["output_tokens"]:,}</strong></span>')
+    if latest.get("cache_read_tokens"):
+        chips.append(f'<span class="chip">Cache reads: <strong>{latest["cache_read_tokens"]:,}</strong></span>')
+    bail_code = latest.get("bail_code")
+    if bail_code:
+        chips.append(f'<span class="chip bailout">Bail code: <strong>{html.escape(str(bail_code))}</strong></span>')
+    exit_code = latest.get("exit_code")
+    if exit_code is not None and exit_code != 0:
+        # Status "error" comes from Get-RunStatus when ExitCode != 0;
+        # "failed"/"timed_out" are not currently emitted by the producer
+        # but are accepted for forward compatibility.
+        cls = "failed" if latest.get("status") in ("error", "failed", "timed_out") else "bailout"
+        chips.append(f'<span class="chip {cls}">Exit code: <strong>{html.escape(str(exit_code))}</strong></span>')
+    # assistant_turns and tool_calls come from the producer's JSON
+    # telemetry. Even though they're documented as ints, an upstream
+    # type mismatch (string from JSON) would inject raw HTML. Coerce
+    # via html.escape(str(...)) for defense in depth.
+    if latest.get("assistant_turns") is not None:
+        chips.append(f'<span class="chip">Assistant turns: <strong>{html.escape(str(latest["assistant_turns"]))}</strong></span>')
+    if latest.get("tool_calls") is not None:
+        chips.append(f'<span class="chip">Tool calls: <strong>{html.escape(str(latest["tool_calls"]))}</strong></span>')
+
+    cases = latest.get("cases") or []
+    case_rows: list[str] = []
+    last_skill = None
+    for c in cases:
+        skill = c.get("skill") or ""
+        # Insert a thin per-skill divider row when combined plans show two
+        # skills back-to-back.
+        if skill and skill != last_skill:
+            case_rows.append(
+                '<tr><td colspan="3" class="meta" style="background: var(--bg-muted); '
+                f'font-weight: 600;">{html.escape(skill)}</td></tr>'
+            )
+            last_skill = skill
+        result = c.get("result", "OTHER")
+        if result == "PASS":
+            badge_class, label = "Y", "Y"
+        elif result == "FAIL":
+            badge_class, label = "N", "N"
+        elif result == "ERROR":
+            # ERROR is a failure category too -- same visual treatment as
+            # FAIL so it can't be overlooked, distinct label so the cause
+            # (infra missing / non-zero exit) is identifiable at a glance.
+            badge_class, label = "N", "E"
+        elif result == "SKIP":
+            badge_class, label = "skip", "—"
+        else:
+            badge_class, label = "F", "?"
+        case_id = c.get("case") or ""
+        title = c.get("title") or ""
+        notes = c.get("notes") or ""
+        meta = f'<div class="meta">{html.escape(notes)}</div>' if notes else ""
+        case_rows.append(
+            "<tr>"
+            f'<td><span class="status-badge {badge_class}">{label}</span></td>'
+            f'<td class="test-name">{html.escape(case_id)}</td>'
+            f'<td>{html.escape(title)}{meta}</td>'
+            "</tr>"
+        )
+
+    case_count = len(cases)
+    case_table = ""
+    if case_count > 0:
+        case_table = f'<table class="test-grid">{"".join(case_rows)}</table>'
+
+    summary_label = f'Show telemetry'
+    if case_count > 0:
+        summary_label = f'Show {case_count} case{"s" if case_count != 1 else ""} + telemetry'
+
+    return (
+        '<tr class="details"><td colspan="7">'
+        '<details class="skill-details">'
+        f'<summary>{summary_label}</summary>'
+        f'<div class="fe-detail-chips">{"".join(chips)}</div>'
+        f'{case_table}'
+        '</details></td></tr>'
+    )
+
+
+# Class-style alias kept ASCII-clean even with non-ASCII characters above
+# (no impact on runtime; just a header for the next section).
+
+
 def main(argv: list[str]) -> int:
     args = parse_args(argv)
     args.output_dir.mkdir(parents=True, exist_ok=True)
 
     runs = discover_runs(args.input_root)
-    print(f"Discovered {len(runs)} run record(s) in {args.input_root}")
+    print(f"Discovered {len(runs)} smoke run record(s) in {args.input_root}")
 
     aggregated = aggregate_by_skill(runs, args.window_days)
     print(
-        f"Aggregated: {aggregated['totals']['runs']} runs, "
+        f"Aggregated smoke: {aggregated['totals']['runs']} runs, "
         f"{aggregated['totals']['skills']} skills, "
         f"{aggregated['totals']['dates']} dates within last {args.window_days} day(s)"
     )
 
-    html_str = render_html(aggregated, repo=args.repo, window_days=args.window_days)
+    aggregated_fulleval = None
+    if args.fulleval_input_root is not None:
+        fe_runs = discover_fulleval_runs(args.fulleval_input_root)
+        print(f"Discovered {len(fe_runs)} full-eval run record(s) in {args.fulleval_input_root}")
+        aggregated_fulleval = aggregate_fulleval_by_plan(fe_runs, args.fulleval_window_days)
+        print(
+            f"Aggregated full-eval: {aggregated_fulleval['totals']['runs']} runs, "
+            f"{aggregated_fulleval['totals']['plans']} plans, "
+            f"{aggregated_fulleval['totals']['dates']} dates within last {args.fulleval_window_days} day(s)"
+        )
+
+    html_str = render_html(
+        aggregated,
+        repo=args.repo,
+        window_days=args.window_days,
+        aggregated_fulleval=aggregated_fulleval,
+        fulleval_window_days=args.fulleval_window_days,
+    )
     out_index = args.output_dir / "index.html"
     out_index.write_text(html_str, encoding="utf-8")
     print(f"Wrote {out_index} ({len(html_str)} bytes)")

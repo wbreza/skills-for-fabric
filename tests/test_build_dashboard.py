@@ -791,5 +791,688 @@ class WindowedRunsAttemptDedupeTests(unittest.TestCase):
         self.assertEqual(result["totals"]["runs"], 2)
 
 
+# ---------------------------------------------------------------------------
+# Full-eval support tests
+# ---------------------------------------------------------------------------
+
+
+def _build_telemetry(date_iso: str, plans: list[dict]) -> dict:
+    """Synthesize a valid eval-run-telemetry.json payload for tests."""
+    return {
+        "schemaVersion": 1,
+        "generatedAt": f"{date_iso}T12:34:56.7890+00:00",
+        "runner": {"host": "test-runner", "repoRoot": "/repo"},
+        "cleanup": {"phase": "cleanup", "status": "completed", "durationSeconds": 1.0},
+        "plans": plans,
+        "postProcessing": [],
+    }
+
+
+def _plan(plan: str, plan_path: str, status: str = "completed",
+          duration: float = 100.0, input_tokens: int = 1000,
+          output_tokens: int = 200, exit_code: int = 0,
+          bail_code: str | None = None,
+          skills_used: list[str] | None = None) -> dict:
+    return {
+        "plan": plan,
+        "planPath": plan_path,
+        "status": status,
+        "durationSeconds": duration,
+        "exitCode": exit_code,
+        "bailOutCode": bail_code,
+        "session": {
+            "assistantTurnCount": 10,
+            "toolCallCount": 30,
+            "skillsUsed": skills_used or [plan.replace("eval-", "") + "-cli"],
+            "tokenUsage": {
+                "modelMetrics": {
+                    "claude-opus-4.6": {
+                        "usage": {
+                            "inputTokens": input_tokens,
+                            "outputTokens": output_tokens,
+                            "cacheReadTokens": 0,
+                            "cacheWriteTokens": 0,
+                        }
+                    }
+                }
+            },
+        },
+    }
+
+
+def _write_fulleval_run(root: Path, run_id: str, telemetry: dict, results_md: str | None = None) -> Path:
+    run_dir = root / f"run-{run_id}"
+    run_dir.mkdir(parents=True, exist_ok=True)
+    (run_dir / "eval-run-telemetry.json").write_text(json.dumps(telemetry), encoding="utf-8")
+    if results_md is not None:
+        (run_dir / "eval-results.md").write_text(results_md, encoding="utf-8")
+    return run_dir
+
+
+class ParseEvalResultsMdTests(unittest.TestCase):
+    def test_extracts_per_skill_case_tables(self) -> None:
+        md = (
+            "# Header\n\n"
+            "## Summary\n\n"
+            "| Skill | Total |\n|-------|------:|\n| **spark-authoring-cli** | 5 |\n\n"
+            "## Detailed Results by Skill\n\n"
+            "### spark-authoring-cli\n\n"
+            "| Case | Title | Result | Notes |\n"
+            "|------|-------|--------|-------|\n"
+            "| SA-01 | Create Lakehouse | ✅ PASS | All good |\n"
+            "| SA-02 | Create Notebook | ❌ FAIL | Timeout |\n"
+            "| SA-03 | Negative test | ⏭️ SKIP | N/A in eval |\n"
+        )
+        out = build_dashboard.parse_eval_results_md(md)
+        self.assertIn("spark-authoring-cli", out["perSkill"])
+        cases = out["perSkill"]["spark-authoring-cli"]
+        self.assertEqual(len(cases), 3)
+        self.assertEqual(cases[0]["case"], "SA-01")
+        self.assertEqual(cases[0]["result"], "PASS")
+        self.assertEqual(cases[1]["result"], "FAIL")
+        self.assertEqual(cases[2]["result"], "SKIP")
+
+    def test_returns_empty_when_no_sections(self) -> None:
+        self.assertEqual(build_dashboard.parse_eval_results_md(""), {"perSkill": {}})
+        self.assertEqual(build_dashboard.parse_eval_results_md("# Title only"), {"perSkill": {}})
+
+    def test_handles_multiple_skill_sections(self) -> None:
+        md = (
+            "### spark-authoring-cli\n\n"
+            "| Case | Title | Result | Notes |\n|------|-------|--------|-------|\n"
+            "| SA-01 | A | ✅ PASS |  |\n\n"
+            "### sqldw-authoring-cli\n\n"
+            "| Case | Title | Result | Notes |\n|------|-------|--------|-------|\n"
+            "| DW-01 | B | ❌ FAIL | err |\n"
+        )
+        out = build_dashboard.parse_eval_results_md(md)
+        self.assertEqual(set(out["perSkill"].keys()), {"spark-authoring-cli", "sqldw-authoring-cli"})
+        self.assertEqual(out["perSkill"]["sqldw-authoring-cli"][0]["notes"], "err")
+
+    def test_skips_table_separator_and_header_rows(self) -> None:
+        md = (
+            "### spark-authoring-cli\n\n"
+            "| Case | Title | Result | Notes |\n"
+            "|------|-------|--------|-------|\n"
+            "| SA-01 | Real row | ✅ PASS |  |\n"
+        )
+        cases = build_dashboard.parse_eval_results_md(md)["perSkill"]["spark-authoring-cli"]
+        self.assertEqual(len(cases), 1)
+        self.assertEqual(cases[0]["case"], "SA-01")
+
+
+class FamilyOfTests(unittest.TestCase):
+    def test_combined_skills_folder_returns_cross_skill(self) -> None:
+        self.assertEqual(
+            build_dashboard.family_of("plan\\04-combined-skills\\eval-spark-authoring-plus-consumption.md", "eval-spark-authoring-plus-consumption"),
+            "Cross-skill",
+        )
+
+    def test_foundations_folder_returns_foundation(self) -> None:
+        self.assertEqual(
+            build_dashboard.family_of("plan/01-foundations/eval-check-updates.md", "eval-check-updates"),
+            "Foundation",
+        )
+
+    def test_spark_plan_returns_spark(self) -> None:
+        self.assertEqual(
+            build_dashboard.family_of("plan/03-individual-skills/eval-spark-authoring.md", "eval-spark-authoring"),
+            "Spark",
+        )
+
+    def test_powerbi_resolves_before_spark(self) -> None:
+        # Defensive ordering check: powerbi has no "spark" substring, but the
+        # mapping must not mis-classify any other engine.
+        self.assertEqual(
+            build_dashboard.family_of("plan/03-individual-skills/eval-powerbi-authoring.md", "eval-powerbi-authoring"),
+            "Power BI",
+        )
+
+    def test_migrations_prefix(self) -> None:
+        for slug in ("eval-databricks-migration", "eval-hdinsight-migration", "eval-synapse-migration"):
+            self.assertEqual(
+                build_dashboard.family_of(f"plan/03-individual-skills/{slug}.md", slug),
+                "Migrations",
+            )
+
+    def test_backslash_and_forward_slash_paths_equivalent(self) -> None:
+        bs = build_dashboard.family_of("plan\\04-combined-skills\\x.md", "eval-medallion")
+        fs = build_dashboard.family_of("plan/04-combined-skills/x.md", "eval-medallion")
+        self.assertEqual(bs, fs)
+
+    def test_unknown_returns_other(self) -> None:
+        self.assertEqual(
+            build_dashboard.family_of("plan/99-unknown/eval-mystery.md", "eval-mystery"),
+            "Other",
+        )
+
+
+class PlanSlugToSkillNamesTests(unittest.TestCase):
+    def test_simple_plan_maps_to_single_skill(self) -> None:
+        self.assertEqual(
+            build_dashboard._plan_slug_to_skill_names("eval-spark-authoring"),
+            ["spark-authoring-cli"],
+        )
+
+    def test_plus_plan_maps_to_two_skills(self) -> None:
+        self.assertEqual(
+            build_dashboard._plan_slug_to_skill_names("eval-spark-authoring-plus-consumption"),
+            ["spark-authoring-cli", "spark-consumption-cli"],
+        )
+
+    def test_handles_missing_eval_prefix(self) -> None:
+        self.assertEqual(
+            build_dashboard._plan_slug_to_skill_names("sqldw-consumption"),
+            ["sqldw-consumption-cli"],
+        )
+
+
+class DiscoverFullevalRunsTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.today = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
+
+    def test_returns_empty_list_when_root_missing(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            missing = Path(td) / "missing"
+            self.assertEqual(build_dashboard.discover_fulleval_runs(missing), [])
+
+    def test_returns_empty_list_when_root_is_none(self) -> None:
+        # Defensive: main() passes None when the CLI flag is omitted; the
+        # discover function must handle that without raising AttributeError.
+        self.assertEqual(build_dashboard.discover_fulleval_runs(None), [])
+
+    def test_parses_telemetry_and_extracts_run_id(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            telemetry = _build_telemetry(self.today, [
+                _plan("eval-spark-authoring", "plan/03-individual-skills/eval-spark-authoring.md"),
+            ])
+            _write_fulleval_run(root, "555", telemetry)
+            runs = build_dashboard.discover_fulleval_runs(root)
+            self.assertEqual(len(runs), 1)
+            self.assertEqual(runs[0]["run_id"], "555")
+            self.assertEqual(runs[0]["date"], self.today)
+            self.assertEqual(len(runs[0]["telemetry"]["plans"]), 1)
+
+    def test_pairs_telemetry_with_sibling_results_md(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            telemetry = _build_telemetry(self.today, [
+                _plan("eval-spark-authoring", "plan/03-individual-skills/eval-spark-authoring.md"),
+            ])
+            md = (
+                "### spark-authoring-cli\n\n"
+                "| Case | Title | Result | Notes |\n|------|-------|--------|-------|\n"
+                "| SA-01 | Lakehouse | ✅ PASS |  |\n"
+            )
+            _write_fulleval_run(root, "777", telemetry, results_md=md)
+            runs = build_dashboard.discover_fulleval_runs(root)
+            self.assertIn("spark-authoring-cli", runs[0]["per_skill_cases"])
+
+    def test_skips_malformed_telemetry(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            run_dir = root / "run-bad"
+            run_dir.mkdir()
+            (run_dir / "eval-run-telemetry.json").write_text("not json{", encoding="utf-8")
+            runs = build_dashboard.discover_fulleval_runs(root)
+            self.assertEqual(runs, [])
+
+
+class AggregateFullEvalByPlanTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.today = dt.datetime.now(dt.timezone.utc).date()
+
+    def _run(self, days_ago: int, run_id: str, plans: list[dict]) -> dict:
+        d = (self.today - dt.timedelta(days=days_ago)).strftime("%Y-%m-%d")
+        return {
+            "date": d,
+            "run_id": run_id,
+            "telemetry": _build_telemetry(d, plans),
+            "per_skill_cases": {},
+        }
+
+    def test_in_window_run_counts(self) -> None:
+        runs = [self._run(2, "1", [_plan("eval-spark-authoring", "plan/03-individual-skills/eval-spark-authoring.md")])]
+        agg = build_dashboard.aggregate_fulleval_by_plan(runs, window_days=30)
+        self.assertEqual(agg["totals"]["runs"], 1)
+        self.assertEqual(agg["totals"]["plans"], 1)
+        self.assertIn("eval-spark-authoring", agg["plans"])
+
+    def test_out_of_window_run_filtered(self) -> None:
+        runs = [self._run(60, "1", [_plan("eval-spark-authoring", "plan/03-individual-skills/eval-spark-authoring.md")])]
+        agg = build_dashboard.aggregate_fulleval_by_plan(runs, window_days=30)
+        self.assertEqual(agg["totals"]["plans"], 0)
+
+    def test_aggregates_tokens_across_models(self) -> None:
+        # A real plan often exercises one model per run; the renderer must
+        # sum across whatever modelMetrics are present.
+        plan_entry = _plan("eval-spark-authoring", "plan/03-individual-skills/eval-spark-authoring.md")
+        plan_entry["session"]["tokenUsage"]["modelMetrics"]["gpt-5"] = {
+            "usage": {"inputTokens": 500, "outputTokens": 100}
+        }
+        runs = [self._run(0, "1", [plan_entry])]
+        agg = build_dashboard.aggregate_fulleval_by_plan(runs, window_days=30)
+        latest = next(iter(agg["plans"]["eval-spark-authoring"]["dates"].values()))
+        self.assertEqual(latest["input_tokens"], 1500)
+        self.assertEqual(latest["output_tokens"], 300)
+
+    def test_combined_plan_stitches_both_skills(self) -> None:
+        runs = [{
+            "date": self.today.strftime("%Y-%m-%d"),
+            "run_id": "1",
+            "telemetry": _build_telemetry(self.today.strftime("%Y-%m-%d"), [
+                _plan(
+                    "eval-spark-authoring-plus-consumption",
+                    "plan/04-combined-skills/eval-spark-authoring-plus-consumption.md",
+                    skills_used=["spark-authoring-cli", "spark-consumption-cli"],
+                ),
+            ]),
+            "per_skill_cases": {
+                "spark-authoring-cli": [{"case": "SA-01", "title": "X", "result": "PASS", "notes": ""}],
+                "spark-consumption-cli": [{"case": "SC-01", "title": "Y", "result": "FAIL", "notes": "z"}],
+            },
+        }]
+        agg = build_dashboard.aggregate_fulleval_by_plan(runs, window_days=30)
+        rec = agg["plans"]["eval-spark-authoring-plus-consumption"]
+        latest = next(iter(rec["dates"].values()))
+        self.assertEqual(len(latest["cases"]), 2)
+        self.assertEqual({c["skill"] for c in latest["cases"]}, {"spark-authoring-cli", "spark-consumption-cli"})
+        self.assertEqual(latest["pass"], 1)
+        self.assertEqual(latest["fail"], 1)
+        self.assertEqual(rec["family"], "Cross-skill")
+
+    def test_bailed_out_status_preserved(self) -> None:
+        runs = [self._run(0, "1", [
+            _plan("eval-sqldw-authoring", "plan/03-individual-skills/eval-sqldw-authoring.md",
+                  status="bailed_out", exit_code=998, bail_code="EVAL-BAIL-003"),
+        ])]
+        agg = build_dashboard.aggregate_fulleval_by_plan(runs, window_days=30)
+        latest = next(iter(agg["plans"]["eval-sqldw-authoring"]["dates"].values()))
+        self.assertEqual(latest["status"], "bailed_out")
+        self.assertEqual(latest["bail_code"], "EVAL-BAIL-003")
+        self.assertEqual(latest["exit_code"], 998)
+
+
+class RenderFullEvalTabTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.today_iso = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
+
+    def _agg(self, plans: list[dict]) -> dict:
+        runs = [{
+            "date": self.today_iso,
+            "run_id": "42",
+            "telemetry": _build_telemetry(self.today_iso, plans),
+            "per_skill_cases": {},
+        }]
+        return build_dashboard.aggregate_fulleval_by_plan(runs, window_days=30)
+
+    def test_empty_agg_renders_in_panel_empty_state(self) -> None:
+        body, counts = build_dashboard._render_fulleval_panel_inner(
+            {"plans": {}, "all_dates": [], "totals": {"runs": 0, "plans": 0, "dates": 0}},
+            "owner/repo", 30,
+        )
+        self.assertEqual(counts["plans"], 0)
+        self.assertIn("empty-state", body)
+
+    def test_renders_status_pill_class(self) -> None:
+        agg = self._agg([
+            _plan("eval-spark-authoring", "plan/03-individual-skills/eval-spark-authoring.md", status="bailed_out", bail_code="EVAL-BAIL-001"),
+        ])
+        body, _ = build_dashboard._render_fulleval_panel_inner(agg, "owner/repo", 30)
+        self.assertIn("plan-status bailed_out", body)
+        self.assertIn("EVAL-BAIL-001", body)
+
+    def test_escapes_plan_path(self) -> None:
+        agg = self._agg([
+            _plan("eval-spark-authoring", "plan/<script>alert(1)</script>/x.md"),
+        ])
+        body, _ = build_dashboard._render_fulleval_panel_inner(agg, "owner/repo", 30)
+        self.assertNotIn("<script>", body)
+        self.assertIn("&lt;script&gt;", body)
+
+    def test_family_grouping_emits_section_headers(self) -> None:
+        agg = self._agg([
+            _plan("eval-spark-authoring", "plan/03-individual-skills/eval-spark-authoring.md"),
+            _plan("eval-eventhouse-authoring", "plan/03-individual-skills/eval-eventhouse-authoring.md"),
+        ])
+        body, _ = build_dashboard._render_fulleval_panel_inner(agg, "owner/repo", 30)
+        self.assertIn(">Spark ", body)
+        self.assertIn(">Eventhouse ", body)
+        # Spark renders before Eventhouse (declared family order).
+        self.assertLess(body.index(">Spark "), body.index(">Eventhouse "))
+
+    def test_plan_status_error_counted_as_errored(self) -> None:
+        # Producer (tests/run-full-tests.ps1 Get-RunStatus) emits "error" --
+        # NOT "failed" -- when ExitCode != 0. If the renderer only counts
+        # "failed"/"timed_out", an errored run reads "0 errored" and the
+        # dashboard looks healthier than reality.
+        agg = self._agg([
+            _plan("eval-spark-authoring", "plan/03-individual-skills/eval-spark-authoring.md", status="error", exit_code=1),
+        ])
+        body, _ = build_dashboard._render_fulleval_panel_inner(agg, "owner/repo", 30)
+        self.assertIn(">1 errored<", body)
+        self.assertIn("plan-status error", body)
+        # And NOT a phantom "1 completed".
+        self.assertIn(">0 completed<", body)
+
+    def test_skipped_plan_status_summarized_when_nonzero(self) -> None:
+        agg = self._agg([
+            _plan("eval-spark-authoring", "plan/03-individual-skills/eval-spark-authoring.md", status="skipped_warehouse"),
+        ])
+        body, _ = build_dashboard._render_fulleval_panel_inner(agg, "owner/repo", 30)
+        self.assertIn(">1 skipped<", body)
+        # Status pill on the row uses the raw class name.
+        self.assertIn("plan-status skipped_warehouse", body)
+
+    def test_skipped_chip_omitted_when_zero(self) -> None:
+        agg = self._agg([
+            _plan("eval-spark-authoring", "plan/03-individual-skills/eval-spark-authoring.md", status="completed"),
+        ])
+        body, _ = build_dashboard._render_fulleval_panel_inner(agg, "owner/repo", 30)
+        self.assertNotIn(">0 skipped<", body)
+
+    def test_case_result_error_counts_against_pass_rate(self) -> None:
+        # ERROR test rows are failures (infra missing / non-zero exit),
+        # not skips. They must count against the executed denominator so
+        # that a "5P/0F/3E" plan reads as 5/8 = 62%, not 5/5 = 100%.
+        runs = [{
+            "date": self.today_iso,
+            "run_id": "42",
+            "telemetry": _build_telemetry(self.today_iso, [
+                _plan("eval-spark-authoring", "plan/03-individual-skills/eval-spark-authoring.md"),
+            ]),
+            "per_skill_cases": {
+                "spark-authoring-cli": [
+                    {"case": "SA-01", "title": "t", "result": "PASS", "notes": ""},
+                    {"case": "SA-02", "title": "t", "result": "PASS", "notes": ""},
+                    {"case": "SA-03", "title": "t", "result": "PASS", "notes": ""},
+                    {"case": "SA-04", "title": "t", "result": "PASS", "notes": ""},
+                    {"case": "SA-05", "title": "t", "result": "PASS", "notes": ""},
+                    {"case": "SA-06", "title": "t", "result": "ERROR", "notes": "infra"},
+                    {"case": "SA-07", "title": "t", "result": "ERROR", "notes": "infra"},
+                    {"case": "SA-08", "title": "t", "result": "ERROR", "notes": "infra"},
+                ],
+            },
+        }]
+        agg = build_dashboard.aggregate_fulleval_by_plan(runs, window_days=30)
+        body, _ = build_dashboard._render_fulleval_panel_inner(agg, "owner/repo", 30)
+        # 5 pass / 8 executed = 62% (rounded). NOT 100%.
+        self.assertIn("5/8", body)
+        self.assertIn("62%", body)
+        self.assertNotIn("100%", body)
+        # Test-level summary surfaces the error count separately.
+        self.assertIn("3 error", body)
+
+    def test_error_badge_label_distinct_from_fail(self) -> None:
+        runs = [{
+            "date": self.today_iso,
+            "run_id": "42",
+            "telemetry": _build_telemetry(self.today_iso, [
+                _plan("eval-spark-authoring", "plan/03-individual-skills/eval-spark-authoring.md"),
+            ]),
+            "per_skill_cases": {
+                "spark-authoring-cli": [
+                    {"case": "SA-01", "title": "t", "result": "FAIL", "notes": ""},
+                    {"case": "SA-02", "title": "t", "result": "ERROR", "notes": "infra missing"},
+                ],
+            },
+        }]
+        agg = build_dashboard.aggregate_fulleval_by_plan(runs, window_days=30)
+        body, _ = build_dashboard._render_fulleval_panel_inner(agg, "owner/repo", 30)
+        # Both render with the "N" CSS class but distinct labels (N vs E).
+        self.assertIn('status-badge N">N</span>', body)
+        self.assertIn('status-badge N">E</span>', body)
+
+
+class FullEvalErrorAndSkipHandlingTests(unittest.TestCase):
+    """Regression coverage for rubber-duck findings: producer emits status
+    "error" for non-zero exit codes (not "failed"/"timed_out"), markdown
+    test rows use "ERROR" as a distinct fourth result bucket, and the
+    skipped_warehouse / skipped_lakehouse variants must not lose visibility."""
+
+    def test_normalize_eval_result_handles_error_bucket(self) -> None:
+        # ERROR maps to its own bucket -- not OTHER (which would silently
+        # drop ERROR rows out of every count).
+        self.assertEqual(build_dashboard._normalize_eval_result("ERROR"), "ERROR")
+        self.assertEqual(build_dashboard._normalize_eval_result("❌ ERROR"), "ERROR")
+        self.assertEqual(build_dashboard._normalize_eval_result("EVAL-BAIL-001: ERROR"), "ERROR")
+        self.assertEqual(build_dashboard._normalize_eval_result("✅ PASS"), "PASS")
+        self.assertEqual(build_dashboard._normalize_eval_result("❌ FAIL"), "FAIL")
+        self.assertEqual(build_dashboard._normalize_eval_result("⏭️ SKIP"), "SKIP")
+        self.assertEqual(build_dashboard._normalize_eval_result("---"), "OTHER")
+
+
+class FullEvalSameDayRerunOrderingTests(unittest.TestCase):
+    """Regression coverage for the lex-string-compare bug: when two
+    same-day runs land for the same plan, the LATER run (by numeric
+    run_id) must win. String compare would let "9" beat "10" because
+    "9" > "10" lexicographically."""
+
+    def setUp(self) -> None:
+        self.today_iso = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
+
+    def test_numeric_run_id_compare_picks_newer_run(self) -> None:
+        # Run "10" must beat run "9" even though "9" > "10" under lex compare.
+        runs = [
+            {
+                "date": self.today_iso,
+                "run_id": "9",
+                "telemetry": _build_telemetry(self.today_iso, [
+                    _plan("eval-spark-authoring", "plan/03-individual-skills/eval-spark-authoring.md", status="error", exit_code=1),
+                ]),
+                "per_skill_cases": {},
+            },
+            {
+                "date": self.today_iso,
+                "run_id": "10",
+                "telemetry": _build_telemetry(self.today_iso, [
+                    _plan("eval-spark-authoring", "plan/03-individual-skills/eval-spark-authoring.md", status="completed"),
+                ]),
+                "per_skill_cases": {},
+            },
+        ]
+        agg = build_dashboard.aggregate_fulleval_by_plan(runs, window_days=30)
+        rec = agg["plans"]["eval-spark-authoring"]["dates"][self.today_iso]
+        self.assertEqual(rec["run_id"], "10")
+        self.assertEqual(rec["status"], "completed")
+
+    def test_numeric_run_id_compare_preserves_iteration_order_for_ties(self) -> None:
+        runs = [
+            {
+                "date": self.today_iso,
+                "run_id": "100",
+                "telemetry": _build_telemetry(self.today_iso, [
+                    _plan("eval-spark-authoring", "plan/03-individual-skills/eval-spark-authoring.md", status="completed"),
+                ]),
+                "per_skill_cases": {},
+            },
+            {
+                "date": self.today_iso,
+                "run_id": "100",
+                "telemetry": _build_telemetry(self.today_iso, [
+                    _plan("eval-spark-authoring", "plan/03-individual-skills/eval-spark-authoring.md", status="error", exit_code=1),
+                ]),
+                "per_skill_cases": {},
+            },
+        ]
+        agg = build_dashboard.aggregate_fulleval_by_plan(runs, window_days=30)
+        rec = agg["plans"]["eval-spark-authoring"]["dates"][self.today_iso]
+        # Tie -- existing wins (the loop sees first record first).
+        self.assertEqual(rec["status"], "completed")
+
+
+class DateFromGeneratedAtTests(unittest.TestCase):
+    """Coverage for _date_from_generated_at: the producer can emit a few
+    legitimate variants (timezone-aware, naive, 7-digit subseconds). The
+    function must normalize all of them to a UTC date string or return
+    None for unparseable input."""
+
+    def test_tz_aware_iso_string(self) -> None:
+        # +03:00 is 21:34 UTC on the previous date is NOT this case --
+        # 12:34:56 +03:00 is 09:34:56 UTC same date.
+        self.assertEqual(
+            build_dashboard._date_from_generated_at("2026-05-13T12:34:56.789+03:00"),
+            "2026-05-13",
+        )
+
+    def test_tz_aware_offset_rolls_date_back(self) -> None:
+        # 02:34:56 in +05:00 is 21:34:56 UTC previous day.
+        self.assertEqual(
+            build_dashboard._date_from_generated_at("2026-05-13T02:34:56+05:00"),
+            "2026-05-12",
+        )
+
+    def test_naive_iso_string_treated_as_utc(self) -> None:
+        self.assertEqual(
+            build_dashboard._date_from_generated_at("2026-05-13T12:34:56"),
+            "2026-05-13",
+        )
+
+    def test_seven_digit_fractional_seconds(self) -> None:
+        # Python 3.11+ rejects >6 digit subseconds; the helper must
+        # gracefully fall back by truncating.
+        self.assertEqual(
+            build_dashboard._date_from_generated_at("2026-05-13T12:34:56.7890123+00:00"),
+            "2026-05-13",
+        )
+
+    def test_z_suffix(self) -> None:
+        # fromisoformat handles "Z" suffix on Python 3.11+.
+        self.assertEqual(
+            build_dashboard._date_from_generated_at("2026-05-13T12:34:56Z"),
+            "2026-05-13",
+        )
+
+    def test_returns_none_for_unparseable(self) -> None:
+        self.assertIsNone(build_dashboard._date_from_generated_at(""))
+        self.assertIsNone(build_dashboard._date_from_generated_at(None))
+        self.assertIsNone(build_dashboard._date_from_generated_at("not a date"))
+        self.assertIsNone(build_dashboard._date_from_generated_at(12345))
+
+
+class RenderHtmlTabUITests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.today_iso = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
+
+    def _smoke_agg(self, skills_present: bool) -> dict:
+        runs: list[dict] = []
+        if skills_present:
+            runs.append({
+                "date": self.today_iso,
+                "run_id": "1-1",
+                "gh_run_id": "1",
+                "skill": "sqldw",
+                "test_results": {"t1": {"isPass": True}},
+            })
+        return build_dashboard.aggregate_by_skill(runs, window_days=30)
+
+    def _fe_agg(self, plans_present: bool) -> dict:
+        if not plans_present:
+            return {"plans": {}, "all_dates": [], "totals": {"runs": 0, "plans": 0, "dates": 0}}
+        runs = [{
+            "date": self.today_iso,
+            "run_id": "42",
+            "telemetry": _build_telemetry(self.today_iso, [
+                _plan("eval-spark-authoring", "plan/03-individual-skills/eval-spark-authoring.md"),
+            ]),
+            "per_skill_cases": {},
+        }]
+        return build_dashboard.aggregate_fulleval_by_plan(runs, window_days=30)
+
+    def test_no_fe_arg_renders_single_tab_page(self) -> None:
+        html_str = build_dashboard.render_html(self._smoke_agg(True), repo="owner/repo", window_days=30)
+        self.assertNotIn('id="tab-smoke"', html_str)
+        self.assertNotIn('id="tab-fulleval"', html_str)
+        # Title preserves the pre-PR wording for the smoke-only page.
+        self.assertIn("smoke dashboard", html_str)
+
+    def test_fe_arg_renders_tabs(self) -> None:
+        html_str = build_dashboard.render_html(
+            self._smoke_agg(True), repo="owner/repo", window_days=30,
+            aggregated_fulleval=self._fe_agg(True), fulleval_window_days=60,
+        )
+        self.assertIn('id="tab-smoke"', html_str)
+        self.assertIn('id="tab-fulleval"', html_str)
+        self.assertIn('id="panel-smoke"', html_str)
+        self.assertIn('id="panel-fulleval"', html_str)
+        # The plan slug must appear in the rendered HTML.
+        self.assertIn("eval-spark-authoring", html_str)
+
+    def test_aria_labelledby_points_at_visible_label_not_radio_input(self) -> None:
+        # Regression: PR #254 bot review flagged that aria-labelledby
+        # pointed at the radio input IDs (which are off-screen / presentational)
+        # rather than at the visible tab labels.
+        html_str = build_dashboard.render_html(
+            self._smoke_agg(True), repo="owner/repo", window_days=30,
+            aggregated_fulleval=self._fe_agg(True), fulleval_window_days=60,
+        )
+        self.assertIn('id="tab-label-smoke"', html_str)
+        self.assertIn('id="tab-label-fulleval"', html_str)
+        self.assertIn('aria-labelledby="tab-label-smoke"', html_str)
+        self.assertIn('aria-labelledby="tab-label-fulleval"', html_str)
+        # aria-controls links the label to its panel.
+        self.assertIn('aria-controls="panel-smoke"', html_str)
+        self.assertIn('aria-controls="panel-fulleval"', html_str)
+        # And aria-labelledby must NOT point at the off-screen radio input.
+        self.assertNotIn('aria-labelledby="tab-smoke"', html_str)
+        self.assertNotIn('aria-labelledby="tab-fulleval"', html_str)
+
+    def test_empty_smoke_with_fe_data_still_renders_tabs(self) -> None:
+        # When fulleval data is present but smoke is empty, we should NOT
+        # emit the original whole-page empty state. The reviewer should see
+        # both tabs with an in-panel "no smoke data" message in the smoke tab.
+        html_str = build_dashboard.render_html(
+            self._smoke_agg(False), repo="owner/repo", window_days=30,
+            aggregated_fulleval=self._fe_agg(True), fulleval_window_days=60,
+        )
+        self.assertIn('id="tab-smoke"', html_str)
+        self.assertIn('id="tab-fulleval"', html_str)
+
+    def test_empty_smoke_no_fe_returns_original_empty_state(self) -> None:
+        # Backward-compat: when no fulleval input was provided, an empty
+        # smoke dashboard must still render the single-page empty state.
+        html_str = build_dashboard.render_html(
+            self._smoke_agg(False), repo="owner/repo", window_days=30,
+        )
+        self.assertIn("No smoke-results artifacts found", html_str)
+
+
+class CssNoDuplicateSelectorTests(unittest.TestCase):
+    """Regression for PR #254 bot review: `.plan-status.timed_out` was
+    defined twice in each theme block (once in a grouped selector, once
+    as a standalone rule). Guard against the same regression recurring
+    by counting occurrences of each `.plan-status.<x>` standalone rule
+    in the CSS module string.
+    """
+
+    def test_plan_status_selectors_have_at_most_one_standalone_rule(self) -> None:
+        css = build_dashboard.CSS
+        # A "standalone rule" is a line starting with `.plan-status.<word>`
+        # followed by whitespace and `{` -- i.e. NOT part of a grouped
+        # comma-list selector. Comma-grouped rules end the line with `,`.
+        import re as _re
+        # Match `.plan-status.NAME{...}` rules where NAME is the last
+        # selector before `{` (not in a comma group).
+        # Pattern: line starts (optional whitespace) with `.plan-status.<word>`
+        # and the rest of the line up to `{` contains no comma.
+        statuses = ["completed", "bailed_out", "failed", "error", "timed_out",
+                    "skipped", "skipped_warehouse", "skipped_lakehouse", "not_run"]
+        for status in statuses:
+            pattern = _re.compile(
+                r"^\s*\.plan-status\." + _re.escape(status) + r"\s*\{",
+                _re.MULTILINE,
+            )
+            matches = pattern.findall(css)
+            # One match in light theme + one in dark theme = max 2.
+            # Grouped selectors (`.x, .y { ... }`) don't match because
+            # the line ends with `,` before reaching `{`.
+            self.assertLessEqual(
+                len(matches), 2,
+                f"`.plan-status.{status}` standalone rule appears {len(matches)} "
+                f"times in CSS; max 2 (one per theme). Likely a duplicate.",
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
