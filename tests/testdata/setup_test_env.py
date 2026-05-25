@@ -22,6 +22,7 @@ Usage:
 
 import argparse
 import base64
+import hashlib
 import json
 import os
 import subprocess
@@ -96,6 +97,13 @@ def get_token() -> str:
     return json.loads(result.stdout)["accessToken"]
 
 
+# Module-level record of the most recent api() failure. Populated by api()
+# on every non-2xx (or post-retry-exhaustion) outcome and cleared on success.
+# Lets callers distinguish CapacityLimitExceeded (rotate to another capacity)
+# from auth/payload/permission errors (fail loud, do not rotate).
+_LAST_API_ERROR: dict = {"status": 0, "body": "", "throttled": False}
+
+
 def api(method: str, path: str, token: str, body: dict = None,
         retries: int = 5, backoff: int = 30,
         expected_errors: tuple = ()) -> dict | None:
@@ -108,6 +116,14 @@ def api(method: str, path: str, token: str, body: dict = None,
             contains any of these substrings, the error is logged as INFO
             (not error) so CI logs stay clean for idempotent operations.
     """
+    if retries < 1:
+        # Programming error: api() must make at least one attempt.
+        # Record honestly so callers checking _LAST_API_ERROR.throttled
+        # don't see a stale or synthetic value.
+        _LAST_API_ERROR.update({"status": 0, "body": f"retries={retries} (< 1)", "throttled": False})
+        print(f"ERROR: api() called with retries={retries} (< 1); no attempts made.", file=sys.stderr)
+        return None
+
     url = f"{FABRIC_API}{path}" if path.startswith("/") else path
 
     for attempt in range(retries):
@@ -119,6 +135,7 @@ def api(method: str, path: str, token: str, body: dict = None,
         try:
             with urlopen(req) as resp:
                 resp_body = resp.read().decode("utf-8")
+                _LAST_API_ERROR.update({"status": resp.status, "body": "", "throttled": False})
                 return json.loads(resp_body) if resp_body.strip() else {}
         except HTTPError as e:
             error_body = e.read().decode("utf-8", errors="replace")
@@ -128,6 +145,11 @@ def api(method: str, path: str, token: str, body: dict = None,
                 time.sleep(wait)
                 continue
 
+            _LAST_API_ERROR.update({
+                "status": e.code,
+                "body": error_body,
+                "throttled": "CapacityLimitExceeded" in error_body,
+            })
             if any(expected in error_body for expected in expected_errors):
                 # Caller marked this error as expected (idempotent operation).
                 # Log at INFO level so CI doesn't surface a scary stderr.
@@ -136,7 +158,10 @@ def api(method: str, path: str, token: str, body: dict = None,
                 print(f"  API error ({e.code}): {error_body.strip()}", file=sys.stderr)
             return None
 
-    print(f"  Exhausted {retries} retries.", file=sys.stderr)
+    # Defensive: every iteration of the loop above either returns (on success
+    # or on the last attempt's HTTPError) or continues (on retriable throttle
+    # with attempts remaining). The function should not reach this point for
+    # retries >= 1; _LAST_API_ERROR is already populated by the last iteration.
     return None
 
 
@@ -500,97 +525,162 @@ def main():
     print(f"  Token acquired.\n")
 
     # ------------------------------------------------------------------
-    # Step 2: Discover capacity
+    # Step 2: Discover capacity (collect ALL active capacities for rotation)
     # ------------------------------------------------------------------
+    # Rationale: CapacityLimitExceeded throttles can persist for hours on a single
+    # capacity (observed 3.5h+ in production). Trying multiple active capacities
+    # in sequence is faster than waiting for any one capacity to recover, since
+    # the throttle is typically per-capacity (CU smoothing) rather than tenant-wide.
     print("=== Step 2: Discover Fabric capacity ===\n")
-    capacity_id = args.capacity_id
+    candidate_capacities = []
 
-    if not capacity_id:
+    if args.capacity_id:
+        # Explicit override: caller pinned a specific capacity. Disable rotation.
+        candidate_capacities = [{"id": args.capacity_id, "displayName": "(explicit override)"}]
+    else:
         caps = api("get", "/capacities", token)
         if not caps or "value" not in caps or not caps["value"]:
             print("ERROR: No Fabric capacities found for this account.", file=sys.stderr)
             print("The test user needs access to at least one Fabric capacity.", file=sys.stderr)
             sys.exit(1)
 
-        # Pick the first active capacity
         for cap in caps["value"]:
             state = cap.get("state", "Unknown")
             print(f"  Found: {cap['displayName']} (id={cap['id']}, sku={cap.get('sku', '?')}, state={state})")
-            if state == "Active" and not capacity_id:
-                capacity_id = cap["id"]
+            if state == "Active":
+                candidate_capacities.append({"id": cap["id"], "displayName": cap["displayName"]})
 
-        if not capacity_id:
+        if not candidate_capacities:
             print("ERROR: No active capacity found.", file=sys.stderr)
             sys.exit(1)
 
-    print(f"  Using capacity: {capacity_id}\n")
+        # Rotate the starting index by workspace-name hash so concurrent CI runs
+        # do not all hammer the same first capacity. If that capacity is throttled,
+        # different runs will pick different starting points and find a free one
+        # without paying the full first-capacity retry delay.
+        if len(candidate_capacities) > 1:
+            start_idx = int(hashlib.md5(workspace_name.encode("utf-8")).hexdigest(), 16) % len(candidate_capacities)
+            candidate_capacities = candidate_capacities[start_idx:] + candidate_capacities[:start_idx]
+            print(f"  Starting rotation at index {start_idx} (hashed from workspace name).")
+
+    print(f"  {len(candidate_capacities)} active capacity/capacities available for rotation.\n")
 
     # ------------------------------------------------------------------
-    # Step 3: Create workspace
+    # Steps 3 + 3b + 4: Provision workspace + SP role + lakehouse, rotating
+    # to a backup capacity ONLY when a provisioning step inside the loop
+    # (workspace creation OR lakehouse creation) hits CapacityLimitExceeded.
     # ------------------------------------------------------------------
-    print(f"=== Step 3: Create workspace '{workspace_name}' ===\n")
-    ws = api("post", "/workspaces", token, {
-        "displayName": workspace_name,
-        "capacityId": capacity_id,
-    })
-    if not ws or "id" not in ws:
-        print(f"ERROR: Failed to create workspace: {ws}", file=sys.stderr)
-        sys.exit(1)
+    # Workspace and lakehouse failures that are NOT throttle (auth/payload/
+    # permission bugs) fail loud without rotation. SP role assignment errors
+    # are treated as best-effort and never trigger rotation. This ensures we
+    # never mask real configuration errors by trying a different capacity.
+    # First capacity attempt uses the default retry budget (5 retries, ~7.5 min
+    # worst case). Subsequent attempts use a shorter budget (2 retries, ~30s worst
+    # case) for fail-fast rotation. Bounded total scales with active capacity count.
+    workspace_id = None
+    lakehouse_id = None
+    used_capacity = None
 
-    workspace_id = ws["id"]
-    print(f"  Created: {workspace_name}")
-    print(f"  ID: {workspace_id}")
+    for attempt_idx, cap in enumerate(candidate_capacities):
+        cap_id = cap["id"]
+        cap_name = cap["displayName"]
+        attempt_retries = 5 if attempt_idx == 0 else 2
+        print(f"--- Capacity attempt {attempt_idx + 1}/{len(candidate_capacities)}: '{cap_name}' (id={cap_id}) ---\n")
 
-    # Wait for capacity assignment
-    if not wait_for_capacity_assignment(workspace_id, token):
-        print("WARNING: Capacity assignment not confirmed. Proceeding anyway...")
-    else:
-        print(f"  Capacity assigned.\n")
+        # Step 3: Create workspace
+        print(f"=== Step 3: Create workspace '{workspace_name}' ===\n")
+        ws = api("post", "/workspaces", token, {
+            "displayName": workspace_name,
+            "capacityId": cap_id,
+        }, retries=attempt_retries)
+        if not ws or "id" not in ws:
+            if _LAST_API_ERROR.get("throttled"):
+                print(f"  Workspace creation throttled on capacity '{cap_name}'. Trying next capacity...", file=sys.stderr)
+                continue
+            # Non-throttle failure: do not rotate. Auth/payload/permission bugs
+            # repeat on every capacity and would only mask the real cause.
+            print(f"ERROR: Workspace creation failed with non-throttle error (status={_LAST_API_ERROR.get('status')}). See api() output above.", file=sys.stderr)
+            sys.exit(1)
 
-    # ------------------------------------------------------------------
-    # Step 3b: Grant service principal Contributor (optional, for CI flows)
-    # ------------------------------------------------------------------
-    if args.sp_object_id:
-        print(f"=== Step 3b: Grant SP {args.sp_object_id} Contributor on workspace ===\n")
-        # Best-effort: try the grant and tolerate non-2xx. When the SP creates the
-        # workspace itself, Fabric auto-grants Admin and a subsequent Contributor
-        # grant correctly returns 409 PrincipalAlreadyHasWorkspaceRolePermissions
-        # (the SP already has access — role may even be higher than Contributor).
-        # We pass that error code as `expected_errors` so api() logs it as INFO
-        # instead of an `API error (...)` stderr message — keeps CI logs clean
-        # for the common idempotent case. Truly unexpected non-2xx errors still
-        # surface normally.
+        attempt_workspace_id = ws["id"]
+        print(f"  Created: {workspace_name}")
+        print(f"  ID: {attempt_workspace_id}")
+
+        # Wait for capacity assignment
+        if not wait_for_capacity_assignment(attempt_workspace_id, token):
+            print("WARNING: Capacity assignment not confirmed. Proceeding anyway...")
+        else:
+            print(f"  Capacity assigned.\n")
+
+        # Step 3b: Grant SP Contributor (optional, for CI flows)
+        if args.sp_object_id:
+            print(f"=== Step 3b: Grant SP {args.sp_object_id} Contributor on workspace ===\n")
+            # Best-effort: try the grant and tolerate non-2xx. When the SP creates the
+            # workspace itself, Fabric auto-grants Admin and a subsequent Contributor
+            # grant correctly returns 409 PrincipalAlreadyHasWorkspaceRolePermissions
+            # (the SP already has access; role may even be higher than Contributor).
+            # We pass that error code as `expected_errors` so api() logs it as INFO
+            # instead of an `API error (...)` stderr message; keeps CI logs clean
+            # for the common idempotent case. Truly unexpected non-2xx errors still
+            # surface normally.
+            try:
+                result = api("post", f"/workspaces/{attempt_workspace_id}/roleAssignments", token, {
+                    "principal": {"id": args.sp_object_id, "type": "ServicePrincipal"},
+                    "role": "Contributor",
+                }, expected_errors=("PrincipalAlreadyHasWorkspaceRolePermissions",))
+                if result is None:
+                    # api() already logged the situation appropriately.
+                    print(f"  (See log above. Smoke run will fail-fast if SP actually lacks access.)\n")
+                else:
+                    print(f"  Granted Contributor to SP {args.sp_object_id}\n")
+            except Exception as exc:
+                print(f"WARNING: Failed to grant SP Contributor role: {exc}", file=sys.stderr)
+                print("Smoke runs as the SP will not see this workspace until the role is assigned manually.\n", file=sys.stderr)
+
+        # Step 4: Create lakehouse
+        print(f"=== Step 4: Create lakehouse '{args.lakehouse_name}' ===\n")
+        lh = api("post", f"/workspaces/{attempt_workspace_id}/items", token, {
+            "displayName": args.lakehouse_name,
+            "type": "Lakehouse",
+        }, retries=attempt_retries)
+        if lh and "id" in lh:
+            workspace_id = attempt_workspace_id
+            lakehouse_id = lh["id"]
+            used_capacity = cap
+            print(f"  Created: {args.lakehouse_name}")
+            print(f"  ID: {lakehouse_id}\n")
+            if attempt_idx > 0:
+                print(f"NOTE: Provisioned on backup capacity '{cap_name}' after primary capacity was throttled.\n", file=sys.stderr)
+            break
+
+        # Lakehouse creation failed. Rotate ONLY on throttle; fail loud otherwise.
+        if not _LAST_API_ERROR.get("throttled"):
+            print(f"ERROR: Lakehouse creation failed with non-throttle error (status={_LAST_API_ERROR.get('status')}). See api() output above.", file=sys.stderr)
+            # Best-effort cleanup of the orphaned workspace before exiting.
+            cleanup_result = api("delete", f"/workspaces/{attempt_workspace_id}", token, retries=2)
+            if cleanup_result is None:
+                print(f"WARNING: Could not delete orphaned workspace {attempt_workspace_id} (status={_LAST_API_ERROR.get('status')}). Nightly cleanup will reap it.", file=sys.stderr)
+            sys.exit(1)
+
+        # Throttled: delete the partial workspace and rotate to next capacity.
+        print(f"  Lakehouse creation throttled on capacity '{cap_name}'. Deleting partial workspace and trying next capacity...", file=sys.stderr)
         try:
-            result = api("post", f"/workspaces/{workspace_id}/roleAssignments", token, {
-                "principal": {"id": args.sp_object_id, "type": "ServicePrincipal"},
-                "role": "Contributor",
-            }, expected_errors=("PrincipalAlreadyHasWorkspaceRolePermissions",))
-            if result is None:
-                # api() already logged the situation appropriately (INFO if
-                # expected 409; stderr if unexpected). The downstream smoke run
-                # will fail loudly if access is genuinely missing.
-                print(f"  (See log above. Smoke run will fail-fast if SP actually lacks access.)\n")
+            delete_result = api("delete", f"/workspaces/{attempt_workspace_id}", token, retries=2)
+            if delete_result is None:
+                # api() already logged the failure to stderr. Workspace may leak;
+                # nightly cleanup will reap it. Continue rotation regardless.
+                print(f"  WARNING: Could not delete partial workspace {attempt_workspace_id} (status={_LAST_API_ERROR.get('status')}). May leak; nightly cleanup will reap.", file=sys.stderr)
             else:
-                print(f"  Granted Contributor to SP {args.sp_object_id}\n")
+                print(f"  Deleted workspace {attempt_workspace_id}.", file=sys.stderr)
         except Exception as exc:
-            print(f"WARNING: Failed to grant SP Contributor role: {exc}", file=sys.stderr)
-            print("Smoke runs as the SP will not see this workspace until the role is assigned manually.\n", file=sys.stderr)
+            print(f"WARNING: Failed to delete partial workspace {attempt_workspace_id}: {exc}", file=sys.stderr)
 
-    # ------------------------------------------------------------------
-    # Step 4: Create lakehouse
-    # ------------------------------------------------------------------
-    print(f"=== Step 4: Create lakehouse '{args.lakehouse_name}' ===\n")
-    lh = api("post", f"/workspaces/{workspace_id}/items", token, {
-        "displayName": args.lakehouse_name,
-        "type": "Lakehouse",
-    })
-    if not lh or "id" not in lh:
-        print(f"ERROR: Failed to create lakehouse: {lh}", file=sys.stderr)
+    if not workspace_id or not lakehouse_id:
+        print(f"ERROR: Exhausted all {len(candidate_capacities)} active capacities. All hit CapacityLimitExceeded.", file=sys.stderr)
+        print("This indicates a sustained tenant-wide Fabric throttle. Re-run later (typically resolves within 1-24h).", file=sys.stderr)
         sys.exit(1)
 
-    lakehouse_id = lh["id"]
-    print(f"  Created: {args.lakehouse_name}")
-    print(f"  ID: {lakehouse_id}\n")
+    print(f"Provisioning complete. Using capacity: '{used_capacity['displayName']}' (id={used_capacity['id']})\n")
 
     # ------------------------------------------------------------------
     # Step 5: Create test notebook

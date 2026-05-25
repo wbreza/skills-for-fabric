@@ -180,6 +180,7 @@ jobs:
             tests/testFabricSkills.ps1 \
             tests/run-full-tests.ps1 \
             tests/copilot-session-telemetry.ps1 \
+            tests/testdata/setup_test_env.py \
             .github/scripts/smoke-results-to-schema.ps1 ; do
             if git cat-file -e "origin/${default_branch}:${f}" 2>/dev/null; then
               git checkout "origin/${default_branch}" -- "${f}"
@@ -193,6 +194,7 @@ jobs:
           git diff --name-only "origin/${default_branch}" -- \
             tests/run-smoke-tests.ps1 tests/testFabricSkills.ps1 \
             tests/run-full-tests.ps1 tests/copilot-session-telemetry.ps1 \
+            tests/testdata/setup_test_env.py \
             .github/scripts/smoke-results-to-schema.ps1 \
             | sed 's/^/  /'
 

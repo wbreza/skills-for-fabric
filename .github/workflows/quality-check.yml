@@ -108,7 +108,7 @@ jobs:
       id: coverage-unit-tests
       continue-on-error: true
       run: |
-        python -m unittest tests/test_coverage_gap_report.py tests/test_coverage_enforcement.py tests/test_validation_results_check.py tests/test_build_dashboard.py tests/test_weekly_flake_report.py -v
+        python -m unittest tests/test_coverage_gap_report.py tests/test_coverage_enforcement.py tests/test_validation_results_check.py tests/test_build_dashboard.py tests/test_weekly_flake_report.py tests/test_setup_test_env.py -v
 
     - name: Run ownership manifest validation
       id: ownership
