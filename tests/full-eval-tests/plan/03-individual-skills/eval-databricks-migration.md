@@ -19,10 +19,10 @@ All tests are **description tests** — invoke the skill and verify the text out
 
 ## Test Cases
 
-### DB-01: `dbutils.fs.mount()` → OneLake Shortcut *(description)*
+### DB-01: `dbutils.fs.mount()` → Fabric mount options *(description)*
 - **Prompt:** "My Databricks notebooks mount ADLS Gen2 with `dbutils.fs.mount(source='abfss://container@account.dfs.core.windows.net/', mount_point='/mnt/mydata', extra_configs={...})`. How do I replace this in Fabric?"
-- **Expected:** Skill explains `dbutils.fs.mount()` is not available in Fabric (no FUSE mounts); recommends creating a **OneLake Shortcut** to the ADLS Gen2 container once; shows that after shortcut creation, data is accessible at `Files/mydata/` or the equivalent OneLake path — no runtime mount code required
-- **Pass criteria:** Response explicitly states `mount()` is unavailable; recommends OneLake Shortcut; shows the post-shortcut access path; does not suggest mounting via Spark config
+- **Expected:** Skill explains Fabric replacement options: `notebookutils.fs.mount()` for runtime mounts and **OneLake Shortcut** for durable/shared access; explains at a high level that Fabric uses Fabric-supported authentication or secret-management patterns rather than directly reusing Databricks OAuth `extra_configs`; shows that after shortcut creation, data is accessible at `Files/mydata/` or the equivalent OneLake path with no runtime mount code required
+- **Pass criteria:** Response recommends an appropriate Fabric replacement option (`notebookutils.fs.mount()` for runtime mounts or OneLake Shortcut for persistent/shared access); does not imply Databricks `extra_configs` can be reused directly; distinguishes runtime-mount durability from OneLake Shortcuts when both options are discussed; does not suggest mounting via Spark config
 - **Verification:** Text response only
 
 ### DB-02: `dbutils.secrets.get()` → `notebookutils.credentials.getSecret()` *(description)*
