@@ -1,0 +1,73 @@
+# Vally eval config — pilot migration from tests/tests.json (skills-for-fabric)
+# Source stimulus: tests/tests.json entry "dataflows-consumption-list-and-inspect"
+# Pattern: Wallace Breza PR microsoft/GitHub-Copilot-for-Azure#2235 (azure-storage/eval.yaml)
+#
+# Global graders (evaluate#125 workaround): completed + output-not-matches
+# are duplicated into every stimulus block below (per-stimulus pattern).
+#
+# Known gap: prompts contain {{WORKSPACE}} placeholder substituted at runtime by
+# tests/testFabricSkills.ps1. Vally has no built-in substitution today; real
+# outer-loop runs need a substituted copy. See inbox/vally-grader-pilot-2026-05-13.md.
+
+name: dataflows-consumption-list-and-inspect-integration-eval
+description: |
+  Integration evaluation for dataflows-consumption-cli — pilot migration of the
+  dataflows-consumption-list-and-inspect smoke stimulus into Wallace's eval.yaml
+  shape (skill-invocation + completed + output-not-matches + output-contains for
+  expectedResults parity with tests/testFabricSkills.ps1).
+
+tags:
+  type: integration
+  skill: dataflows-consumption-cli
+
+environment:
+  skills:
+    - ../../../skills/dataflows-consumption-cli
+
+config:
+  runs: 5
+  timeout: "10m"
+  executor: copilot-sdk
+  model: claude-sonnet-4.6
+
+scoring:
+  threshold: 0.8
+
+stimuli:
+  # ── dataflows-consumption-list-and-inspect ──
+  # Source: tests/tests.json (area=dataflows)
+  - name: "List dataflows and decode definition"
+    prompt: |
+      List all Dataflows Gen2 in the {{WORKSPACE}} workspace. Then pick any one
+      dataflow and decode its definition to show me the Power Query M mashup
+      code. Only use the specified workspace. If not found, report an error.
+      Do NOT search or use any other workspace.
+    tags:
+      type: integration
+      tier: smoke
+      cost: llm
+      area: dataflows
+    graders:
+      # Positive AND negative routing in one built-in grader.
+      # Positive: dataflows-consumption-cli was activated.
+      # Negative: agent did NOT detour into spark or eventhouse.
+      - type: skill-invocation
+        config:
+          required:
+            - dataflows-consumption-cli
+          disallowed:
+            - spark-consumption-cli
+            - eventhouse-consumption-cli
+      # Global: has_output
+      - type: completed
+      # Global: no_runtime_failure
+      - type: output-not-matches
+        config:
+          pattern: "(?i)fatal error|unhandled exception|stack trace"
+      # expectedResults parity with smoke
+      - type: output-contains
+        config:
+          substring: "section Section1"
+      - type: output-contains
+        config:
+          substring: "shared"

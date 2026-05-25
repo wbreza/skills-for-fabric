@@ -1,0 +1,9 @@
+paths:
+  skills: skills/
+  evals: tests/evals/
+  results: tests/.vally-results/
+
+suites:
+  ci:
+    description: All evals — used by CI
+    filter: {}
