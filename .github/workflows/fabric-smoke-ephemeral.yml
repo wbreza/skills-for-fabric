@@ -410,6 +410,11 @@ jobs:
           TIMEOUT_SECONDS: ${{ inputs.timeout-seconds || '900' }}
           MODEL: ${{ inputs.model || 'claude-sonnet-4.5' }}
           SMOKE_RESULTS_DIR: ${{ runner.temp }}/smoke-results
+          # Optional: pin smoke to a specific Fabric capacity (skips discovery + rotation).
+          # Set repo variable FABRIC_CAPACITY_ID to a capacity GUID that the CI SP has
+          # Contributor (or Admin) access to. When unset, falls back to discovery + rotation.
+          # See docs/ephemeral-tenant-smoke.md ("Pinned capacity") for the grant procedure.
+          FABRIC_CAPACITY_ID: ${{ vars.FABRIC_CAPACITY_ID }}
           # Copilot CLI reads this env var first (priority over GH_TOKEN/GITHUB_TOKEN).
           # We set both so any sub-shell spawned by the smoke runner inherits
           # whichever priority order Copilot SDK evaluates first.
@@ -441,6 +446,19 @@ jobs:
           if (-not $spAppId)      { Write-Error "SP_APP_ID env var is empty after trim";      exit 1 }
           if (-not $spCertPath)   { Write-Error "SP_CERT_PATH env var is empty after trim";   exit 1 }
           if (-not $spObjectId)   { Write-Error "SP_OBJECT_ID env var is empty after trim";   exit 1 }
+          # FABRIC_CAPACITY_ID is OPTIONAL. When set, pins smoke to that capacity and
+          # skips the discovery + rotation path. Trim before validating so an empty
+          # repo-variable value (the GH UI default for an absent variable) does not
+          # produce a "no active capacity" error inside Python via an unintended
+          # --capacity-id ''. We pass the flag only when non-empty. A whitespace-only
+          # value (rare, but possible if someone fat-fingers the repo-variable UI)
+          # is treated as a misconfiguration and fails fast.
+          $capacityIdRaw = $env:FABRIC_CAPACITY_ID ?? ""
+          $capacityIdPin = $capacityIdRaw.Trim()
+          if ($capacityIdRaw -and -not $capacityIdPin) {
+              Write-Error "FABRIC_CAPACITY_ID is set but contains only whitespace. Either set a valid capacity GUID or unset the repo variable."
+              exit 1
+          }
           # The trailing `*>&1 | Tee-Object` captures all PowerShell streams
           # (1=success, 2=error, 3=warning, 4=verbose, 5=debug, 6=information)
           # into the log file. We specifically need stream 6 (information)
@@ -448,16 +466,21 @@ jobs:
           # per-test "=== Running test: ...", "Found skill: ...", and "Test
           # result: Y/F/N" lines that the translator parses for telemetry
           # enrichment. `2>&1` alone would miss those.
-          ./tests/run-smoke-tests.ps1 `
-            -tenant $tenantDomain `
-            -spLogin $spAppId `
-            -spCertPath $spCertPath `
-            -spObjectId $spObjectId `
-            -testName $env:TEST_NAMES `
-            -throttleLimit $tl `
-            -timeoutSeconds $ts `
-            -model $env:MODEL `
-            -resultsDir $env:SMOKE_RESULTS_DIR `
+          # Splat the args so the optional -capacityId can be added without
+          # introducing a duplicate invocation branch.
+          $smokeArgs = @{
+              tenant         = $tenantDomain
+              spLogin        = $spAppId
+              spCertPath     = $spCertPath
+              spObjectId     = $spObjectId
+              testName       = $env:TEST_NAMES
+              throttleLimit  = $tl
+              timeoutSeconds = $ts
+              model          = $env:MODEL
+              resultsDir     = $env:SMOKE_RESULTS_DIR
+          }
+          if ($capacityIdPin) { $smokeArgs['capacityId'] = $capacityIdPin }
+          ./tests/run-smoke-tests.ps1 @smokeArgs `
             *>&1 | Tee-Object -FilePath "$env:SMOKE_RESULTS_DIR/smoke-run.log"
 
       # -----------------------------------------------------------------

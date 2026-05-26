@@ -231,6 +231,11 @@ jobs:
           SKIP_WAREHOUSE: ${{ inputs.skip-warehouse || 'false' }}
           SKIP_LAKEHOUSE: ${{ inputs.skip-lakehouse || 'false' }}
           SKIP_CLEANUP: ${{ inputs.skip-cleanup || 'false' }}
+          # Optional: pin full-eval to a specific Fabric capacity (skips discovery).
+          # Set repo variable FABRIC_CAPACITY_ID to a capacity GUID that the CI SP has
+          # Contributor (or Admin) access to. When unset, falls back to discovery.
+          # See docs/ephemeral-tenant-smoke.md ("Pinned capacity") for the grant procedure.
+          FABRIC_CAPACITY_ID: ${{ vars.FABRIC_CAPACITY_ID }}
           # Copilot CLI reads this env var first (priority over GH_TOKEN/GITHUB_TOKEN).
           COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
           GH_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
@@ -261,6 +266,18 @@ jobs:
           if ($env:SKIP_WAREHOUSE -eq 'true') { $runnerArgs['SkipWarehouse'] = $true }
           if ($env:SKIP_LAKEHOUSE -eq 'true') { $runnerArgs['SkipLakehouse'] = $true }
           if ($env:SKIP_CLEANUP   -eq 'true') { $runnerArgs['SkipCleanup']   = $true }
+          # FABRIC_CAPACITY_ID is OPTIONAL. When set, pins full-eval to that capacity
+          # and skips capacity discovery. Trim before checking so the empty default
+          # from an unset repo variable does not produce a "no active capacity"
+          # error inside run-full-tests.ps1 via an unintended -capacityId ''. A
+          # whitespace-only value is treated as a misconfiguration and fails fast.
+          $capacityIdRaw = $env:FABRIC_CAPACITY_ID ?? ""
+          $capacityIdPin = $capacityIdRaw.Trim()
+          if ($capacityIdRaw -and -not $capacityIdPin) {
+              Write-Error "FABRIC_CAPACITY_ID is set but contains only whitespace. Either set a valid capacity GUID or unset the repo variable."
+              exit 1
+          }
+          if ($capacityIdPin) { $runnerArgs['capacityId'] = $capacityIdPin }
 
           # Tee streaming output to a known log path; downstream summary + rotation
           # detector parse it.

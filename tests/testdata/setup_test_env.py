@@ -99,9 +99,55 @@ def get_token() -> str:
 
 # Module-level record of the most recent api() failure. Populated by api()
 # on every non-2xx (or post-retry-exhaustion) outcome and cleared on success.
-# Lets callers distinguish CapacityLimitExceeded (rotate to another capacity)
-# from auth/payload/permission errors (fail loud, do not rotate).
+# Lets callers distinguish throttle (rotate to another capacity, where rotation
+# applies) from auth/payload/permission errors (fail loud, do not rotate).
 _LAST_API_ERROR: dict = {"status": 0, "body": "", "throttled": False}
+
+# HTTP status codes that ALWAYS indicate a throttle regardless of body shape.
+#   429 = standard "Too Many Requests" (control-plane throttle).
+#   430 = Fabric-specific Spark/Trial-SKU throttle (e.g. TooManyRequestsForCapacity).
+#         Surfaced by Livy session create and Spark statement submission when CU
+#         smoothing trips. Body wording varies; status code is the reliable signal.
+_THROTTLE_STATUS_CODES = frozenset({429, 430})
+
+# Error codes that, when present in the response body, indicate a throttle even
+# if the status code is not in _THROTTLE_STATUS_CODES (some Fabric endpoints
+# return throttle as 503 or 400 with the error code in the body). Compared
+# case-insensitively against the decoded response body so a server-side casing
+# tweak (e.g. `capacitylimitexceeded`) does not silently regress.
+_THROTTLE_BODY_CODES = (
+    "CapacityLimitExceeded",       # control-plane workspace/lakehouse provisioning
+    "TooManyRequestsForCapacity",  # Spark/Livy CU-smoothing throttle (PR #234)
+    "RequestThrottled",            # generic Fabric REST throttle
+    "BurstThrottle",               # short-burst limiter
+)
+
+
+def _is_throttle(status: int, body: str) -> bool:
+    """Return True if an HTTP error represents a retryable throttle."""
+    if status in _THROTTLE_STATUS_CODES:
+        return True
+    body_lower = (body or "").lower()
+    return any(code.lower() in body_lower for code in _THROTTLE_BODY_CODES)
+
+
+def _parse_retry_after_seconds(value: str | None) -> int | None:
+    """Parse a Retry-After header into a non-negative integer seconds value.
+
+    Returns None for missing, non-integer, or negative values so the caller
+    falls back to exponential backoff. HTTP-date form (RFC 7231) is not
+    supported on purpose -- Fabric returns delta-seconds in practice, and
+    silently accepting a malformed date would mask a server-side change."""
+    if not value:
+        return None
+    stripped = value.strip()
+    if not stripped.isdigit():
+        return None
+    try:
+        parsed = int(stripped)
+    except ValueError:
+        return None
+    return parsed if parsed >= 0 else None
 
 
 def api(method: str, path: str, token: str, body: dict = None,
@@ -139,16 +185,24 @@ def api(method: str, path: str, token: str, body: dict = None,
                 return json.loads(resp_body) if resp_body.strip() else {}
         except HTTPError as e:
             error_body = e.read().decode("utf-8", errors="replace")
-            if "CapacityLimitExceeded" in error_body and attempt < retries - 1:
-                wait = backoff * (2 ** attempt)
-                print(f"  Throttled. Retrying in {wait}s (attempt {attempt + 2}/{retries})...")
+            is_throttle = _is_throttle(e.code, error_body)
+            if is_throttle and attempt < retries - 1:
+                # Honor server-provided Retry-After when present (Fabric sometimes
+                # sends it on 429/430). Otherwise exponential backoff from `backoff`.
+                # Cap server-provided value at 10 minutes to keep CI within the
+                # job timeout when a misbehaving endpoint returns Retry-After: 86400.
+                server_hint = _parse_retry_after_seconds(
+                    e.headers.get("Retry-After") if e.headers else None
+                )
+                wait = min(server_hint, 600) if server_hint is not None else backoff * (2 ** attempt)
+                print(f"  Throttled (HTTP {e.code}). Retrying in {wait}s (attempt {attempt + 2}/{retries})...")
                 time.sleep(wait)
                 continue
 
             _LAST_API_ERROR.update({
                 "status": e.code,
                 "body": error_body,
-                "throttled": "CapacityLimitExceeded" in error_body,
+                "throttled": is_throttle,
             })
             if any(expected in error_body for expected in expected_errors):
                 # Caller marked this error as expected (idempotent operation).
@@ -676,8 +730,14 @@ def main():
             print(f"WARNING: Failed to delete partial workspace {attempt_workspace_id}: {exc}", file=sys.stderr)
 
     if not workspace_id or not lakehouse_id:
-        print(f"ERROR: Exhausted all {len(candidate_capacities)} active capacities. All hit CapacityLimitExceeded.", file=sys.stderr)
-        print("This indicates a sustained tenant-wide Fabric throttle. Re-run later (typically resolves within 1-24h).", file=sys.stderr)
+        last_status = _LAST_API_ERROR.get("status")
+        last_body_snippet = (_LAST_API_ERROR.get("body") or "")[:200]
+        if args.capacity_id:
+            print(f"ERROR: Pinned capacity '{args.capacity_id}' hit throttling (last status={last_status}, body={last_body_snippet!r}).", file=sys.stderr)
+            print("Unset --capacity-id (or the FABRIC_CAPACITY_ID repo variable when running in CI) to fall back to discovery + rotation, or wait for the throttle to clear.", file=sys.stderr)
+        else:
+            print(f"ERROR: Exhausted all {len(candidate_capacities)} active capacities. All hit throttling (last status={last_status}, body={last_body_snippet!r}).", file=sys.stderr)
+            print("This indicates a sustained tenant-wide Fabric throttle. Re-run later (typically resolves within 1-24h).", file=sys.stderr)
         sys.exit(1)
 
     print(f"Provisioning complete. Using capacity: '{used_capacity['displayName']}' (id={used_capacity['id']})\n")

@@ -29,13 +29,17 @@ def load_setup_module():
     return module
 
 
-def _make_http_error(status: int, body: str) -> HTTPError:
-    """Build an HTTPError whose .read() returns the given body."""
+def _make_http_error(status: int, body: str, headers: dict | None = None) -> HTTPError:
+    """Build an HTTPError whose .read() returns the given body.
+
+    Optional `headers` dict surfaces as `e.headers.get(...)` so tests can
+    cover the Retry-After branch in api()'s throttle handler.
+    """
     return HTTPError(
         url="https://api.fabric.microsoft.com/v1/test",
         code=status,
         msg="error",
-        hdrs={},
+        hdrs=headers or {},
         fp=io.BytesIO(body.encode("utf-8")),
     )
 
@@ -131,6 +135,104 @@ class ApiErrorTrackingTests(unittest.TestCase):
         self.assertFalse(self.mod._LAST_API_ERROR["throttled"])
         fake_urlopen.assert_not_called()
 
+    def test_http_430_marks_throttled_regardless_of_body(self):
+        # PR #234: Spark Livy returns HTTP 430 with errorCode "430"
+        # and a TooManyRequestsForCapacity message, NOT the control-plane
+        # CapacityLimitExceeded string. Before this change, api() would not
+        # retry and the smoke would fail-fast. After this change, status 430
+        # always counts as throttle so the retry-with-backoff loop fires.
+        livy_throttle_body = (
+            '{"requestId":"24139a1e-7c6f-47bc-957f-0f5c1ad638db",'
+            '"errorCode":"430",'
+            '"message":"[TooManyRequestsForCapacity] HTTP Response code 430: '
+            'This Spark job can\'t be run because you\'ve hit a Spark compute '
+            'or API rate limit. ..."}'
+        )
+        err = _make_http_error(430, livy_throttle_body)
+        with patch.object(self.mod, "urlopen", side_effect=err):
+            result = self.mod.api("post", "/workspaces/abc/lakehouses/xyz/livyApi/.../sessions",
+                                  "token", body={}, retries=1)
+        self.assertIsNone(result)
+        self.assertTrue(self.mod._LAST_API_ERROR["throttled"])
+        self.assertEqual(self.mod._LAST_API_ERROR["status"], 430)
+
+    def test_body_throttle_codes_mark_throttled_on_non_throttle_status(self):
+        # Some Fabric endpoints return throttle as 503 or 400 with the throttle
+        # error code in the body. api() must still recognise these so the
+        # rotation loop rotates instead of failing on a transient throttle.
+        for status, body_code in [
+            (503, "RequestThrottled"),
+            (400, "BurstThrottle"),
+            (500, "TooManyRequestsForCapacity"),
+        ]:
+            with self.subTest(status=status, body_code=body_code):
+                self.mod._LAST_API_ERROR.update({"status": 0, "body": "", "throttled": False})
+                body = f'{{"errorCode":"{body_code}","message":"throttled"}}'
+                err = _make_http_error(status, body)
+                with patch.object(self.mod, "urlopen", side_effect=err):
+                    result = self.mod.api("post", "/workspaces", "token", body={}, retries=1)
+                self.assertIsNone(result)
+                self.assertTrue(self.mod._LAST_API_ERROR["throttled"],
+                                f"status={status} body={body_code} should be throttle")
+                self.assertEqual(self.mod._LAST_API_ERROR["status"], status)
+
+    def test_body_throttle_code_match_is_case_insensitive(self):
+        # If Fabric changes the casing of an error code (e.g. lowercases it),
+        # api() must still recognise it as a throttle. Status code is 503 so
+        # only the body-code path can trigger throttle detection.
+        for variant in ["capacitylimitexceeded", "CAPACITYLIMITEXCEEDED", "CapacityLimitExceeded"]:
+            with self.subTest(variant=variant):
+                self.mod._LAST_API_ERROR.update({"status": 0, "body": "", "throttled": False})
+                body = f'{{"errorCode":"{variant}","message":"throttled"}}'
+                err = _make_http_error(503, body)
+                with patch.object(self.mod, "urlopen", side_effect=err):
+                    result = self.mod.api("post", "/workspaces", "token", body={}, retries=1)
+                self.assertIsNone(result)
+                self.assertTrue(self.mod._LAST_API_ERROR["throttled"],
+                                f"body code variant {variant!r} should match case-insensitively")
+
+    def test_retry_after_header_honored_over_exponential_backoff(self):
+        # When the server provides a Retry-After header, api() must use it
+        # instead of the default exponential backoff. This avoids over-waiting
+        # when the server tells us exactly when capacity will be available.
+        body = '{"errorCode":"CapacityLimitExceeded"}'
+        sleep_args: list = []
+
+        def fake_sleep(seconds):
+            sleep_args.append(seconds)
+
+        err_with_header = _make_http_error(429, body, headers={"Retry-After": "15"})
+        with patch.object(self.mod, "urlopen", side_effect=err_with_header), \
+             patch.object(self.mod.time, "sleep", side_effect=fake_sleep):
+            result = self.mod.api("post", "/workspaces", "token", body={},
+                                  retries=2, backoff=99)  # backoff=99 to distinguish from 15
+        self.assertIsNone(result)
+        # Server hint (15s) used once before retries=2 exhausts; exponential default would be 99s.
+        self.assertEqual(sleep_args, [15])
+
+    def test_retry_after_malformed_falls_back_to_exponential_backoff(self):
+        # A non-integer Retry-After value (HTTP-date form, garbled, negative)
+        # must NOT crash api() and must NOT be silently honored. Fall back to
+        # the default exponential backoff so the retry still happens.
+        body = '{"errorCode":"CapacityLimitExceeded"}'
+        sleep_args: list = []
+
+        def fake_sleep(seconds):
+            sleep_args.append(seconds)
+
+        for bad_value in ["Wed, 21 Oct 2026 07:28:00 GMT", "-5", "not-a-number", ""]:
+            with self.subTest(retry_after=bad_value):
+                sleep_args.clear()
+                self.mod._LAST_API_ERROR.update({"status": 0, "body": "", "throttled": False})
+                err = _make_http_error(429, body, headers={"Retry-After": bad_value})
+                with patch.object(self.mod, "urlopen", side_effect=err), \
+                     patch.object(self.mod.time, "sleep", side_effect=fake_sleep):
+                    self.mod.api("post", "/workspaces", "token", body={},
+                                 retries=2, backoff=7)
+                # backoff=7, first retry attempt index 0 -> 7 * 2^0 = 7.
+                self.assertEqual(sleep_args, [7],
+                                 f"Retry-After={bad_value!r} should fall back to exponential")
+
 
 class CapacityRotationStartIndexTests(unittest.TestCase):
     """Verify the hash-based start-index rotation is deterministic per workspace name."""
@@ -157,6 +259,51 @@ class CapacityRotationStartIndexTests(unittest.TestCase):
         idx1 = int(hashlib.md5(name.encode("utf-8")).hexdigest(), 16) % 6
         idx2 = int(hashlib.md5(name.encode("utf-8")).hexdigest(), 16) % 6
         self.assertEqual(idx1, idx2)
+
+
+class CapacityIdOverrideTests(unittest.TestCase):
+    """Verify --capacity-id wiring: argparse accepts the flag, and the source
+    contains the override branch that bypasses /capacities discovery.
+
+    Why both:
+        The argparse check proves the wrappers can call
+            python setup_test_env.py --capacity-id <guid>
+        without an "unrecognized arguments" failure (the failure mode if PR
+        #263's flag is reverted by a future rebase).
+        The source-level check proves the branch that USES args.capacity_id
+        still exists and still bypasses the discovery API call. These two
+        together cover the contract that run-smoke-tests.ps1 / run-full-tests.ps1
+        and the fabric-smoke-ephemeral.yml / fabric-full-eval-ephemeral.yml
+        workflows rely on when FABRIC_CAPACITY_ID is set.
+    """
+
+    def test_argparse_accepts_capacity_id_flag(self):
+        # Use --help (which exits 0 and prints usage) to confirm argparse
+        # has the flag wired. Avoids refactoring main() just for the test.
+        import subprocess
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT_PATH), "--help"],
+            capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(result.returncode, 0, msg=f"--help exited {result.returncode}: {result.stderr}")
+        self.assertIn("--capacity-id", result.stdout,
+                      msg="--capacity-id flag is missing from argparse; wrappers will break.")
+
+    def test_source_has_capacity_id_override_branch(self):
+        # Read the source verbatim and assert the override branch is intact.
+        # If this test fails, the workflows that pass FABRIC_CAPACITY_ID will
+        # silently fall back to discovery (which is what the pin tries to avoid).
+        # We assert on the STRUCTURAL assignment (not the human-readable
+        # displayName marker) so a harmless rewording of the marker text does
+        # not break CI -- only a real behavioral change does.
+        source = SCRIPT_PATH.read_text(encoding="utf-8")
+        self.assertIn("if args.capacity_id:", source,
+                      msg="The args.capacity_id override branch is missing from setup_test_env.py.")
+        self.assertIn('candidate_capacities = [{"id": args.capacity_id',
+                      source,
+                      msg="The pinned-capacity assignment "
+                          "(candidate_capacities = [{\"id\": args.capacity_id, ...}]) is missing; "
+                          "rotation may not be disabled on the pinned path.")
 
 
 if __name__ == "__main__":

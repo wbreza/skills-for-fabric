@@ -20,7 +20,9 @@ param(
     [Parameter(Mandatory = $false)]
     [string]$resultsDir,
     [Parameter(Mandatory = $false)]
-    [string]$model = "claude-sonnet-4.5"
+    [string]$model = "claude-sonnet-4.5",
+    [Parameter(Mandatory = $false)]
+    [string]$capacityId
 )
 
 $ErrorActionPreference = "Stop"
@@ -44,6 +46,24 @@ if ($timeoutSeconds -lt 15) {
 if (($spLogin -and -not $spCertPath) -or (-not $spLogin -and $spCertPath)) {
     Write-Error "-spLogin and -spCertPath must be provided together (got spLogin='$spLogin', spCertPath='$spCertPath'). Pass both to use a service principal, or neither to use the current az identity."
     return
+}
+
+# Validate -capacityId. The workflow guardrail trims + rejects whitespace-only
+# before invoking this script, but when called locally we must apply the same
+# validation so a typo or stray-space flag produces an actionable error early
+# rather than a confusing REST failure on workspace create.
+if ($PSBoundParameters.ContainsKey('capacityId') -and $null -ne $capacityId) {
+    $capacityId = $capacityId.Trim().TrimStart('{').TrimEnd('}')
+    if ([string]::IsNullOrWhiteSpace($capacityId)) {
+        Write-Error "-capacityId must not be empty or whitespace-only. Omit the flag entirely to use discovery + rotation."
+        return
+    }
+    $parsedGuid = [Guid]::Empty
+    if (-not [Guid]::TryParse($capacityId, [ref]$parsedGuid)) {
+        Write-Error "-capacityId must be a valid GUID (got '$capacityId'). Use the bare GUID form without braces."
+        return
+    }
+    $capacityId = $parsedGuid.ToString()
 }
 $testsRoot = $PSScriptRoot
 $repoRoot = Split-Path -Parent $testsRoot
@@ -112,6 +132,10 @@ if (-not $skipSetup) {
     if ($tenant) { $setupArgs += "--tenant", $tenant }
     if ($skipLogin) { $setupArgs += "--skip-login" }
     if ($spObjectId) { $setupArgs += "--sp-object-id", $spObjectId }
+    if ($capacityId) {
+        Write-Host "  Using pinned Fabric capacity: $capacityId" -ForegroundColor Cyan
+        $setupArgs += "--capacity-id", $capacityId
+    }
 
     & python $setupScript @setupArgs
     if ($LASTEXITCODE -ne 0) {

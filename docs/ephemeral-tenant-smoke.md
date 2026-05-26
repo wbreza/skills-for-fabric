@@ -129,8 +129,44 @@ The Bicep + composite action templates that deploy Phase B are **planned for a f
 
 - **Tenant rotates every ~90 days.** See `tenant-rotation-runbook.md`.
 - **Some smoke tests need lakehouse data** (`nyctlc` table). Setup loads it via Livy; if Livy is slow to start (intermittent on fresh tenants), tests that need it fail with timeouts. Not auth-related.
+- **Spark/Livy `HTTP 430 TooManyRequestsForCapacity`**: Spark CU-smoothing throttle, distinct from the control-plane HTTP 429 throttle (often with `CapacityLimitExceeded` in the body, but body wording varies). `setup_test_env.py`'s `api()` helper retries on both status codes (429, 430) and on the body codes `CapacityLimitExceeded`, `TooManyRequestsForCapacity`, `RequestThrottled`, `BurstThrottle` (case-insensitive) -- honoring the server's `Retry-After` header when present (capped at 10 minutes), otherwise exponential backoff. The rotation loop only covers workspace + lakehouse creation; if a Spark throttle hits during `_load_lakehouse_data` (post-rotation), `api()`'s in-place retries are the only mitigation.
 - **Eventhouse-consumption-analytical-query timed out** in a batch run; on retry it passed (agent memory learned the right query path). May need timeout tuning per test.
 - **The cert in `aka.ms/fabrictenants` is for a USER**, not an SP. You must provision your own SP in the test tenant (one-time, requires Application Administrator role, which AdminUser01 has) — see `tenant-rotation-runbook.md`.
+
+## Pinned capacity (optional)
+
+By default the smoke workflow discovers capacities via `GET /v1/capacities` and rotates through them on `CapacityLimitExceeded`; full-eval also discovers via `GET /v1/capacities` but picks the first active capacity (no inline rotation). Both paths work, but on a shared trial tenant they pay a multi-minute throttle-retry cost when the discovered capacities are busy. To pin CI to a known-stable F-SKU capacity:
+
+1. **Provision (one-time) Contributor permissions for the CI service principal** on the target Fabric capacity:
+   - Open the capacity in `https://app.fabric.microsoft.com/admin-portal/capacities` (Fabric admin portal).
+   - Under **Contributor permissions**, set "Apply to: Specific users or groups" and add the security group that contains the CI SP (e.g. `fabric-skills-ci-sps`).
+   - Click **Apply**. Propagation typically takes 1-5 minutes.
+   - Note: the Contributor permission grants workspace assignment but no settings/scale rights -- least-privilege for CI.
+
+2. **Verify locally** (optional, recommended before flipping the variable):
+
+   ```pwsh
+   ./tests/verify-sp-capacity-access.ps1 `
+     -tenant "<tenant-domain>" `
+     -spLogin "<sp-app-id>" `
+     -spCertPath "<path-to-pem>" `
+     -capacityId "<capacity-guid>"
+   ```
+
+3. **Set the repo variable** `FABRIC_CAPACITY_ID` to the capacity GUID (NOT a secret -- visibility is fine):
+
+   ```pwsh
+   gh variable set FABRIC_CAPACITY_ID --body "<capacity-guid>"
+   ```
+
+4. **Roll back in 30 seconds** if anything misbehaves -- `gh variable delete FABRIC_CAPACITY_ID`. With the variable unset, both workflows fall back to their default capacity-selection behavior: smoke uses `setup_test_env.py`'s discovery + rotation; full-eval uses `run-full-tests.ps1`'s first-active-capacity discovery (no inline rotation).
+
+Wiring details:
+
+- Smoke: `FABRIC_CAPACITY_ID` (workflow env) -> `-capacityId` (`run-smoke-tests.ps1`) -> `--capacity-id` (`setup_test_env.py`). The Python override path disables rotation, so an unreachable pinned capacity fails loudly.
+- Full-eval: `FABRIC_CAPACITY_ID` (workflow env) -> `-capacityId` (`run-full-tests.ps1`). The script consumes it directly when provisioning workspace + warehouse + lakehouse + eventhouse (it does not delegate to `setup_test_env.py`).
+
+Both paths intentionally have **no silent fallback to discovery** when the variable is set. Silent fallback would mask the real problem (typically a permission propagation lag, wrong tenant, or paused capacity). To recover, unset the variable. The CI logs and the verifier script (`tests/verify-sp-capacity-access.ps1`) are the diagnostic surface.
 
 ## References
 

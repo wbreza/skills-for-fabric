@@ -16,7 +16,9 @@ param(
     [Parameter(Mandatory = $false)]
     [string]$spCertPath,
     [Parameter(Mandatory = $false)]
-    [string]$spObjectId
+    [string]$spObjectId,
+    [Parameter(Mandatory = $false)]
+    [string]$capacityId
 )
 
 $ErrorActionPreference = "Stop"
@@ -25,6 +27,24 @@ $ErrorActionPreference = "Stop"
 if (($spLogin -and -not $spCertPath) -or (-not $spLogin -and $spCertPath)) {
     Write-Error "-spLogin and -spCertPath must be provided together (got spLogin='$spLogin', spCertPath='$spCertPath'). Pass both to use a service principal, or neither to use the current az identity."
     return
+}
+
+# Validate -capacityId. The workflow guardrail trims + rejects whitespace-only
+# before invoking this script, but when called locally we must apply the same
+# validation so a typo or stray-space flag produces an actionable error early
+# rather than a confusing REST failure on workspace create.
+if ($PSBoundParameters.ContainsKey('capacityId') -and $null -ne $capacityId) {
+    $capacityId = $capacityId.Trim().TrimStart('{').TrimEnd('}')
+    if ([string]::IsNullOrWhiteSpace($capacityId)) {
+        Write-Error "-capacityId must not be empty or whitespace-only. Omit the flag entirely to use discovery."
+        return
+    }
+    $parsedGuid = [Guid]::Empty
+    if (-not [Guid]::TryParse($capacityId, [ref]$parsedGuid)) {
+        Write-Error "-capacityId must be a valid GUID (got '$capacityId'). Use the bare GUID form without braces."
+        return
+    }
+    $capacityId = $parsedGuid.ToString()
 }
 
 
@@ -261,19 +281,22 @@ if (-not $token) {
 }
 $headers = @{ "Authorization" = "Bearer $token"; "Content-Type" = "application/json" }
 
-# Discover capacity
+# Discover capacity (or use pinned capacity when caller supplied -capacityId)
 Write-Host "`n--- Discovering Fabric capacity ---"
-$capsResp = Invoke-RestMethod -Uri "$fabricApi/capacities" -Headers $headers -Method Get
-$capacityId = $null
-foreach ($cap in $capsResp.value) {
-    if ($cap.state -eq "Active" -and -not $capacityId) {
-        $capacityId = $cap.id
-        Write-Host "  Using capacity: $($cap.displayName) ($capacityId)"
+if ($capacityId) {
+    Write-Host "  Using pinned Fabric capacity: $capacityId" -ForegroundColor Cyan
+} else {
+    $capsResp = Invoke-RestMethod -Uri "$fabricApi/capacities" -Headers $headers -Method Get
+    foreach ($cap in $capsResp.value) {
+        if ($cap.state -eq "Active" -and -not $capacityId) {
+            $capacityId = $cap.id
+            Write-Host "  Using capacity: $($cap.displayName) ($capacityId)"
+        }
     }
-}
-if (-not $capacityId) {
-    Write-Error "No active Fabric capacity found."
-    return
+    if (-not $capacityId) {
+        Write-Error "No active Fabric capacity found."
+        return
+    }
 }
 
 # Create workspace
