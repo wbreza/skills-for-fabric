@@ -1,4 +1,4 @@
-# Vally eval config — pilot migration from tests/tests.json (skills-for-fabric)
+# Vally eval config -- pilot migration from tests/tests.json (skills-for-fabric)
 # Source stimuli: tests/tests.json entries "sqldw-consumption-basic-query"
 # and "sqldw-consumption-advanced-query"
 # Pattern: Wallace Breza PR microsoft/GitHub-Copilot-for-Azure#2235 (azure-storage/eval.yaml)
@@ -12,7 +12,7 @@
 
 name: sqldw-consumption-cli-integration-eval
 description: |
-  Integration evaluation for sqldw-consumption-cli — pilot migration of the
+  Integration evaluation for sqldw-consumption-cli -- pilot migration of the
   sqldw-consumption-basic-query and sqldw-consumption-advanced-query smoke
   stimuli into Wallace's eval.yaml shape (skill-invocation + completed +
   output-not-matches + output-contains for expectedResults parity with
@@ -36,7 +36,7 @@ scoring:
   threshold: 0.8
 
 stimuli:
-  # ── sqldw-consumption-basic-query ──
+  # -- sqldw-consumption-basic-query --
   # Source: tests/tests.json (area=sqldw)
   - name: "SQL endpoint basic row count"
     prompt: |
@@ -69,8 +69,23 @@ stimuli:
       - type: output-contains
         config:
           substring: "10,000"
+      - type: token-budget
+        config:
+          max: 500000
+      - type: error-count
+        config:
+          max: 0
+      - type: wall-time
+        config:
+          max: "5m"
+      - type: turn-count
+        config:
+          max: 20
+      - type: tool-call-count
+        config:
+          max: 25
 
-  # ── sqldw-consumption-advanced-query ──
+  # -- sqldw-consumption-advanced-query --
   # Source: tests/tests.json (area=sqldw)
   - name: "SQL endpoint average trip distance by vendor"
     prompt: |
@@ -94,10 +109,22 @@ stimuli:
       - type: output-not-matches
         config:
           pattern: "(?i)fatal error|unhandled exception|stack trace"
-      # expectedResults parity with smoke
-      - type: output-contains
+      # expectedResults parity with smoke -- tolerant of rounding (2.8 or 2.86)
+      - type: output-matches
         config:
-          substring: "2.8"
-      - type: output-contains
+          pattern: "2\\.8[0-9]?"
+      - type: token-budget
         config:
-          substring: "2.86"
+          max: 500000
+      - type: error-count
+        config:
+          max: 0
+      - type: wall-time
+        config:
+          max: "5m"
+      - type: turn-count
+        config:
+          max: 20
+      - type: tool-call-count
+        config:
+          max: 25

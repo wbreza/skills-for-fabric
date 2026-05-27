@@ -5,19 +5,65 @@ Vally `eval.yaml` files migrated from `tests/tests.json` into Wallace's pattern
 
 ## What's here
 
-| Path | Source stimulus (tests.json) | Stimuli count |
-|---|---|---|
-| `dataflows-consumption-list-and-inspect/eval.yaml` | `dataflows-consumption-list-and-inspect` | 1 |
-| `spark-consumption-cli/eval.yaml` | `spark-consumption-livy-sanity` | 1 |
-| `sqldw-consumption-cli/eval.yaml` | `sqldw-consumption-basic-query` + `sqldw-consumption-advanced-query` | 2 |
+| Path | Stimuli | Persona | Notes |
+|---|---|---|---|
+| `dataflows-consumption-cli/` | 1 | consumption | output-matches with word boundaries |
+| `spark-consumption-cli/` | 1 | consumption | 4/5 routing failure (description overlap) |
+| `sqldw-consumption-cli/` | 2 | consumption | basic + advanced query |
+| `eventhouse-consumption-cli/` | 3 | consumption | basic + analytical + routing negative |
+| `eventhouse-authoring-cli/` | 1 | authoring | idempotent create-merge table |
+| `activator-consumption-cli/` | 3 | consumption | list + show + inspect |
+| `activator-authoring-cli/` | 3 | authoring | create + alert + notify |
+| `powerbi-consumption-cli/` | 1 | consumption | DAX query execution |
+| `spark-operations-cli/` | 3 | operations | failed-notebook + pipeline + sessions |
+| `sqldw-operations-cli/` | 1 | operations | slow queries via queryinsights |
+| `eventstream-consumption-cli/` | 3 | consumption | list + inspect + health |
+| `eventstream-authoring-cli/` | 4 | authoring | create + source + filter + deploy |
+| `spark-consumption-cli-isolated/` | 1 | **composition** | same as spark-consumption-cli but isolated skills |
 
-All graders are **built-in Vally** (`skill-invocation`, `completed`,
-`output-not-matches`, `output-contains`). No custom graders.
+**Total: 13 eval.yaml, 27 stimuli** across consumption (14), authoring (9),
+operations (4). All graders are **built-in Vally** (`skill-invocation`,
+`completed`, `output-not-matches`, `output-contains`, `output-matches`,
+`token-budget`, `error-count`). No custom graders.
+
+### Suites (`.vally.yaml`)
+
+| Suite | Contents |
+|---|---|
+| `ci` | Default CI suite -- all evals **except** MSIT-only (12 evals) |
+| `smoke` | Smoke-tier stimuli only (fastest subset, by `tags.tier: smoke`) |
+| `consumption` | Consumption-persona evals (7) |
+| `authoring` | Authoring-persona evals (3) |
+| `operations` | Operations-persona evals -- portable, **excludes MSIT-only** (1: spark-operations-cli) |
+| `composition` | Composition matrix variants (isolated skill loading) |
+| `msit` | MSIT-only evals (require MSSales workspace/warehouse access; opt-in) |
+
+`sqldw-operations-cli` is tagged `scope: msit-only` and lives only in the `msit`
+suite. Default `operations`/`ci` runs work for any tenant; MSIT contributors
+opt in explicitly via `-Suite msit`.
 
 ## How to run locally
 
-> **Today there is NO CI workflow running these.** Automation lands in Phase B+2.
-> Local manual invocation is the only way to exercise them right now.
+### Quick start (wrapper script)
+
+```powershell
+# Run a single skill's eval
+.\tests\run-vally-eval.ps1 -Workspace "skills-for-fabric-test-YYYYMMDD" -Skill eventhouse-consumption-cli -Runs 3
+
+# Run all smoke-tier stimuli
+.\tests\run-vally-eval.ps1 -Workspace "skills-for-fabric-test-YYYYMMDD" -Suite smoke -Runs 1
+
+# Run all evals (expensive!)
+.\tests\run-vally-eval.ps1 -Workspace "skills-for-fabric-test-YYYYMMDD" -Runs 5
+
+# Dry run (stage files only, no tokens spent)
+.\tests\run-vally-eval.ps1 -Workspace "skills-for-fabric-test-YYYYMMDD" -DryRun
+
+# Composition matrix: run spark with only spark-consumption-cli loaded
+.\tests\run-vally-eval.ps1 -Workspace "skills-for-fabric-test-YYYYMMDD" `
+  -Skill spark-consumption-cli-isolated `
+  -SkillDir "skills/spark-consumption-cli" -Runs 5
+```
 
 ### Prerequisites
 
@@ -37,73 +83,95 @@ All graders are **built-in Vally** (`skill-invocation`, `completed`,
    # outputs a workspace name like skills-for-fabric-test-YYYYMMDD-HHmmss
    ```
 
-### Lint (fast, no executor — ~2-3 min cold from `npx`, then cached)
-
-```powershell
-npx --yes @microsoft/vally-cli@0.4.0 lint `
-  --eval tests/evals/spark-consumption-cli/eval.yaml
-```
-
-### Run real eval (spawns `@github/copilot` SDK, costs tokens)
-
-Vally has **no built-in `{{WORKSPACE}}` substitution** today. Stage a substituted
-copy under `tests/.vally-staging/` (gitignored) before invoking:
+### Manual invocation (without wrapper)
 
 ```powershell
 $workspace = "skills-for-fabric-test-YYYYMMDD-HHmmss"
-$src = "tests/evals/spark-consumption-cli/eval.yaml"
-$dst = "tests/.vally-staging/spark-consumption-cli/eval.yaml"
+$src = "tests/evals/eventhouse-consumption-cli/eval.yaml"
+$dst = "tests/.vally-staging/eventhouse-consumption-cli/eval.yaml"
 New-Item -ItemType Directory -Path (Split-Path $dst) -Force | Out-Null
 (Get-Content $src -Raw) -replace '{{WORKSPACE}}', $workspace | `
   Set-Content -Path $dst -Encoding utf8NoBOM
 
-npx --yes @microsoft/vally-cli@0.4.0 eval `
+npx --yes @microsoft/vally-cli@0.5.0 eval `
   --eval-spec $dst `
   --runs 5
 ```
 
-A wrapper script that automates the staging + workspace provisioning is **Phase
-B+1 work** (not in PR #199).
+### Lint only (no tokens)
+
+```powershell
+npx --yes @microsoft/vally-cli@0.5.0 lint `
+  --eval-spec tests/evals/eventhouse-consumption-cli/eval.yaml
+```
+
+## Composition matrix
+
+The `spark-consumption-cli-isolated` eval is the first **composition matrix
+pair**. It runs the same stimulus as `spark-consumption-cli` but with ONLY the
+target skill loaded (via `-SkillDir`), excluding all other skills that
+`.vally.yaml`'s `paths.skills: skills/` would normally load.
+
+**Why**: PR #199 discovered that spark-consumption-cli is mis-routed 4/5 times
+when all 27 skills are loaded. The isolated variant tests whether the routing
+failure is caused by description overlap with spark-authoring-cli.
+
+**How**: The wrapper script's `-SkillDir` param overrides Vally's skill discovery
+root to a directory containing only the target skill.
 
 ## Where results land
 
 `tests/.vally-results/<run-name>/<timestamp>/` (gitignored):
 
-- `results.jsonl` -- one JSON object per trial; each contains `trajectory.events[]`,
-  `trajectory.output`, `gradeResult.details[]` (one entry per grader with
-  `passed`/`score`/`evidence`/`metadata`), and `timestamp`.
-- `eval-results.md` -- human-readable aggregate summary.
+- `results.jsonl` -- one JSON object per trial
+- `eval-results.md` -- human-readable aggregate summary
 
-A real passing run from this pilot lives at
-`tests/.vally-results/outer-loop-dataflows-tenant-fix/2026-05-14T12-48-03-470Z/`
-(5/5 trials, score 100%, ~484s wall-clock, ~178k tokens total).
+### Comparing results across suites/skills
 
-## Repo-level config
+```powershell
+# Compare by skill (default)
+.\tests\compare-vally-results.ps1
 
-`.vally.yaml` at the repo root sets the paths Vally uses:
+# Compare by suite (consumption vs authoring vs operations)
+.\tests\compare-vally-results.ps1 -GroupBy suite
 
-```yaml
-paths:
-  skills:  skills/
-  evals:   tests/evals/
-  results: tests/.vally-results/
-
-suites:
-  ci:
-    description: All evals -- used by CI
-    filter: {}
+# Include all historical runs (not just latest)
+.\tests\compare-vally-results.ps1 -All
 ```
 
-## What's NOT in PR #199 (sequenced for follow-ups)
+Shows per-group: avg score, token usage (in/out/total), wall time, run count,
+and estimated cost. Use to detect regressions or compare efficiency between
+personas.
 
-- **B+1**: `tests/run-vally-eval.ps1` wrapper (Node check + `{{WORKSPACE}}` substitution + workspace provisioning + invocation). Author next 9 eval.yaml across persona triad.
-- **B+2**: `.github/workflows/fabric-vally-nightly.yml` (cron, Node 22 setup, SP login, `vally eval --suite ci`, translate `results.jsonl` to PR #203 dashboard schema, upload artifact).
-- **Phase C**: LLM-judge graders (`type: prompt` + `rubric:`) migrating full-eval `Pass criteria:` prose into machine-graded rubrics.
-- **Phase D**: workload-team ownership via `quality_checker.py` rule + CODEOWNERS routing.
+## Metric threshold graders
+
+All 13 eval.yaml include five metric graders as baseline monitors:
+
+| Grader | Baseline | Per-eval overrides |
+|---|---|---|
+| `token-budget` | **500K tokens** (input + output) | `powerbi-consumption-cli` (1M, DAX exploration), `sqldw-operations-cli` (800K, DMV exploration) |
+| `error-count` | **0** (zero-tolerance) | -- |
+| `wall-time` | **5m** | Spark evals: 7m (Livy session startup overhead) |
+| `turn-count` | **20** | `powerbi-consumption-cli`: 30 |
+| `tool-call-count` | **25** | `powerbi-consumption-cli`: 40 |
+
+These are free/static graders (no LLM cost). Overrides reflect legitimate
+workload weight, not threshold noise -- they were derived from a live 13-eval
+run in 2026-05-25 (see PR #242 results table). The baselines establish a floor
+for Phase B+2 dashboarding and degradation detection; workload teams can adjust
+per-skill overrides via their own PRs (Phase D handoff).
+
+## What's NOT in this PR (sequenced for follow-ups)
+
+- **B+2**: `.github/workflows/fabric-vally-nightly.yml` (cron + Node 22 + SP login + dashboard)
+- **Phase C**: LLM-judge graders (`type: prompt` + `rubric:`)
+- **Phase D**: workload-team ownership (quality_checker rule + CODEOWNERS)
+- **Remaining stimuli**: spark-authoring (8 notebook stimuli), powerbi-authoring, dataflows-authoring, search, agent
 
 ## References
 
-- Vally CLI source: `C:\Repos\evaluate\packages\cli\`
+- Vally CLI on npm: https://www.npmjs.com/package/@microsoft/vally-cli
 - Built-in grader catalog: https://literate-engine-r3wnl4v.pages.github.io/reference/graders/
+- Trajectory format reference: https://literate-engine-r3wnl4v.pages.github.io/reference/trajectory/
 - Wallace's reference PR: microsoft/GitHub-Copilot-for-Azure#2235
-- PR #199 thread: https://github.com/gim-home/skills-for-fabric/pull/199
+- PR #199 (pilot): https://github.com/gim-home/skills-for-fabric/pull/199

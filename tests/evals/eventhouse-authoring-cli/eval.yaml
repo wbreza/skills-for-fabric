@@ -1,0 +1,80 @@
+# Vally eval config -- migrated from tests/tests.json (skills-for-fabric)
+# Source stimulus: eventhouse-authoring-create-table
+# Pattern: Wallace Breza PR microsoft/GitHub-Copilot-for-Azure#2235
+#
+# Known gap: prompts contain {{WORKSPACE}} placeholder substituted at runtime by
+# tests/run-vally-eval.ps1. See tests/evals/README.md for local-run instructions.
+
+name: eventhouse-authoring-cli-integration-eval
+description: |
+  Integration evaluation for eventhouse-authoring-cli -- verifies KQL table
+  creation with idempotent .create-merge pattern and retention policy.
+
+tags:
+  type: integration
+  skill: eventhouse-authoring-cli
+
+environment:
+  skills:
+    - ../../../skills/eventhouse-authoring-cli
+
+config:
+  runs: 5
+  timeout: "10m"
+  executor: copilot-sdk
+  model: claude-sonnet-4.6
+
+scoring:
+  threshold: 0.8
+
+stimuli:
+  # -- eventhouse-authoring-create-table --
+  - name: "Create idempotent KQL table with retention"
+    prompt: |
+      In the {{WORKSPACE}} workspace, I need to create a KQL table in my Fabric
+      Eventhouse to store IoT sensor readings. The table should have columns for
+      Timestamp (datetime), DeviceId (string), Temperature (real), Humidity
+      (real), and Location (string). Create an idempotent KQL table definition
+      with a 30-day retention policy. The script should be safe to re-run. Only
+      use the specified workspace. If not found, report an error. Do NOT search
+      or use any other workspace.
+    tags:
+      type: integration
+      tier: smoke
+      cost: llm
+      area: eventhouse
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - eventhouse-authoring-cli
+          disallowed:
+            - eventhouse-consumption-cli
+      - type: completed
+      - type: output-not-matches
+        config:
+          pattern: "(?i)fatal error|unhandled exception|stack trace"
+      - type: output-matches
+        config:
+          pattern: "(?i)\\.create-merge table"
+      - type: output-matches
+        config:
+          pattern: "(?i)retention"
+      - type: output-matches
+        config:
+          pattern: "(?i)idempotent"
+      - type: token-budget
+        config:
+          max: 500000
+      - type: error-count
+        config:
+          max: 0
+      - type: wall-time
+        config:
+          max: "5m"
+      - type: turn-count
+        config:
+          max: 20
+      - type: tool-call-count
+        config:
+          max: 25

@@ -5,5 +5,60 @@ paths:
 
 suites:
   ci:
-    description: All evals — used by CI
-    filter: {}
+    description: Default CI suite -- excludes MSIT-only evals (see msit suite)
+    filter:
+      tags:
+        skill:
+          - eventhouse-consumption-cli
+          - eventhouse-authoring-cli
+          - activator-consumption-cli
+          - activator-authoring-cli
+          - powerbi-consumption-cli
+          - eventstream-consumption-cli
+          - eventstream-authoring-cli
+          - sqldw-consumption-cli
+          - spark-consumption-cli
+          - spark-consumption-cli-isolated
+          - spark-operations-cli
+          - dataflows-consumption-cli
+  smoke:
+    description: Smoke-tier stimuli only (fastest subset)
+    filter:
+      tags:
+        tier: smoke
+  consumption:
+    description: Consumption-persona evals
+    filter:
+      tags:
+        skill:
+          - eventhouse-consumption-cli
+          - activator-consumption-cli
+          - powerbi-consumption-cli
+          - eventstream-consumption-cli
+          - sqldw-consumption-cli
+          - spark-consumption-cli
+          - dataflows-consumption-cli
+  authoring:
+    description: Authoring-persona evals
+    filter:
+      tags:
+        skill:
+          - eventhouse-authoring-cli
+          - activator-authoring-cli
+          - eventstream-authoring-cli
+  operations:
+    description: Operations-persona evals (portable -- excludes MSIT-only)
+    filter:
+      tags:
+        skill:
+          - spark-operations-cli
+  composition:
+    description: Composition matrix variants (isolated skill loading)
+    filter:
+      tags:
+        type: composition
+  msit:
+    description: MSIT-only evals (require MSSales workspace/warehouse access)
+    filter:
+      tags:
+        scope: msit-only

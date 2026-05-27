@@ -1,0 +1,76 @@
+# Vally eval config -- migrated from tests/tests.json (skills-for-fabric)
+# Source stimulus: powerbi-consumption-basic
+# Pattern: Wallace Breza PR microsoft/GitHub-Copilot-for-Azure#2235
+#
+# Known gap: prompts contain {{WORKSPACE}} placeholder substituted at runtime by
+# tests/run-vally-eval.ps1. See tests/evals/README.md for local-run instructions.
+
+name: powerbi-consumption-cli-integration-eval
+description: |
+  Integration evaluation for powerbi-consumption-cli -- verifies semantic model
+  discovery, metadata inspection, and DAX query execution.
+
+tags:
+  type: integration
+  skill: powerbi-consumption-cli
+
+environment:
+  skills:
+    - ../../../skills/powerbi-consumption-cli
+
+config:
+  runs: 5
+  timeout: "10m"
+  executor: copilot-sdk
+  model: claude-sonnet-4.6
+
+scoring:
+  threshold: 0.8
+
+stimuli:
+  # -- powerbi-consumption-basic --
+  - name: "Semantic model discovery and DAX query"
+    prompt: |
+      Find me a Power BI Semantic model covering NYC Taxi trips in the
+      {{WORKSPACE}} workspace. Show me the 3 measures in the metadata and
+      explain them. Execute a DAX query that tells me: What is the overall
+      average fare amount? Only use the specified workspace. If not found,
+      report an error. Do NOT search or use any other workspace. Avoid using
+      direct Power BI REST API calls.
+    tags:
+      type: integration
+      tier: smoke
+      cost: llm
+      area: powerbi
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - powerbi-consumption-cli
+          disallowed:
+            - sqldw-consumption-cli
+      - type: completed
+      - type: output-not-matches
+        config:
+          pattern: "(?i)fatal error|unhandled exception|stack trace"
+      - type: output-matches
+        config:
+          pattern: "(?i)ExecuteQuery"
+      - type: output-contains
+        config:
+          substring: "17.92"
+      - type: token-budget
+        config:
+          max: 1000000  # DAX semantic-model exploration is inherently larger
+      - type: error-count
+        config:
+          max: 0
+      - type: wall-time
+        config:
+          max: "7m"
+      - type: turn-count
+        config:
+          max: 30
+      - type: tool-call-count
+        config:
+          max: 40

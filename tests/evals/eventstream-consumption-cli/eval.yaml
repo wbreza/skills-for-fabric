@@ -1,0 +1,146 @@
+# Vally eval config -- migrated from tests/tests.json (skills-for-fabric)
+# Source stimuli: eventstream-consumption-list, eventstream-consumption-inspect,
+#   eventstream-consumption-health
+# Pattern: Wallace Breza PR microsoft/GitHub-Copilot-for-Azure#2235
+#
+# Known gap: prompts contain {{WORKSPACE}} placeholder substituted at runtime by
+# tests/run-vally-eval.ps1. See tests/evals/README.md for local-run instructions.
+#
+# NOTE: These stimuli have no expectedResults in tests.json. Grading relies on
+# skill-invocation routing + completed. Output content is not validated.
+
+name: eventstream-consumption-cli-integration-eval
+description: |
+  Integration evaluation for eventstream-consumption-cli -- verifies listing,
+  inspecting topology, and checking health of Eventstreams with correct routing.
+
+tags:
+  type: integration
+  skill: eventstream-consumption-cli
+
+environment:
+  skills:
+    - ../../../skills/eventstream-consumption-cli
+
+config:
+  runs: 5
+  timeout: "10m"
+  executor: copilot-sdk
+  model: claude-sonnet-4.6
+
+scoring:
+  threshold: 0.8
+
+stimuli:
+  # -- eventstream-consumption-list --
+  - name: "List Eventstreams in workspace"
+    prompt: |
+      List all Eventstreams in my {{WORKSPACE}} workspace. Only use the
+      specified workspace. If not found, report an error. Do NOT search or use
+      any other workspace.
+    tags:
+      type: integration
+      tier: smoke
+      cost: llm
+      area: eventstream
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - eventstream-consumption-cli
+          disallowed:
+            - eventstream-authoring-cli
+            - eventhouse-consumption-cli
+      - type: completed
+      - type: output-not-matches
+        config:
+          pattern: "(?i)fatal error|unhandled exception|stack trace"
+      - type: token-budget
+        config:
+          max: 500000
+      - type: error-count
+        config:
+          max: 0
+      - type: wall-time
+        config:
+          max: "5m"
+      - type: turn-count
+        config:
+          max: 20
+      - type: tool-call-count
+        config:
+          max: 25
+
+  # -- eventstream-consumption-inspect --
+  - name: "Inspect Eventstream topology"
+    prompt: |
+      Inspect the topology of my sensor-pipeline Eventstream and show me all
+      sources and destinations in my {{WORKSPACE}} workspace. Only use the
+      specified workspace. If not found, report an error. Do NOT search or use
+      any other workspace.
+    tags:
+      type: integration
+      tier: full
+      cost: llm
+      area: eventstream
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - eventstream-consumption-cli
+      - type: completed
+      - type: output-not-matches
+        config:
+          pattern: "(?i)fatal error|unhandled exception|stack trace"
+      - type: token-budget
+        config:
+          max: 500000
+      - type: error-count
+        config:
+          max: 0
+      - type: wall-time
+        config:
+          max: "5m"
+      - type: turn-count
+        config:
+          max: 20
+      - type: tool-call-count
+        config:
+          max: 25
+
+  # -- eventstream-consumption-health --
+  - name: "Check Eventstream retention and throughput"
+    prompt: |
+      Check the retention and throughput settings for my sensor-pipeline
+      Eventstream in my {{WORKSPACE}} workspace. Only use the specified
+      workspace. If not found, report an error. Do NOT search or use any other
+      workspace.
+    tags:
+      type: integration
+      tier: full
+      cost: llm
+      area: eventstream
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - eventstream-consumption-cli
+      - type: completed
+      - type: output-not-matches
+        config:
+          pattern: "(?i)fatal error|unhandled exception|stack trace"
+      - type: token-budget
+        config:
+          max: 500000
+      - type: error-count
+        config:
+          max: 0
+      - type: wall-time
+        config:
+          max: "5m"
+      - type: turn-count
+        config:
+          max: 20
+      - type: tool-call-count
+        config:
+          max: 25

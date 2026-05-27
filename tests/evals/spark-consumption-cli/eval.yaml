@@ -1,4 +1,4 @@
-# Vally eval config — pilot migration from tests/tests.json (skills-for-fabric)
+# Vally eval config -- pilot migration from tests/tests.json (skills-for-fabric)
 # Source stimulus: tests/tests.json entry "spark-consumption-livy-sanity"
 # Pattern: Wallace Breza PR microsoft/GitHub-Copilot-for-Azure#2235 (azure-storage/eval.yaml)
 #
@@ -11,7 +11,7 @@
 
 name: spark-consumption-cli-integration-eval
 description: |
-  Integration evaluation for spark-consumption-cli — pilot migration of the
+  Integration evaluation for spark-consumption-cli -- pilot migration of the
   spark-consumption-livy-sanity smoke stimulus into Wallace's eval.yaml shape
   (skill-invocation + completed + output-not-matches + output-contains for
   expectedResults parity with tests/testFabricSkills.ps1).
@@ -34,7 +34,7 @@ scoring:
   threshold: 0.8
 
 stimuli:
-  # ── spark-consumption-livy-sanity ──
+  # -- spark-consumption-livy-sanity --
   # Source: tests/tests.json (area=spark)
   - name: "Livy session sanity calculation"
     prompt: |
@@ -62,3 +62,18 @@ stimuli:
       - type: output-contains
         config:
           substring: "712"
+      - type: token-budget
+        config:
+          max: 500000
+      - type: error-count
+        config:
+          max: 0
+      - type: wall-time
+        config:
+          max: "7m"
+      - type: turn-count
+        config:
+          max: 20
+      - type: tool-call-count
+        config:
+          max: 25

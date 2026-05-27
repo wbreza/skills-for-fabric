@@ -1,4 +1,4 @@
-# Vally eval config — pilot migration from tests/tests.json (skills-for-fabric)
+# Vally eval config -- pilot migration from tests/tests.json (skills-for-fabric)
 # Source stimulus: tests/tests.json entry "dataflows-consumption-list-and-inspect"
 # Pattern: Wallace Breza PR microsoft/GitHub-Copilot-for-Azure#2235 (azure-storage/eval.yaml)
 #
@@ -11,7 +11,7 @@
 
 name: dataflows-consumption-list-and-inspect-integration-eval
 description: |
-  Integration evaluation for dataflows-consumption-cli — pilot migration of the
+  Integration evaluation for dataflows-consumption-cli -- pilot migration of the
   dataflows-consumption-list-and-inspect smoke stimulus into Wallace's eval.yaml
   shape (skill-invocation + completed + output-not-matches + output-contains for
   expectedResults parity with tests/testFabricSkills.ps1).
@@ -34,7 +34,7 @@ scoring:
   threshold: 0.8
 
 stimuli:
-  # ── dataflows-consumption-list-and-inspect ──
+  # -- dataflows-consumption-list-and-inspect --
   # Source: tests/tests.json (area=dataflows)
   - name: "List dataflows and decode definition"
     prompt: |
@@ -65,9 +65,24 @@ stimuli:
         config:
           pattern: "(?i)fatal error|unhandled exception|stack trace"
       # expectedResults parity with smoke
-      - type: output-contains
+      - type: output-matches
         config:
-          substring: "section Section1"
-      - type: output-contains
+          pattern: "(?i)section\\s+Section1"
+      - type: output-matches
         config:
-          substring: "shared"
+          pattern: "(?i)\\bshared\\b"
+      - type: token-budget
+        config:
+          max: 500000
+      - type: error-count
+        config:
+          max: 0
+      - type: wall-time
+        config:
+          max: "5m"
+      - type: turn-count
+        config:
+          max: 20
+      - type: tool-call-count
+        config:
+          max: 25
