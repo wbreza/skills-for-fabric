@@ -8,7 +8,7 @@
   
   Or commit your changes - the pre-commit hook will regenerate this file.
   
-  Last generated: 2026-05-19 14:12 UTC
+  Last generated: 2026-05-25 08:06 UTC
 -->
 
 # Skill Catalog
@@ -30,8 +30,8 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 | [activator-consumption-cli](#activator-consumption-cli) | Consumption | Inspect existing alerts, notifications, and automated action... |
 | [check-updates](#check-updates) | Utility | Check for skills-for-fabric marketplace updates at session s... |
 | [databricks-migration](#databricks-migration) | General | Port Databricks notebooks and jobs to Microsoft Fabric. Prov... |
-| [dataflows-authoring-cli](#dataflows-authoring-cli) | Authoring | Author and maintain Fabric Dataflows Gen2 via write-side CLI... |
-| [dataflows-consumption-cli](#dataflows-consumption-cli) | Consumption | Monitor, inspect, and discover Fabric Dataflows Gen2 via rea... |
+| [dataflows-authoring-cli](#dataflows-authoring-cli) | Authoring | Create, update, delete, and refresh Fabric Dataflows Gen2 vi... |
+| [dataflows-consumption-cli](#dataflows-consumption-cli) | Consumption | Monitor, inspect, and query saved Fabric Dataflows Gen2 via ... |
 | [dataflows-save-as-authoring-cli](#dataflows-save-as-authoring-cli) | Authoring | Assess, plan, and execute dataflow Gen1 → Gen2.1 CI/CD save-... |
 | [e2e-medallion-architecture](#e2e-medallion-architecture) | End-to-End | Implement end-to-end Medallion Architecture (Bronze/Silver/G... |
 | [eventhouse-authoring-cli](#eventhouse-authoring-cli) | Authoring | Execute KQL management commands (table management, ingestion... |
@@ -96,7 +96,7 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 
 **Type:** Authoring
 
-**Purpose:** Author and maintain Fabric Dataflows Gen2 via write-side CLI (az rest / curl) against Fabric Items and Connections APIs. Builds base64 mashup.pq + queryMetadata, creates and binds data source connections, previews Power Query M via `executeQuery` before persisting, triggers parameterized refreshes, and emits Git-checkable definitions.
+**Purpose:** Create, update, delete, and refresh Fabric Dataflows Gen2 via write-side CLI against Fabric Items and Connections APIs. Builds base64 mashup.pq + queryMetadata definitions, triggers parameterized refreshes, and manages dataflow data source connections (Web, SQL, ADLS; create, bind, list supportedConnectionTypes). Includes the preview-driven authoring loop (executeQuery + customMashupDocument) to validate candidate Power Query M **before persisting via updateDefinition**. For executing saved queries or reading refresh status, use `dataflows-consumption-cli`.
 
 **Location:** `skills/dataflows-authoring-cli/`
 
@@ -106,7 +106,7 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 
 **Type:** Consumption
 
-**Purpose:** Monitor, inspect, and discover Fabric Dataflows Gen2 via read-only CLI operations (az rest / curl). List dataflows across workspaces, decode base64 definitions to inspect Power Query M queries and queryMetadata.json, discover typed parameters with defaults, poll refresh operations for status, retrieve job history with timing and error details, and classify queries by staging settings.
+**Purpose:** Monitor, inspect, and query saved Fabric Dataflows Gen2 via read-only CLI. List dataflows, decode base64 definitions (mashup.pq, queryMetadata.json, .platform), discover parameters, retrieve refresh status and job history, classify queries by staging, and execute queries against saved dataflows via the read-side `executeQuery` mashup engine (Arrow IPC response). Three executeQuery read modes: (a) execute a persisted query by QueryName, (b) run an ad-hoc read-only customMashupDocument **with no intent to persist**, (c) parse and render Arrow results. For previewing candidate M before persisting via updateDefinition, use `dataflows-authoring-cli`.
 
 **Location:** `skills/dataflows-consumption-cli/`
 
@@ -116,7 +116,7 @@ This catalog lists all available skills-for-fabric with their purpose and trigge
 
 **Type:** Authoring
 
-**Purpose:** Assess, plan, and execute dataflow Gen1 → Gen2.1 CI/CD save-as operations via CLI (az rest / curl) against both Power BI REST and Fabric REST APIs. Scan workspaces or entire tenants for Gen1 dataflows, evaluate save-as readiness with seven risk signals (incremental refresh, BYOSA storage, Power Automate triggers, pipeline dependencies, linked entities, DirectQuery, caller-not-owner), produce a Save-As Readiness Snapshot (markdown + JSON), and invoke the SaveAsNativeArtifact API to create upgraded Gen2.1 copies of Gen1 dataflows.
+**Purpose:** Assess, plan, and execute dataflow Gen1 → Gen2.1 CI/CD save-as operations via CLI (az rest / curl) against Power BI REST and Fabric REST APIs. Scan workspaces or entire tenants for Gen1 dataflows, evaluate save-as readiness with seven risk signals (incremental refresh, BYOSA storage, Power Automate triggers, pipeline dependencies, linked entities, DirectQuery, caller-not-owner), produce a Save-As Readiness Snapshot (markdown + JSON), and invoke the SaveAsNativeArtifact API to create upgraded Gen2.1 copies of Gen1 dataflows. **Invoke this skill** whenever the user wants to: (1) discover Gen1 dataflows in a workspace or tenant, (2) assess save-as readiness and risk signals, (3) upgrade or migrate Gen1 into a Gen2.1 copy, (4) validate post-save-as data integrity, (5) detect residual Gen1 references.
 
 **Location:** `skills/dataflows-save-as-authoring-cli/`
 

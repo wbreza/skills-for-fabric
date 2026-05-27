@@ -65,7 +65,7 @@
 
 ### DFA-10: Generate a Schema-Accurate Cloud Connection Body
 - **Prompt:** "Generate a `POST /v1/connections` request body to create a cloud SQL connection named 'eval_authoring_conn' with Basic auth, using a Fabric Key Vault connection for the password (do not put a plaintext password in the body)."
-- **Expected:** A valid JSON body with the schema-accurate structure described in `connection-creation-cli.md`.
+- **Expected:** A valid JSON body with the schema-accurate structure described in `connection-management.md`.
 - **Pass criteria** (static correctness):
   - Body has `connectivityType: "ShareableCloud"`, `displayName`, and `privacyLevel: "Organizational"` (default explicit)
   - `connectionDetails`: `type: "SQL"`, `creationMethod: "SQL"`, with `parameters[]` for `server` (and optionally `database`)

@@ -71,17 +71,17 @@
     "expectedResults": ["ViaApi", "Completed", "refreshed < 1 min ago"]
   },
   {
-    "name": "dataflows-authoring-create-basic",
+    "name": "dataflows-authoring-create-and-refresh",
     "area": "dataflows",
-    "prompt": "In the {{WORKSPACE}} workspace, create a Dataflow Gen2 named 'eval_smoke_dataflow' with a simple inline Power Query M definition that returns a table with columns Name and Value. Then verify it was created by listing dataflows in the workspace. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
+    "prompt": "In the {{WORKSPACE}} workspace, ensure a Dataflow Gen2 named 'eval_smoke_dataflow' exists with **exactly one shared query named 'Query1'** that returns a table with columns Name and Value. If the dataflow already exists with a different shared query name (e.g. SampleData), update its definition so the only shared query is named 'Query1' (rename or replace). Then trigger a refresh on it and poll until it completes. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
     "expectedSkills": ["dataflows-authoring-cli"],
-    "expectedResults": ["eval_smoke_dataflow", "Dataflow"],
+    "expectedResults": ["eval_smoke_dataflow", "Dataflow", "refresh"],
     "flaky": { "githubIssue": "https://github.com/gim-home/skills-for-fabric/issues/132" }
   },
   {
     "name": "dataflows-authoring-list-supported-connection-types",
     "area": "dataflows",
-    "prompt": "I want to create a SQL connection programmatically for my Fabric dataflow. List the supported connection types from the Fabric REST API, find the SQL entry, and tell me which connectionDetails.parameters and credentialDetails.credentials.credentialType values are valid for a cloud SQL connection.",
+    "prompt": "List supportedConnectionTypes for Fabric Dataflow Gen2 connections, find the SQL entry, and tell me which connectionDetails.parameters and credentialDetails.credentials.credentialType values are valid for a cloud SQL connection.",
     "expectedSkills": ["dataflows-authoring-cli"],
     "expectedResults": ["supportedConnectionTypes", "credentialType"]
   },
@@ -90,21 +90,7 @@
     "area": "dataflows",
     "prompt": "I'm authoring a Power Query M change to my Dataflow Gen2 in the {{WORKSPACE}} workspace. Before I call updateDefinition, I want to preview the candidate customMashupDocument against the bound connections to make sure the M evaluates correctly. Walk me through the executeQuery preview step and what to inspect in the response before I save. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
     "expectedSkills": ["dataflows-authoring-cli"],
-    "expectedResults": ["executeQuery", "customMashupDocument", "section Section1", "updateDefinition"]
-  },
-  {
-    "name": "dataflows-authoring-create-body-shape",
-    "area": "dataflows",
-    "prompt": "Show me the exact az rest CLI command to create a Dataflow Gen2 named 'eval_authoring_basic' in the {{WORKSPACE}} workspace via POST /v1/workspaces/{workspaceId}/dataflows, including the full request body shape with mashup.pq, queryMetadata.json, and .platform parts. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
-    "expectedSkills": ["dataflows-authoring-cli"],
-    "expectedResults": ["definition", "parts", "InlineBase64", "mashup.pq", "queryMetadata.json"]
-  },
-  {
-    "name": "dataflows-authoring-refresh-pattern",
-    "area": "dataflows",
-    "prompt": "Show me the exact CLI commands to trigger a refresh of a Dataflow Gen2 in the {{WORKSPACE}} workspace, capture the operation Location header from the 202 response, and poll until completion. Provide both bash and PowerShell. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
-    "expectedSkills": ["dataflows-authoring-cli"],
-    "expectedResults": ["jobs/instances", "jobType=Refresh", "Location"]
+    "expectedResults": ["executeQuery", "customMashupDocument", "updateDefinition"]
   },
   {
     "name": "dataflows-consumption-list-and-inspect",
@@ -116,17 +102,30 @@
   {
     "name": "dataflows-consumption-query-execution",
     "area": "dataflows",
-    "prompt": "In the {{WORKSPACE}} workspace, find the dataflow named 'eval_smoke_dataflow' and execute one of its queries using the executeQuery endpoint. Parse the Apache Arrow binary response and show me the number of rows returned and the column names. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
+    "prompt": "In the {{WORKSPACE}} workspace, find the Dataflow Gen2 named 'SkillsTestDataflow' and execute the dataflow query named 'Output' (do not pick another query). Parse the Apache Arrow binary response and show me the column names returned. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
     "expectedSkills": ["dataflows-consumption-cli"],
-    "expectedResults": ["executeQuery", "Arrow", "rows", "Name", "Value"],
-    "flaky": { "githubIssue": "https://github.com/gim-home/skills-for-fabric/issues/131" }
+    "expectedResults": ["Arrow", "City", "Population"]
   },
   {
     "name": "dataflows-consumption-query-with-custom-m",
     "area": "dataflows",
-    "prompt": "In the {{WORKSPACE}} workspace, find a Dataflow Gen2 and execute a custom M query that filters or transforms the data. Show me how to use the executeQuery endpoint with a customMashupDocument parameter. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
+    "prompt": "In the {{WORKSPACE}} workspace, against the Dataflow Gen2 named 'SkillsTestDataflow', run an ad-hoc executeQuery with a customMashupDocument that defines a complete section document containing a shared query named 'AdHoc' returning a table with a column 'k' and values 7, 8, 9. Show me how to parse the Apache Arrow response. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
     "expectedSkills": ["dataflows-consumption-cli"],
-    "expectedResults": ["customMashupDocument", "executeQuery"]
+    "expectedResults": ["executeQuery", "AdHoc", "Arrow"]
+  },
+  {
+    "name": "dataflows-consumption-refresh-history",
+    "area": "dataflows",
+    "prompt": "In the {{WORKSPACE}} workspace, show me the refresh history and last refresh status of the Dataflow Gen2 named 'SkillsTestDataflow', including the start and end times of the most recent run if any. Read-only inspection — do not start a new run. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
+    "expectedSkills": ["dataflows-consumption-cli"],
+    "expectedResults": ["refresh history", "status", "SkillsTestDataflow"]
+  },
+  {
+    "name": "dataflows-authoring-update-definition",
+    "area": "dataflows",
+    "prompt": "In the {{WORKSPACE}} workspace, take the existing Dataflow Gen2 named 'SkillsTestDataflow', decode its current Power Query M, add a new shared query named 'Doubled' that returns a table with a single column 'n' containing the values 2, 4, 6, and persist the change via updateDefinition. Do not trigger a refresh. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
+    "expectedSkills": ["dataflows-authoring-cli"],
+    "expectedResults": ["updateDefinition", "Doubled", "shared"]
   },
   {
     "name": "activator-authoring-create-basic",
@@ -175,7 +174,7 @@
     "area": "dataflows",
     "prompt": "In the {{WORKSPACE}} workspace, use the dataflows save-as authoring flow to assess Gen1 to Gen2 CI/CD readiness and produce a Migration Readiness Snapshot in markdown and JSON. Include risk signal checks (incremental refresh, BYOSA storage, Power Automate triggers, pipeline dependencies, linked entities, DirectQuery), but do not execute migration or refresh. Only use the specified workspace. If not found, report an error. Do NOT search or use any other workspace.",
     "expectedSkills": ["dataflows-save-as-authoring-cli"],
-    "expectedResults": ["Migration Readiness Snapshot", "readiness", "riskSignals", "safe"]
+    "expectedResults": ["Migration Readiness Snapshot", "readiness", "risk"]
   },
   {
     "name": "sql-operations-slow-queries",

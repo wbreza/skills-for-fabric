@@ -67,7 +67,7 @@ az rest --method post \
 
 ### Preview Before Save (executeQuery)
 
-Preview a candidate Power Query M document against the dataflow's bound connections **before** persisting via `updateDefinition`. Surfaces syntax / source / credential errors at authoring time. Full bootstrap branch + auto-wrap rule + Arrow handling: [mashup-preview-cli.md](mashup-preview-cli.md). Full recipe + Arrow → CSV: [dataflows-consumption-cli § Query Evaluation](../../dataflows-consumption-cli/SKILL.md#query-evaluation).
+Preview a candidate Power Query M document against the dataflow's bound connections **before** persisting via `updateDefinition`. Surfaces syntax / source / credential errors at authoring time. Full bootstrap branch + auto-wrap rule + Arrow handling: [mashup-preview.md](mashup-preview.md). Full recipe + Arrow → CSV: [dataflows-consumption-cli § Query Evaluation](../../dataflows-consumption-cli/SKILL.md#query-evaluation).
 
 ```bash
 # customMashupDocument MUST be a complete `section Section1; ... shared X = ...;` doc.
@@ -102,7 +102,7 @@ fi
 echo "✓ Preview OK — $(wc -c < preview.arrow) bytes captured."
 ```
 
-> **Bootstrap (new credentialed dataflow)**: bind connections via a minimal `updateDefinition` save **before** previewing credentialed M — [mashup-preview-cli.md § Bootstrap branch](mashup-preview-cli.md#bootstrap-branch--new-dataflow--new-credentialed-source).
+> **Bootstrap (new credentialed dataflow)**: bind connections via a minimal `updateDefinition` save **before** previewing credentialed M — [mashup-preview.md § Bootstrap branch](mashup-preview.md#bootstrap-branch--new-dataflow--new-credentialed-source).
 
 ### Update Definition
 
@@ -410,7 +410,7 @@ Fabric returns **two different status enums** depending on which endpoint you po
 
 ## Connection Creation Quick Patterns
 
-For the full decision tree, schemas per credential type, and pitfalls, see [connection-creation-cli.md](connection-creation-cli.md).
+For the full decision tree, schemas per credential type, and pitfalls, see [connection-management.md](connection-management.md).
 
 **List supported connection types** (always do this before `POST /v1/connections`):
 ```bash
@@ -512,10 +512,15 @@ The endpoint lives on the Power BI control plane (not on `api.fabric.microsoft.c
 ```bash
 CONN_ID="<connectionId>"
 PBI_RESOURCE="https://analysis.windows.net/powerbi/api"
+
+# Use the LIST endpoint and filter by `id`. The per-id route
+# (.../gatewayClusterDatasources/$CONN_ID) returns PowerBIEntityNotFound for
+# cloud connections; list+filter is the supported pattern. Newly-created
+# connections may take a few seconds to surface here — retry if empty.
 CLUSTER_ID=$(az rest --method get \
   --resource "$PBI_RESOURCE" \
-  --url "https://api.powerbi.com/v2.0/myorg/me/gatewayClusterDatasources/$CONN_ID" \
-  --query "clusterId" --output tsv)
+  --url "https://api.powerbi.com/v2.0/myorg/me/gatewayClusterDatasources" \
+  --query "value[?id=='$CONN_ID'] | [0].clusterId" --output tsv)
 ```
 
 **Extract queryMetadata.json from definition**:

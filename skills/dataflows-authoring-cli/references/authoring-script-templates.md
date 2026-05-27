@@ -237,11 +237,98 @@ if [[ "${2:-}" == "--upload" ]]; then
 fi
 ```
 
+### PowerShell — Read-Modify-Write Dataflow Definition
+
+PowerShell port of the bash template above. Same Discover → Formulate → Execute → Verify shape as [SKILL.md § Workflow B](../SKILL.md#b-modify-an-existing-dataflow).
+
+> **Verbatim-string trap (PowerShell only)** — once you base64-decode `queryMetadata.json` and `.platform`, the result is **already a JSON-formatted string**. Do **not** pipe it through `ConvertFrom-Json | ConvertTo-Json` if you are not modifying it: that re-quotes the entire JSON document as a single string literal and the server rejects the part with `400 InvalidDefinitionParts / InvalidPlatformFile`. Treat unchanged parts as opaque text and base64 them verbatim. If you *do* mutate one, mutate the deserialized object then `ConvertTo-Json -Depth 10 -Compress` **once** before re-encoding.
+
+```powershell
+#Requires -Version 5.1
+param(
+  [Parameter(Mandatory)][string]$WorkspaceId,
+  [Parameter(Mandatory)][string]$DataflowId,
+  [string]$WorkDir = (Join-Path $env:TEMP "_df_work")
+)
+$ErrorActionPreference = 'Stop'
+$null = az account show 2>$null
+if ($LASTEXITCODE -ne 0) { Write-Error "Not logged in. Run: az login"; exit 1 }
+
+$Resource = "https://api.fabric.microsoft.com"
+$Api = "$Resource/v1"
+New-Item -ItemType Directory -Force -Path $WorkDir | Out-Null
+
+# 1. Discover — getDefinition (handle sync 200 or 202 + LRO).
+#    az rest cannot capture response headers, so we use curl.exe for the initial POST.
+$Token = az account get-access-token --resource $Resource --query accessToken -o tsv
+$HdrFile  = Join-Path $env:TEMP "getdef-hdr.txt"
+$BodyFile = Join-Path $env:TEMP "getdef-body.json"
+$Code = & curl.exe -sS -X POST -H "Authorization: Bearer $Token" -H "Content-Length: 0" `
+  "$Api/workspaces/$WorkspaceId/dataflows/$DataflowId/getDefinition" `
+  -D $HdrFile -o $BodyFile -w "%{http_code}"
+if ($Code -eq "202") {
+  $Location = (Get-Content $HdrFile) -match "^Location:" | ForEach-Object { ($_ -split ":\s*", 2)[1].Trim() }
+  while ($true) {
+    Start-Sleep -Seconds 5
+    $Op = az rest --method get --resource $Resource --url $Location | ConvertFrom-Json
+    if ($Op.status -eq "Succeeded") {
+      $Def = az rest --method get --resource $Resource --url "$Location/result" | ConvertFrom-Json
+      break
+    } elseif ($Op.status -in 'Failed','Cancelled') {
+      Write-Error "getDefinition $($Op.status): $($Op | ConvertTo-Json)"; exit 1
+    }
+  }
+} else {
+  $Def = Get-Content $BodyFile -Raw | ConvertFrom-Json
+}
+Remove-Item $HdrFile, $BodyFile -Force
+
+# 2. Decode all three parts. The decoded strings are already JSON text where applicable;
+#    keep them as raw strings unless you need to mutate them.
+function From-B64([string]$b64) { [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($b64)) }
+function To-B64([string]$s)     { [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($s)) }
+$MashupText   = From-B64 (($Def.definition.parts | Where-Object path -eq "mashup.pq").payload)
+$MetaText     = From-B64 (($Def.definition.parts | Where-Object path -eq "queryMetadata.json").payload)
+$PlatformText = From-B64 (($Def.definition.parts | Where-Object path -eq ".platform").payload)
+
+# Persist a working copy for diffing / editing offline (optional).
+Set-Content -LiteralPath (Join-Path $WorkDir "mashup.pq")          -Value $MashupText   -NoNewline -Encoding UTF8
+Set-Content -LiteralPath (Join-Path $WorkDir "queryMetadata.json") -Value $MetaText     -NoNewline -Encoding UTF8
+Set-Content -LiteralPath (Join-Path $WorkDir ".platform")          -Value $PlatformText -NoNewline -Encoding UTF8
+
+# 3. Formulate — edit mashup.pq. Example: append a Table.SelectRows filter step.
+#    For real changes, read $WorkDir\mashup.pq from disk after editing it externally.
+$NewMashup = $MashupText -replace 'in\s+PromotedHeaders;', @'
+,
+    FilterFirstClass = Table.SelectRows(PromotedHeaders, each [Pclass] = "1")
+in
+    FilterFirstClass;
+'@
+
+# 4. Execute — re-encode all 3 parts (full replacement per SKILL.md MUST DO) and POST.
+$UpdateBody = @{
+  definition = @{
+    parts = @(
+      @{ path = "mashup.pq";          payload = (To-B64 $NewMashup);    payloadType = "InlineBase64" }
+      @{ path = "queryMetadata.json"; payload = (To-B64 $MetaText);     payloadType = "InlineBase64" }
+      @{ path = ".platform";          payload = (To-B64 $PlatformText); payloadType = "InlineBase64" }
+    )
+  }
+}
+$UpdateFile = Join-Path $env:TEMP "df-update-body.json"
+[IO.File]::WriteAllText($UpdateFile, ($UpdateBody | ConvertTo-Json -Depth 10 -Compress), [Text.UTF8Encoding]::new($false))
+az rest --method post --resource $Resource `
+  --url "$Api/workspaces/$WorkspaceId/dataflows/$DataflowId/updateDefinition?updateMetadata=true" `
+  --headers "Content-Type=application/json" --body "@$UpdateFile"
+Remove-Item $UpdateFile -Force
+Write-Host "✓ Definition updated"
+```
+
 ### Bash — Author + Preview + Save Loop (executeQuery → updateDefinition)
 
 Author a Power Query M change, preview it via `executeQuery` against the dataflow's bound connections, and only call `updateDefinition` if the preview succeeds. Catches M syntax / schema / credential errors at authoring time, before refresh. Includes `Table.FirstN` cap on the preview only — the persisted mashup omits the cap.
 
-For the bootstrap branch (new credentialed dataflow needing initial connection binding), see [mashup-preview-cli.md § Bootstrap branch](mashup-preview-cli.md#bootstrap-branch--new-dataflow--new-credentialed-source).
+For the bootstrap branch (new credentialed dataflow needing initial connection binding), see [mashup-preview.md § Bootstrap branch](mashup-preview.md#bootstrap-branch--new-dataflow--new-credentialed-source).
 
 ```bash
 #!/usr/bin/env bash
@@ -1067,15 +1154,18 @@ PLATFORM_B64=$(echo "$DEF" | jq -r '.definition.parts[] | select(.path==".platfo
 # Step 2: Get ClusterIds for all connections
 # Endpoint is on the Power BI control plane (not api.fabric.microsoft.com) and the
 # response field is `clusterId` (camelCase). Use the Power BI token audience.
+# IMPORTANT: list the user's gateway-cluster datasources and filter by `id` — the
+# per-id route (gatewayClusterDatasources/$id) returns PowerBIEntityNotFound for
+# cloud connections. List once; reuse across all conn ids.
 echo "Step 2: Retrieving ClusterIds..."
 PBI_RESOURCE="https://analysis.windows.net/powerbi/api"
 declare -A CLUSTER_IDS
+DS_LIST=$(az rest --method get --resource "$PBI_RESOURCE" \
+  --url "https://api.powerbi.com/v2.0/myorg/me/gatewayClusterDatasources")
 for conn_id in "${CONN_IDS[@]}"; do
   echo "  Getting ClusterId for $conn_id..."
-  cluster_id=$(az rest --method get \
-    --resource "$PBI_RESOURCE" \
-    --url "https://api.powerbi.com/v2.0/myorg/me/gatewayClusterDatasources/$conn_id" \
-    --query "clusterId" --output tsv)
+  cluster_id=$(echo "$DS_LIST" | jq -r --arg cid "$conn_id" \
+    '.value[] | select(.id==$cid) | .clusterId' | head -n 1)
   CLUSTER_IDS[$conn_id]="$cluster_id"
   echo "    ClusterId: $cluster_id"
 done
@@ -1243,12 +1333,14 @@ $platformB64 = $result.definition.parts | Where-Object { $_.path -eq ".platform"
 
 # Step 2: Get ClusterId (Power BI control-plane endpoint; field is `clusterId`)
 # Note: the resource audience here is Power BI, NOT api.fabric.microsoft.com —
-# calling the Fabric audience against this URL returns 404.
+# calling the Fabric audience against this URL returns 404. Use the LIST endpoint
+# and filter by `id`; the per-id route (gatewayClusterDatasources/$ConnectionId)
+# returns PowerBIEntityNotFound for cloud connections.
 Write-Host "Step 2: Retrieving ClusterId for $ConnectionId..."
 $pbiResource = "https://analysis.windows.net/powerbi/api"
-$dsResponse = az rest --method get --resource $pbiResource `
-    --url "https://api.powerbi.com/v2.0/myorg/me/gatewayClusterDatasources/$ConnectionId" | ConvertFrom-Json
-$clusterId = $dsResponse.clusterId
+$dsList = az rest --method get --resource $pbiResource `
+    --url "https://api.powerbi.com/v2.0/myorg/me/gatewayClusterDatasources" | ConvertFrom-Json
+$clusterId = ($dsList.value | Where-Object { $_.id -eq $ConnectionId } | Select-Object -First 1).clusterId
 Write-Host "  ClusterId: $clusterId"
 
 # Step 3: Add connection to queryMetadata.
@@ -1366,7 +1458,7 @@ Write-Host "✅ Connection bound successfully ($survivingConns in queryMetadata.
 
 ## Connection Creation Templates
 
-For schemas, decision tree, credential variants, and pitfalls, see [connection-creation-cli.md](connection-creation-cli.md). The templates below cover the most common case (cloud SQL with Basic auth) and are designed to compose with the existing **Connection Binding** templates above.
+For schemas, decision tree, credential variants, and pitfalls, see [connection-management.md](connection-management.md). The templates below cover the most common case (cloud SQL with Basic auth) and are designed to compose with the existing **Connection Binding** templates above.
 
 ### Bash — Create Cloud SQL Connection (Basic auth)
 
@@ -1539,7 +1631,7 @@ This is the **canonical happy-path** flow for a brand-new dataflow with a creden
 **Preconditions** the script assumes:
 
 - Workspace ID is on a capacity that supports Dataflow Gen2.
-- A connection of the target type exists in the tenant; for cloud-only public sources prefer a `PersonalCloud` connection (see `connection-creation-cli.md  Picking between PersonalCloud and OnPremisesGateway`).
+- A connection of the target type exists in the tenant; for cloud-only public sources prefer a `PersonalCloud` connection (see `connection-management.md  Picking between PersonalCloud and OnPremisesGateway`).
 
 ### PowerShell  E2E Smoke Test
 
@@ -1557,9 +1649,13 @@ $sourceKind  = 'OData'
 $dfName      = "skill-e2e-test-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
 
 # ============== Step 0: ClusterId for the composite connectionId ==============
-$cdr = az rest --method get --resource $pbiResource `
-  --url "https://api.powerbi.com/v2.0/myorg/me/gatewayClusterDatasources/$connId" | ConvertFrom-Json
-$composite = @{ ClusterId = $cdr.clusterId; DatasourceId = $connId } | ConvertTo-Json -Compress
+# List the user's gateway-cluster datasources and filter by `id`. The per-id
+# route (.../gatewayClusterDatasources/$connId) returns PowerBIEntityNotFound
+# for cloud connections.
+$dsList = az rest --method get --resource $pbiResource `
+  --url "https://api.powerbi.com/v2.0/myorg/me/gatewayClusterDatasources" | ConvertFrom-Json
+$clusterId = ($dsList.value | Where-Object { $_.id -eq $connId } | Select-Object -First 1).clusterId
+$composite = @{ ClusterId = $clusterId; DatasourceId = $connId } | ConvertTo-Json -Compress
 
 # ============== Step 1: Create dataflow ==============
 $logicalId = [guid]::NewGuid().ToString()

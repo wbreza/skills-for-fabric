@@ -1,18 +1,21 @@
 ---
 name: dataflows-authoring-cli
 description: >
-  Author and maintain Fabric Dataflows Gen2 via write-side CLI (az rest / curl) against Fabric
-  Items and Connections APIs. Builds base64 mashup.pq + queryMetadata, creates and binds data
-  source connections, previews Power Query M via `executeQuery` before persisting, triggers
-  parameterized refreshes, and emits Git-checkable definitions. Use when the user wants to:
-  (1) create or modify a Dataflow Gen2, (2) preview M before `updateDefinition`, (3) launch or
-  trigger a refresh, (4) create or bind a connection, (5) discover supportedConnectionTypes,
-  (6) round-trip a definition for CI/CD, (7) delete a dataflow. Triggers: "create dataflow",
-  "author dataflow", "Power Query M", "preview mashup before save",
-  "preview customMashupDocument", "Power Query M before updateDefinition",
-  "executeQuery before updateDefinition", "author-preview-save loop",
-  "trigger dataflow refresh", "bind connection", "create connection",
-  "supportedConnectionTypes", "list supported connection types", "dataflow CI/CD".
+  Create, update, delete, and refresh Fabric Dataflows Gen2 via write-side CLI
+  against Fabric Items and Connections APIs. Builds base64 mashup.pq +
+  queryMetadata definitions, triggers parameterized refreshes, and manages
+  dataflow data source connections (Web, SQL, ADLS; create, bind, list
+  supportedConnectionTypes). Includes the preview-driven authoring loop
+  (executeQuery + customMashupDocument) to validate candidate Power Query M
+  **before persisting via updateDefinition**. For executing saved queries or
+  reading refresh status, use `dataflows-consumption-cli`.
+  Triggers: "create dataflow", "update dataflow", "delete dataflow",
+  "trigger dataflow refresh", "refresh dataflow", "preview Power Query M",
+  "preview mashup", "preview before updateDefinition", "preview before save",
+  "test M before save", "iterate dataflow M",
+  "create Fabric data source connection", "create dataflow connection",
+  "bind connection", "list supportedConnectionTypes",
+  "dataflow CI/CD", "author dataflow".
 ---
 
 > **Update Check — ONCE PER SESSION (mandatory)**
@@ -25,56 +28,45 @@ description: >
 > 1. To find the workspace details (including its ID) from workspace name: list all workspaces and, then, use JMESPath filtering
 > 2. To find the item details (including its ID) from workspace ID, item type, and item name: list all items of that type in that workspace and, then, use JMESPath filtering
 
-# Dataflows Gen2 — Authoring via CLI
+# dataflows-authoring-cli — Dataflows Gen2 Authoring via CLI
 
 ## Table of Contents
 
-| Task | Reference | Notes |
-|---|---|---|
-| Finding Workspaces and Items in Fabric | [COMMON-CLI.md § Finding Workspaces and Items in Fabric](../../common/COMMON-CLI.md#finding-workspaces-and-items-in-fabric) | **Mandatory** — *READ link first* [needed for finding workspace id by its name or item id by its name, item type, and workspace id] |
-| Fabric Topology & Key Concepts | [COMMON-CORE.md § Fabric Topology & Key Concepts](../../common/COMMON-CORE.md#fabric-topology--key-concepts) ||
-| Environment URLs | [COMMON-CORE.md § Environment URLs](../../common/COMMON-CORE.md#environment-urls) ||
-| Authentication & Token Acquisition | [COMMON-CORE.md § Authentication & Token Acquisition](../../common/COMMON-CORE.md#authentication--token-acquisition) | Wrong audience = 401; read before any auth issue |
-| Core Control-Plane REST APIs | [COMMON-CORE.md § Core Control-Plane REST APIs](../../common/COMMON-CORE.md#core-control-plane-rest-apis) | Includes pagination, LRO polling, and rate-limiting patterns |
-| Definition Envelope | [ITEM-DEFINITIONS-CORE.md § Definition Envelope](../../common/ITEM-DEFINITIONS-CORE.md#definition-envelope) | Definition payload structure |
-| Per-Item-Type Definitions | [ITEM-DEFINITIONS-CORE.md § Per-Item-Type Definitions](../../common/ITEM-DEFINITIONS-CORE.md#per-item-type-definitions) | Support matrix, decoded content, part paths — [REST specs](../../common/COMMON-CORE.md#item-creation), [CLI recipes](../../common/COMMON-CLI.md#item-crud-operations) |
-| Job Execution | [COMMON-CORE.md § Job Execution](../../common/COMMON-CORE.md#job-execution) ||
-| Tool Selection Rationale | [COMMON-CLI.md § Tool Selection Rationale](../../common/COMMON-CLI.md#tool-selection-rationale) ||
-| Authentication Recipes | [COMMON-CLI.md § Authentication Recipes](../../common/COMMON-CLI.md#authentication-recipes) | `az login` flows and token acquisition |
-| Fabric Control-Plane API via `az rest` | [COMMON-CLI.md § Fabric Control-Plane API via az rest](../../common/COMMON-CLI.md#fabric-control-plane-api-via-az-rest) | **Always pass `--resource`**; includes pagination and LRO helpers |
-| Item CRUD Operations | [COMMON-CLI.md § Item CRUD Operations](../../common/COMMON-CLI.md#item-crud-operations) | Create, get/update definition, delete patterns |
-| Job Execution (CLI) | [COMMON-CLI.md § Job Execution](../../common/COMMON-CLI.md#job-execution) ||
-| Gotchas & Troubleshooting (CLI-Specific) | [COMMON-CLI.md § Gotchas & Troubleshooting (CLI-Specific)](../../common/COMMON-CLI.md#gotchas--troubleshooting-cli-specific) | `az rest` audience, shell escaping, token expiry |
-| Quick Reference | [COMMON-CLI.md § Quick Reference](../../common/COMMON-CLI.md#quick-reference) | `az rest` template + token audience/tool matrix |
-| Authoring Capability Matrix | [DATAFLOWS-AUTHORING-CORE.md § Authoring Capability Matrix](../../common/DATAFLOWS-AUTHORING-CORE.md#authoring-capability-matrix) | Full CRUD lifecycle, parameterized refresh, Git CI/CD |
-| Dataflow Definition Structure | [DATAFLOWS-AUTHORING-CORE.md § Dataflow Definition Structure](../../common/DATAFLOWS-AUTHORING-CORE.md#dataflow-definition-structure) | **Read first** — 3-part definition: queryMetadata.json, mashup.pq, .platform |
-| REST API Surface (Authoring) | [DATAFLOWS-AUTHORING-CORE.md § REST API Surface](../../common/DATAFLOWS-AUTHORING-CORE.md#rest-api-surface-authoring) | Create, getDefinition, updateDefinition, delete, run job |
-| Power Query M Code Structure | [DATAFLOWS-AUTHORING-CORE.md § Power Query M Code Structure](../../common/DATAFLOWS-AUTHORING-CORE.md#power-query-m-code-structure) | Section documents, multiple queries, parameters, fast copy |
-| Connection Model | [DATAFLOWS-AUTHORING-CORE.md § Connection Model](../../common/DATAFLOWS-AUTHORING-CORE.md#connection-model) | Connection kinds, path patterns, connectionId requirements |
-| Connection Binding Quick Patterns | [authoring-cli-quickref.md § Connection Binding Quick Patterns](references/authoring-cli-quickref.md#connection-binding-quick-patterns) | Bind connections to dataflows; get ClusterId; update queryMetadata |
-| Connection Binding Templates | [authoring-script-templates.md § Connection Binding Templates](references/authoring-script-templates.md#connection-binding-templates) | End-to-end Bash/PowerShell bind scripts |
-| Connection Creation Decision Tree | [connection-creation-cli.md § Decision Tree](references/connection-creation-cli.md#decision-tree) | When to call `supportedConnectionTypes`, `POST /v1/connections`, then bind |
-| Supported Connection Types & Credentials | [connection-creation-cli.md § Step 1 — List Supported Connection Types](references/connection-creation-cli.md#step-1--list-supported-connection-types) | **Always call before create** — discover required parameters and credential types |
-| Create Connection Bodies & Credential Schemas | [connection-creation-cli.md § Step 2 — Create Connection (Cloud)](references/connection-creation-cli.md#step-2--create-connection-cloud) | Schema-accurate `POST /v1/connections` bodies for Cloud and VNet; `passwordReference` Key Vault pattern |
-| Mashup Preview / Author-Time Query Evaluation | [mashup-preview-cli.md](references/mashup-preview-cli.md) | **Preview candidate M via `executeQuery` before `updateDefinition`** — bootstrap branch, auto-wrap rule, hard avoid for unbounded preview |
-| Query Evaluation Recipe | [dataflows-consumption-cli § Query Evaluation](../dataflows-consumption-cli/SKILL.md#query-evaluation) | Full `az rest` recipe + Apache Arrow → CSV/pandas; called from the authoring preview loop |
-| Job Execution Patterns | [DATAFLOWS-AUTHORING-CORE.md § Job Execution Patterns](../../common/DATAFLOWS-AUTHORING-CORE.md#job-execution-patterns) | Trigger refresh, LRO polling, parameterized refresh |
-| ALM / Git Integration | [DATAFLOWS-AUTHORING-CORE.md § ALM / Git Integration](../../common/DATAFLOWS-AUTHORING-CORE.md#alm--git-integration) | Export/import, CI/CD pipeline, cross-environment overrides |
-| Gotchas and Troubleshooting | [DATAFLOWS-AUTHORING-CORE.md § Gotchas and Troubleshooting](../../common/DATAFLOWS-AUTHORING-CORE.md#gotchas-and-troubleshooting) | 15-row issue/cause/resolution table |
-| Quick Reference: Authoring Decision Guide | [DATAFLOWS-AUTHORING-CORE.md § Quick Reference](../../common/DATAFLOWS-AUTHORING-CORE.md#quick-reference-authoring-decision-guide) | Scenario → recommended approach lookup |
-| Core Authoring via CLI | [authoring-cli-quickref.md § Core Authoring via CLI](references/authoring-cli-quickref.md#core-authoring-via-cli) | Create, get/update definition, delete, refresh `az rest` one-liners |
-| Base64 Encoding Helpers | [authoring-cli-quickref.md § Base64 Encoding Helpers](references/authoring-cli-quickref.md#base64-encoding-helpers) | Encode/decode definition parts in bash and PowerShell |
-| Definition Manipulation | [authoring-cli-quickref.md § Definition Manipulation Patterns](references/authoring-cli-quickref.md#definition-manipulation-patterns) | Read-modify-write workflow for definitions |
-| Bash Templates | [authoring-script-templates.md § Bash Templates](references/authoring-script-templates.md#bash-templates) | Create dataflow, read-modify-write, refresh with LRO, CI/CD export/import |
-| PowerShell Templates | [authoring-script-templates.md § PowerShell Templates](references/authoring-script-templates.md#powershell-templates) | Create dataflow, trigger refresh with polling |
-| **End-to-End Smoke Test** | [authoring-script-templates.md § End-to-End Smoke Test](references/authoring-script-templates.md#end-to-end-smoke-test--create--bootstrap--preview--update--refresh) | **Canonical happy-path** for new dataflow with credentialed source: create → bootstrap save → preview → update → refresh. Live-validated. |
-| Status Enum Reference | [authoring-cli-quickref.md § Status Enum Reference](references/authoring-cli-quickref.md#status-enum-reference--lro-operation-vs-job-instance) | Which terminal value (`Succeeded` vs `Completed`) to expect when polling — varies by endpoint |
-| PersonalCloud vs OnPremisesGateway | [connection-creation-cli.md § Picking between PersonalCloud and OnPremisesGateway](references/connection-creation-cli.md#picking-between-personalcloud-and-onpremisesgateway-when-both-exist) | Which `connectivityType` to bind when both exist for the same source |
-| Tool Stack | [SKILL.md § Tool Stack](#tool-stack) | `az` CLI + `jq` + `base64`; verify before first op |
-| Connection | [SKILL.md § Connection](#connection) | Workspace/dataflow ID discovery via REST |
-| Agentic Workflows | [SKILL.md § Agentic Workflows](#agentic-workflows) | **Start here** — discover→formulate→execute→verify |
-| Gotchas, Rules, Troubleshooting | [SKILL.md § Gotchas, Rules, Troubleshooting](#gotchas-rules-troubleshooting) | **MUST DO / AVOID / PREFER** checklists |
-| Agent Integration Notes | [authoring-cli-quickref.md § Agent Integration Notes](references/authoring-cli-quickref.md#agent-integration-notes) | Platform-specific tips (Copilot CLI, Claude Code) |
+**This skill (`SKILL.md`)**
+
+| Section | Notes |
+|---|---|
+| [Tool Stack](#tool-stack) | `az` + `jq` + `base64` + `curl` |
+| [Connection](#connection) | Workspace/dataflow ID discovery |
+| [Agentic Workflows](#agentic-workflows) | **Start here.** A: create end-to-end; B: modify existing; C: preview loop |
+| [MUST DO / AVOID / PREFER](#must-do) | Authoring rules |
+| [Troubleshooting](#troubleshooting) | Symptom → fix table |
+| [Examples](#examples) | Runnable bash + PowerShell recipes |
+| [Output Expectations](#output-expectations) | Response conventions |
+
+**References** (in [`references/`](references/))
+
+| File | When to read |
+|---|---|
+| [authoring-cli-quickref.md](references/authoring-cli-quickref.md) | One-liner recipes, status enums, base64 helpers, connection-binding quick patterns |
+| [authoring-script-templates.md](references/authoring-script-templates.md) | Full bash + PowerShell templates; end-to-end smoke test; LRO polling pattern |
+| [connection-management.md](references/connection-management.md) | List/create/inspect connections; `supportedConnectionTypes`; resolve `ClusterId`; ID format cheat sheet |
+| [mashup-preview.md](references/mashup-preview.md) | `executeQuery` contract: bootstrap branch, auto-wrap rule, hard avoid for unbounded preview |
+
+**Common refs** (in [`../../common/`](../../common/))
+
+| File | When to read |
+|---|---|
+| [COMMON-CLI.md](../../common/COMMON-CLI.md) | `az login`, token acquisition, `az rest`, pagination, LRO polling, CLI gotchas. **§ Finding Workspaces and Items in Fabric is mandatory.** |
+| [COMMON-CORE.md](../../common/COMMON-CORE.md) | Fabric topology, environment URLs, authentication, core REST API surface |
+| [ITEM-DEFINITIONS-CORE.md](../../common/ITEM-DEFINITIONS-CORE.md) | Definition envelope; per-item-type payload contracts |
+| [DATAFLOWS-AUTHORING-CORE.md](../../common/DATAFLOWS-AUTHORING-CORE.md) | Authoring capability matrix; 3-part definition structure; M structure; connection model; ALM / Git integration |
+
+**Sister skills**
+
+| Skill | Use for |
+|---|---|
+| [dataflows-consumption-cli](../dataflows-consumption-cli/SKILL.md) | Execute persisted queries; ad-hoc read-only `customMashupDocument` with no intent to persist; Arrow → CSV/pandas conversion; refresh status/history. |
 
 ---
 
@@ -86,8 +78,9 @@ description: >
 | `jq` | Parse and manipulate JSON responses and definition payloads. | Pre-installed or trivial |
 | `base64` | Encode/decode definition parts for the REST API. | Built into bash / `[Convert]::ToBase64String()` in PowerShell |
 | `curl` | Alternative to `az rest` when raw HTTP control is needed. | Pre-installed |
+| `uuidgen` | Generate per-query / per-platform GUIDs for `queryId` and `logicalId` when building a new dataflow definition (Workflow A). | Pre-installed on Linux/macOS; on Windows use PowerShell `[guid]::NewGuid().Guid` or run via WSL |
 
-> **Agent check** — verify `az`, `jq`, and `curl` are available before first operation.
+> **Agent check** — verify `az`, `jq`, and `curl` are available before first operation. `uuidgen` is only needed for Workflow A (Create).
 > For installation and auth setup see [COMMON-CLI.md](../../common/COMMON-CLI.md).
 
 ---
@@ -126,36 +119,86 @@ RESOURCE="https://api.fabric.microsoft.com"
 
 ## Agentic Workflows
 
-### Discover → Formulate → Execute → Verify (with Connection Validation)
+Three workflows cover the typical authoring tasks:
 
-1. **Discover** 
-   - List workspaces, list dataflows, get definition (decode to inspect M code and metadata)
-   - **NEW**: List and validate all connections referenced in the dataflow
-   
-2. **Formulate** 
-   - Create or modify M code (`mashup.pq`), update `queriesMetadata`, prepare all 3 definition parts
-   - **NEW**: Ensure all referenced `connectionId` values exist in your Fabric connection store
+- **[A. Create a New Dataflow End-to-End](#a-create-a-new-dataflow-end-to-end)** — discover/create a connection, create the dataflow, save M + bindings, validate, optionally refresh.
+- **[B. Modify an Existing Dataflow](#b-modify-an-existing-dataflow)** — read-modify-write the definition; the canonical Discover → Formulate → Execute → Verify loop.
+- **[C. Preview-Driven Authoring Loop](#c-preview-driven-authoring-loop)** — iterate on candidate M via `executeQuery` before persisting via `updateDefinition`.
 
-3. **Execute** 
-   - Create or update dataflow via REST API
-   - **NEW**: Pre-refresh validation: check all connectionIds exist before triggering refresh
-   - Optionally trigger refresh
+### A. Create a New Dataflow End-to-End
 
-4. **Verify** 
-   - Poll LRO for completion, get definition again to confirm changes, check refresh status
+Use this when **the dataflow does not yet exist**. Covers the full happy path: discover-or-create a connection, create the dataflow shell, save M + bindings in one `updateDefinition`, validate, optionally refresh.
+
+**Steps:**
+
+1. **List existing connections** and filter by `connectionDetails.type` and the target URL/host — reuse if a match exists (`GET /v1/connections` + JMESPath).
+2. **If no match, create the connection.** First `GET /v1/connections/supportedConnectionTypes` to discover required parameters and supported credential types, then `POST /v1/connections` (sync 201). Body shape and credential schemas: [connection-management.md](references/connection-management.md).
+3. **Resolve `ClusterId` for the composite binding.** `GET https://api.powerbi.com/v2.0/myorg/me/gatewayClusterDatasources` with `--query "value[?id=='$CONN_ID'] | [0].clusterId"`, audience `--resource "https://analysis.windows.net/powerbi/api"` (no trailing slash). The per-id route returns `PowerBIEntityNotFound` for cloud connections. Newly-created connections may take a few seconds to surface — retry on empty. Detail: [connection-management.md § Resolving ClusterId](references/connection-management.md#resolving-clusterid-power-bi-v2).
+4. **Create the dataflow shell.** `POST /v1/workspaces/{ws}/dataflows` with `{"displayName":"…"}` returns sync 201. The `definition` field is optional at create time and can be set in the next step.
+5. **Save M + connection bindings in one call.** `POST /v1/workspaces/{ws}/dataflows/{df}/updateDefinition?updateMetadata=true` with three parts: `mashup.pq` (real `Web.Contents` / `Sql.Database` / …), `queryMetadata.json` (with `connections[]` populated; each `connectionId` is the stringified composite `{"ClusterId":"…","DatasourceId":"…"}`), and `.platform`. Typically returns sync 200; may return 202 + LRO `Location` on large bodies — handle both.
+6. **Verify the binding persisted.** Re-call `getDefinition`, decode `queryMetadata.json`, and confirm `connections[]` is intact. **Do not** use `GET /items/{id}/connections` for verification — that endpoint reflects refresh-materialized state, not the persisted definition, and returns 0 even after a successful bind. See [AVOID](#avoid).
+7. **(Optional) Validate via executeQuery before refresh.** `POST /v1/workspaces/{ws}/dataflows/{df}/executeQuery` with body `{"QueryName":"<shared-member>"}` (top-level, **PascalCase** `QueryName`). See [Workflow C](#c-preview-driven-authoring-loop).
+8. **(Optional) Trigger refresh** to materialize. `POST .../jobs/instances?jobType=Refresh` with body `{"executionData":{"executeOption":"ApplyChangesIfNeeded"}}`. **`ApplyChangesIfNeeded` is required on the first refresh after any definition change** — without it, Fabric refreshes the previously-applied definition. Poll the LRO until `status` is `Completed` (refresh enum) or `Failed`/`Cancelled`.
 
 ```bash
-# Concise skeleton — full templates in references/authoring-script-templates.md
+# Concise skeleton — full runnable bash is Example 1 below.
+# PowerShell + LRO-polled variants: references/authoring-script-templates.md
 
-# 1. Discover — getDefinition (handles 200 or 202/LRO via curl).
-#    Acquire $TOKEN per common/COMMON-CLI.md § Token-in-Variable Pattern (resource = $RESOURCE).
+WS_ID="<workspaceId>"; URL="<source-url>"
+RES="https://api.fabric.microsoft.com"; API="$RES/v1"
+PBI="https://analysis.windows.net/powerbi/api"
+
+# 1. List existing & try reuse
+CONN_ID=$(az rest --method get --resource "$RES" --url "$API/connections" \
+  --query "value[?connectionDetails.type=='Web' && connectionDetails.path=='$URL'] | [0].id" -o tsv)
+
+# 2. Create connection if missing — see connection-management.md for full body
+# 3. List+filter for ClusterId
+CLUSTER_ID=$(az rest --method get --resource "$PBI" \
+  --url "https://api.powerbi.com/v2.0/myorg/me/gatewayClusterDatasources" \
+  --query "value[?id=='$CONN_ID'] | [0].clusterId" -o tsv)
+
+# 4. Empty dataflow shell — sync 201
+SHELL_BODY=$(mktemp --suffix=.json 2>/dev/null || mktemp)
+printf '{"displayName":"my-df"}' > "$SHELL_BODY"
+DF_ID=$(az rest --method post --resource "$RES" \
+  --url "$API/workspaces/$WS_ID/dataflows" \
+  --headers "Content-Type=application/json" \
+  --body "@$SHELL_BODY" --query id -o tsv)
+rm -f "$SHELL_BODY"
+
+# 5. One-shot updateDefinition with real M + connections[] (sync 200 typical)
+#    Body assembly (mashup.pq + queryMetadata.json + .platform, base64-encoded;
+#    queryMetadata.json.connections[].connectionId = composite ClusterId/DatasourceId):
+#    see Example 1 below.
+
+# 6. Verify via getDefinition (NOT GET /items/{id}/connections — see AVOID)
+# 7. (optional) executeQuery — Workflow C
+# 8. (optional) Refresh with executeOption=ApplyChangesIfNeeded — Example 2
+```
+
+> **One-shot vs two-step bind+save.** Steps 4-5 can be one call (default; saves an HTTP round trip) or split into a bootstrap-bind `updateDefinition` followed by a full-M `updateDefinition`. Both work — see [PREFER](#prefer).
+
+### B. Modify an Existing Dataflow
+
+Use this when the dataflow already exists. Canonical Discover → Formulate → Execute → Verify loop. If the dataflow does not yet exist, see [Workflow A](#a-create-a-new-dataflow-end-to-end) instead.
+
+1. **Discover** — list workspaces, list dataflows, `getDefinition` (decode `mashup.pq` and `queryMetadata.json`). Validate all `connections[]` entries via `GET /v1/connections/{id}`.
+2. **Formulate** — modify M, re-encode parts, ensure every referenced `connectionId` exists in the caller's connection store.
+3. **Execute** — `POST .../updateDefinition?updateMetadata=true` with **all 3 parts** (full replacement). Optionally trigger refresh.
+4. **Verify** — re-call `getDefinition` to confirm changes; poll refresh LRO; for refresh failures, isolate M+source via `executeQuery` before re-triggering.
+
+```bash
+# Concise skeleton — full templates: references/authoring-script-templates.md
+# Acquire $TOKEN per common/COMMON-CLI.md § Token-in-Variable Pattern (resource = $RESOURCE).
+RESOURCE="https://api.fabric.microsoft.com"; API="$RESOURCE/v1"
+
+# 1. Discover — getDefinition (handles 200 sync and 202 + LRO via curl)
 HDR=$(mktemp); BODY=$(mktemp)
 CODE=$(curl -sS -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Length: 0" \
   "$API/workspaces/$WS_ID/dataflows/$DF_ID/getDefinition" \
   -D "$HDR" -o "$BODY" -w "%{http_code}")
 if [ "$CODE" = "202" ]; then
-  # Fabric LRO — poll the operation, then GET /result.
-  # See references/authoring-script-templates.md § Fabric LRO Polling Pattern.
   LOC=$(tr -d '\r' < "$HDR" | grep -i "^location:" | awk '{print $2}')
   RETRY=$(tr -d '\r' < "$HDR" | grep -i "^retry-after:" | awk '{print $2}'); RETRY=${RETRY:-5}
   while :; do
@@ -171,46 +214,36 @@ else
 fi
 rm -f "$HDR" "$BODY"
 
-# Decode and validate connections
+# Validate bound connections (connectionId is a composite JSON string — iterate safely)
 QUERY_META=$(echo "$RESULT" | jq -r '.definition.parts[] | select(.path=="queryMetadata.json") | .payload' | base64 -d)
-ALL_CONNECTIONS=$(az rest --method get --resource "$RESOURCE" \
-  --url "https://api.fabric.microsoft.com/v1/connections" --query "value" -o json)
-
-# Safe iteration — connectionId is a composite JSON string containing spaces.
-echo "$QUERY_META" | jq -c '.connections[]' | while IFS= read -r conn; do
-  RAW_CONN_ID=$(echo "$conn" | jq -r '.connectionId')
-  DATASOURCE_ID=$(echo "$RAW_CONN_ID" | jq -r '.DatasourceId? // empty' 2>/dev/null)
-  [ -z "$DATASOURCE_ID" ] && DATASOURCE_ID="$RAW_CONN_ID"
-  # ... validate against ALL_CONNECTIONS ...
+echo "$QUERY_META" | jq -c '.connections[]?' | while IFS= read -r conn; do
+  RAW=$(echo "$conn" | jq -r '.connectionId')
+  DATASOURCE_ID=$(echo "$RAW" | jq -r '.DatasourceId? // empty' 2>/dev/null)
+  [ -z "$DATASOURCE_ID" ] && DATASOURCE_ID="$RAW"
+  # GET /v1/connections/$DATASOURCE_ID to confirm access
 done
 
-# 2. Formulate — edit M, re-encode, build JSON payload
-
-# 3. Execute — updateDefinition (always use --body "@<file>", never inline)
-az rest --method post --resource "$RESOURCE" \
-  --url "$API/workspaces/$WS_ID/dataflows/$DF_ID/updateDefinition?updateMetadata=true" \
-  --body "@definition.json"
-
+# 2-3. Formulate & Execute — see Example 3
 # 4. Verify — trigger refresh via curl (az rest cannot capture Location header).
-#    See references/authoring-script-templates.md for full LRO polling.
+#    Full LRO polling: references/authoring-script-templates.md.
 ```
 
-> Full end-to-end templates (with getDefinition LRO handling, connection validation, and refresh polling): [authoring-script-templates.md](references/authoring-script-templates.md).
+### C. Preview-Driven Authoring Loop (pre-save executeQuery — see [mashup-preview.md](references/mashup-preview.md))
 
-### Preview-Driven Authoring Loop (executeQuery → updateDefinition)
+When the change touches Power Query M (new query, edited mashup, new source, changed parameters), preview the candidate `customMashupDocument` against the dataflow's bound connections **before** persisting. Catches syntax, schema, and credential errors at authoring time. Full prerequisites, bootstrap branch, auto-wrap rule, hard-avoid for unbounded preview, and Apache Arrow handling: [mashup-preview.md](references/mashup-preview.md).
 
-When the change touches Power Query M (new query, edited mashup, new source, changed parameters), preview the candidate `customMashupDocument` against the dataflow's bound connections **before** persisting. Catches syntax, schema, and credential errors at authoring time instead of at refresh time. Full prerequisites, bootstrap branch (for new credentialed dataflows), auto-wrap rule, hard-avoid for unbounded preview, and Apache Arrow handling: [mashup-preview-cli.md](references/mashup-preview-cli.md).
+> **Intent split.** This workflow is for the *pre-save* intent. To execute a **saved** query (`QueryName` only) or run an **ad-hoc read-only** `customMashupDocument` with no intent to persist, use [`dataflows-consumption-cli`](../dataflows-consumption-cli/SKILL.md#query-evaluation). `mashup-preview.md` is the shared API reference for both intents.
 
-Minimal ordered skeleton:
+Minimal ordered steps:
 
-1. **Locate or create dataflow shell** (`POST /v1/workspaces/{ws}/dataflows` with `{"displayName":"…"}` — `definition` optional on the workload-specific create path).
-2. **Ensure connections are created and bound** — for new credentialed sources, do a minimal `updateDefinition` with `queryMetadata.json connections[]` first (bootstrap save).
-3. **Compose the candidate `customMashupDocument`** as a complete `section Section1; ...` document. `QueryName` must match a `shared` member in the document.
-4. **Preview**: `POST /v1/workspaces/{ws}/dataflows/{df}/executeQuery` with `{"QueryName": "<name>", "customMashupDocument": "<section>"}`. **Pass `--output-file results.arrow`** — `az rest` writes the raw Arrow IPC stream to disk. Recipe + Arrow parsing: [dataflows-consumption-cli § Query Evaluation](../dataflows-consumption-cli/SKILL.md#query-evaluation).
-5. **Detect failures** — `executeQuery` returns raw Apache Arrow IPC bytes via `az rest` (use `--output-file`). Failures are embedded inside the stream as `{"Error":"..."}`; HTTP 200 alone does **not** mean success. Detector pattern (full Python decoder in [dataflows-consumption-cli § Query Evaluation](../dataflows-consumption-cli/SKILL.md#query-evaluation)):
-   - `if grep -q '"Error":"' results.arrow; then ...inspect, adjust M, return to step 4...; fi`
-   - On clean output → proceed.
-6. **Persist** via `updateDefinition` — strip any preview-only `Table.FirstN` / `TOP N` / test-mode parameters from the saved mashup. Verify `queryMetadata.json connections[]` survived the full-replacement write before triggering refresh.
+1. **Locate or create the dataflow shell** — `POST /v1/workspaces/{ws}/dataflows` with `{"displayName":"…"}` (workflow A step 4).
+2. **Ensure connections are bound** — for new credentialed sources, do a minimal `updateDefinition` with `queryMetadata.json connections[]` first (the "bootstrap save"). A `connections[]` array declared only in the initial create payload is **not** yet visible to `executeQuery`.
+3. **Compose the candidate `customMashupDocument`** as a complete `section Section1; ...` document. The request's `QueryName` (top-level, PascalCase) must match a `shared` member in the document.
+4. **Preview** — `POST /v1/workspaces/{ws}/dataflows/{df}/executeQuery` with body `{"QueryName": "<name>", "customMashupDocument": "<section>"}`. Pass `--output-file results.arrow` — `az rest` writes the raw Apache Arrow IPC stream to disk. Arrow → CSV/pandas: [dataflows-consumption-cli § Query Evaluation](../dataflows-consumption-cli/SKILL.md#query-evaluation).
+5. **Validate the preview (two-tier — both required before persisting):**
+   - **a. Embedded-error check.** HTTP 200 is **not** proof of success; engine errors are embedded inside the stream as `{"Error":"..."}`. Quick scan: `grep -q '"Error":"' results.arrow`. Canonical pyarrow detector inspects schema metadata — see [mashup-preview.md § Error handling — A](references/mashup-preview.md#detecting-failures-inside-the-arrow-body).
+   - **b. Render `head(10)` as a markdown table to the user.** The embedded-error check only catches engine-level failures (column not found, cast errors, SEM0100, etc.). It does **not** catch *silent-success* bugs: filter dropped all rows, wrong column referenced, wrong join key, off-by-one filter, wrong cast producing epoch dates. The 10-row visual lets the human verify shape, row count, and value sanity in seconds. Snippet + suppression rules: [dataflows-consumption-cli § Example 5b](../dataflows-consumption-cli/SKILL.md#example-5b-render-query-results-as-a-markdown-table).
+6. **Persist via `updateDefinition`** — strip any preview-only `Table.FirstN` / `TOP N` / test-mode parameters from the saved mashup. Verify `queryMetadata.json connections[]` survived the full-replacement write before triggering refresh.
 
 Skip the preview only for metadata-only edits (display name, schedule, `loadEnabled` toggle) or when the agent records an explicit skip reason (bootstrap, prohibitive cost, side-effecting source).
 
@@ -225,85 +258,79 @@ For connection discovery: [authoring-cli-quickref.md § Connection Discovery and
 ### MUST DO
 
 - **`az login` first** — all `az rest` calls use the active session. No session → 401.
-- **Always `--resource "https://api.fabric.microsoft.com"`** — wrong audience = 401.
-- **Base64-encode all definition parts** — REST API expects `payloadType: "InlineBase64"`.
-- **Send all 3 parts in updateDefinition** — it's a full replacement, not incremental.
-- **Handle LRO polling** — `getDefinition`, `updateDefinition` (with def), and job execution return 202; poll via `Location` header.
-- **Verify workspace has capacity** — `GET /v1/workspaces/{id}` and check `capacityId`.
-- **Set `formatVersion` to `"202502"`** in `queryMetadata.json`.
-- **Include a top-level `name` matching `displayName`** in `queryMetadata.json` — required by the Items API; omitting it has been observed to cause save-time failures and stale display-name state.
-- **`loadEnabled` is an opt-out flag, not an opt-in** — Fabric auto-attaches a staging Lakehouse to every new dataflow and **every query loads to it by default**. Omitting `loadEnabled` in `queriesMetadata.<Query>` is the normal case (load enabled). Set `loadEnabled: false` only on helper / staging queries you do **not** want written to the destination. Note: Fabric's create / updateDefinition endpoints **strip `loadEnabled: true` on persist** (verified via `getDefinition`) — it's redundant with the default. To redirect output to a custom destination, add a `DataDestinations` annotation in M (Lakehouse table, Warehouse, SQL DB).
-- **Re-push the full definition via `updateDefinition` immediately after `POST /v1/workspaces/{ws}/dataflows`** — Fabric's create endpoint silently drops parts of `queryMetadata.json` and may not fully wire connection bindings (verified: `loadEnabled` stripped; the `executeQuery` preview engine cannot resolve credentialed sources until a `updateDefinition` "bootstrap save" persists `connections[]`). Canonical flow: `POST /dataflows` → `POST /dataflows/{dfId}/updateDefinition` with the same definition parts → only then `executeQuery` / refresh. Skipping the post-create save is a common cause of `EntityUserFailure` on first refresh.
-- **Prefer `WorkspaceIdentity` or `ServicePrincipal` credentials for connections used in scheduled / unattended refresh** — `OAuth2` with `singleSignOnType: None` works for interactive `executeQuery` (resolves at query time against the caller's identity) but is fragile for refresh: tenant Conditional Access policies routinely block service-context use of saved refresh tokens, surfacing as a generic `EntityUserFailure` with no actionable detail. `GET /v1/connections/supportedConnectionTypes` exposes which credential types each connector supports.
-- **Validate all referenced connections before refresh** — Fabric will not resolve nonexistent `connectionId` values; refresh will fail with cryptic error.
-- **Verify connection is accessible** — for a known ID, `GET /v1/connections/{id}` returns `connectivityType`, `connectionDetails.type`, and `credentialDetails`; for discovery by name, `GET /v1/connections` and filter on `value[?displayName=='…']`. Match the M `kind` in `queryMetadata.json` against `connectionDetails.type` (casing may differ — see [connection-creation-cli.md § Connection Type Examples](references/connection-creation-cli.md#connection-type-examples)). Optionally `POST /v1/connections/{id}/testConnection` (LRO) as a pre-refresh sanity check.
-- **Call `GET /v1/connections/supportedConnectionTypes` before `POST /v1/connections`** — never guess parameter names or credential types. Connector parameters and supported credentials vary by tenant, gateway, and over time.
-- **Verify `queryMetadata.json connections[]` survived `updateDefinition`** — it is a full replacement and a stale read-modify-write can silently drop bindings; re-fetch the definition and re-bind before triggering refresh.
-- **Use the right ID format per context** — REST `/v1/connections` operations want the **plain GUID** from `connection.id`; the **`queryMetadata.json connections[].connectionId`** field wants the **stringified composite** `{"ClusterId":"…","DatasourceId":"…"}`. See `connection-creation-cli.md` § Connection ID Format Cheat Sheet.
-- **Preview candidate M via `executeQuery` before `updateDefinition`** — unless the change is metadata-only (display name, schedule, `loadEnabled` toggle) or the agent records an explicit skip reason (bootstrap, unsafe to evaluate, prohibitive cost). See [mashup-preview-cli.md](references/mashup-preview-cli.md). Treat preview success as "M evaluates"; treat the next refresh as the real go/no-go.
-- **Bootstrap-bind connections before previewing credentialed M** — for a brand-new dataflow whose M touches credentialed sources, save a minimal `queryMetadata.json connections[]` binding via `updateDefinition` first, then preview the real M. **A `connections[]` array declared only in the initial `POST /dataflows` create payload is NOT yet visible to the `executeQuery` preview engine** — the binding must be persisted through at least one `updateDefinition` (the "bootstrap save") before the first preview will resolve credentialed sources. Symptom of skipping this: `executeQuery` returns `{"Error":"Credentials are required to connect to the <source> source"}` even though the connection is correctly declared in the create payload. See [mashup-preview-cli.md § Bootstrap branch](references/mashup-preview-cli.md#bootstrap-branch--new-dataflow--new-credentialed-source).
-- **Send a full `section Section1; ...` document in `customMashupDocument`** — `executeQuery` does not auto-wrap raw expressions. The `QueryName` request field must match a `shared` member declared in the document. See [mashup-preview-cli.md § customMashupDocument format](references/mashup-preview-cli.md#custommashupdocument-format).
-- **Pass JSON bodies via `--body "@<file>"`, not inline** — write the JSON to a temp file (`$env:TEMP\<name>.json` on PowerShell, `/tmp/<name>.json` on bash) and pass it as `--body "@<path>"`. Inline `--body "<json>"` / `--body $body` is fragile in bash and **broken on Windows/PowerShell** because `az.exe` is invoked through `cmd.exe`'s argument parser, which mangles embedded quotes and corrupts base64 payloads. PowerShell-safe write: `[System.IO.File]::WriteAllText($f, $json, [System.Text.UTF8Encoding]::new($false))` (UTF-8, no BOM). See [authoring-script-templates.md § PowerShell — Create Dataflow with Definition](references/authoring-script-templates.md#powershell--create-dataflow-with-definition) and [COMMON-CLI.md § Gotchas — Complex JSON with special characters](../../common/COMMON-CLI.md#gotchas--troubleshooting-cli-specific).
+- **Use `--resource "https://api.fabric.microsoft.com"` for Fabric APIs.** For Power BI v2 (`gatewayClusterDatasources`), use `--resource "https://analysis.windows.net/powerbi/api"` **without a trailing slash** — the slashed form fails `AADSTS500011 invalid_resource`.
+- **Base64-encode all 3 definition parts** — `mashup.pq` + `queryMetadata.json` + `.platform`, each `payloadType: "InlineBase64"`. `updateDefinition` is a full replacement; sending 1 or 2 parts silently drops queries.
+- **Handle sync AND async responses.** `POST /dataflows`, `updateDefinition`, and `getDefinition` typically return sync (200/201) but may return 202 + LRO `Location` on large bodies — handle both. See [authoring-script-templates.md § Fabric LRO Polling Pattern](references/authoring-script-templates.md#fabric-lro-polling-pattern).
+- **Set `formatVersion: "202502"`** in `queryMetadata.json` and include a top-level `name` matching `displayName` — omitting either causes save-time failures or stale display-name state.
+- **`loadEnabled` is opt-out, not opt-in.** Fabric auto-loads every query to the staging Lakehouse by default; set `loadEnabled: false` only on helper queries you do not want written. Note: `loadEnabled: true` is also stripped from `queryMetadata.json` on round-trip via `getDefinition` (it's the default) — its absence on read-back is **not** a bug. Detail: [DATAFLOWS-AUTHORING-CORE.md § loadEnabled semantics](../../common/DATAFLOWS-AUTHORING-CORE.md).
+- **Use the right ID format per context.** REST `/v1/connections` operations take the **plain GUID** from `connection.id`; `queryMetadata.json connections[].connectionId` takes the **stringified composite** `{"ClusterId":"…","DatasourceId":"…"}`. See [connection-management.md § Connection ID Format Cheat Sheet](references/connection-management.md#connection-id-format-cheat-sheet).
+- **Resolve `ClusterId` via list+filter.** `GET .../gatewayClusterDatasources` filtered by `value[?id=='$CONN_ID']`. The per-id route returns `PowerBIEntityNotFound` for cloud connections; newly-created connections may need a 5-15 s retry. See [connection-management.md § Resolving ClusterId](references/connection-management.md#resolving-clusterid-power-bi-v2).
+- **`executeQuery` body uses a top-level `QueryName` field** (PascalCase canonical; the field name itself is case-insensitive on the wire — lowercase `queryName` also evaluates). Value must name a `shared` member from the persisted M or the supplied `customMashupDocument`. The `{"queries":[…]}` array shape **always** fails with `DataflowExecuteQueryError: Invalid query name`; a wrong query name returns `QueryNotFound`. Full contract: [mashup-preview.md § Request body](references/mashup-preview.md).
+- **First refresh after any `updateDefinition` MUST use `executeOption: "ApplyChangesIfNeeded"`.** Body: `{"executionData":{"executeOption":"ApplyChangesIfNeeded"}}`. Without it, Fabric refreshes the previously-applied definition.
+- **Call `GET /v1/connections/supportedConnectionTypes` before `POST /v1/connections`** — never guess parameter names or credential types; they vary by connector, tenant, and time.
+- **Validate referenced connections before refresh.** For each `connectionId` in `queryMetadata.json`, `GET /v1/connections/{id}` (plain GUID extracted from the composite). Cryptic `EntityUserFailure` at refresh time is often a missing/inaccessible connection. See [connection-management.md](references/connection-management.md).
+- **Bootstrap-bind connections before previewing credentialed M.** A `connections[]` array in the initial create payload is **not** yet visible to `executeQuery`; persist it through at least one `updateDefinition` first. Detail: [mashup-preview.md § Bootstrap branch](references/mashup-preview.md#bootstrap-branch--new-dataflow--new-credentialed-source).
+- **Send a full `section Section1; ...` document in `customMashupDocument`** — `executeQuery` does not auto-wrap raw expressions. See [mashup-preview.md § customMashupDocument format](references/mashup-preview.md#custommashupdocument-format).
+- **Preview candidate M via `executeQuery` before `updateDefinition`** — unless the change is metadata-only or the agent records an explicit skip reason. Treat preview success as "M evaluates"; treat the next refresh as the real go/no-go.
+- **Pass JSON bodies via `--body "@<file>"`, not inline.** Write to `$env:TEMP\<name>.json` (PowerShell, UTF-8 **no-BOM** via `[IO.File]::WriteAllText`) or `/tmp/<name>.json` (bash). Inline `--body "<json>"` is fragile in bash and broken on Windows because `cmd.exe`'s argument parser mangles embedded quotes. See [authoring-script-templates.md § PowerShell — Create Dataflow with Definition](references/authoring-script-templates.md#powershell--create-dataflow-with-definition).
+- **Prefer `WorkspaceIdentity` / `ServicePrincipal` credentials for unattended refresh.** `OAuth2` + `singleSignOnType: None` works for interactive `executeQuery` but is fragile under tenant Conditional Access for service-context refresh. Check supported types via `supportedConnectionTypes`.
 
 ### AVOID
 
-- **Adding a `format` property to `definition`** — Items API uses `parts[]` only (3 entries: `mashup.pq`, `queryMetadata.json`, `.platform`); sending `"format": "json"` returns `400 InvalidDefinitionFormat`.
-- **Hardcoded GUIDs** — discover workspace/dataflow IDs via REST API (Connection section).
-- **Skipping base64 encoding** — payloads will be rejected or corrupted.
-- **Partial definition updates** — sending 1 or 2 parts silently drops queries.
-- **Creating dataflows with unbound connections** — queries referencing nonexistent `connectionId` will fail at refresh.
-- **Using GET for `getDefinition`** — it's a POST endpoint; GET returns 405.
-- **Constructing operation URLs manually** — always use the `Location` header from 202 responses.
-- **Duplicate `displayName`** values — not enforced but causes confusion.
-- **Assuming all connections are accessible to all users** — connection visibility is **per-caller**, not workspace-wide. `GET /v1/connections/{id}` returns `403` (insufficient permission) or `404 EntityNotFound` for callers without access, even when the connection exists in the tenant. For discovery, `GET /v1/connections` only lists connections the caller can see; an empty result is **not** proof the connection is absent — request access from the owner.
-- **Binding connections by display name** — connection IDs, not names, are the source of truth. Names can change; IDs are immutable.
-- **Reusing connection IDs across workspaces** — connections are tenant-wide but may not be visible in all workspace contexts; validate per workspace.
-- **Hand-crafting connection request bodies without `supportedConnectionTypes`** — guessing parameter names produces `400 InvalidConnectionDetails`; guessing credential types produces `400 InvalidCredentialDetails`.
-- **Plaintext credentials in committed scripts** — prefer `passwordReference` / `keyReference` / `tokenReference` / `servicePrincipalSecretReference` (Key Vault-backed via a Fabric Key Vault connection). Plaintext is local-testing-only.
-- **Templating on-prem gateway connection bodies as plaintext** — `OnPremisesGateway` requires RSA-encrypted credentials per gateway member; the cloud `CreateCredentialDetails` shape will not work.
-- **Converting a published single-source dataflow to multi-source in place** — bindings frequently get into an inconsistent state. Create a fresh multi-source dataflow and retire the old one.
-- **Persisting un-previewed candidate M via `updateDefinition`** — M syntax errors, schema mismatches, and credential failures only surface at the next `Execute` refresh and present as generic refresh-failure errors. Preview first via `executeQuery`. The blanket `updateDefinition`-then-debug-refresh loop is significantly slower than `executeQuery`-then-`updateDefinition`.
-- **Unbounded preview against production-volume sources** — `executeQuery` returns the **full** evaluated dataset, not a sample. Inject `Table.FirstN`, `Value.NativeQuery` with `TOP N`, a date predicate, or a test-mode parameter into the preview-only `customMashupDocument`. Strip the temporary bound before saving the production mashup. See [mashup-preview-cli.md § Hard avoid: unbounded production-volume preview](references/mashup-preview-cli.md#hard-avoid-unbounded-production-volume-preview).
-- **Confusing `executeQuery` with `EvaluateQuery`** — `EvaluateQuery` requires a prior successful refresh (see [DATAFLOWS-AUTHORING-CORE.md § Gotchas](../../common/DATAFLOWS-AUTHORING-CORE.md#gotchas-and-troubleshooting) row 15). `executeQuery` with `customMashupDocument` evaluates a self-contained section document on demand and does **not** need a prior refresh — use it for the authoring preview loop.
-- **Passing JSON inline via `--body "<json>"` or `--body $body` on Windows/PowerShell** — `az.exe` runs through `cmd.exe`'s argument parser, which strips/mangles embedded quotes and corrupts base64 payloads, producing cryptic 400s or empty-payload errors. Symptom looks like an escaping problem in the agent's shell quoting; the real fix is to stop using inline `--body` entirely. Always write to a temp file with UTF-8 no-BOM and pass `--body "@$env:TEMP\<name>.json"`.
+- **Adding a `format` property to `definition`** — Items API uses `parts[]` only; `"format": "json"` returns `400 InvalidDefinitionFormat`.
+- **Hardcoded workspace/dataflow GUIDs** — discover via REST API (Connection section).
+- **Using `GET /v1/workspaces/{ws}/items/{itemId}/connections` to verify a freshly-bound dataflow.** It reflects refresh-materialized state, **not** the persisted definition, and returns 0 after a successful bind. Verify via `getDefinition` + decode `queryMetadata.json.connections[]`.
+- **Assuming `updateDefinition` / `POST /dataflows` is always LRO.** Typical responses are sync (200/201); handle both shapes — see MUST DO above.
+- **Requesting the PBI v2 token with a trailing slash** (`--resource "https://analysis.windows.net/powerbi/api/"`) — fails `AADSTS500011 invalid_resource`. Use the no-slash form.
+- **Per-id `gatewayClusterDatasources/{id}` for cloud connections** — returns `PowerBIEntityNotFound`. Use list+filter (MUST DO above).
+- **`{"queries":[…]}` array body shape for `executeQuery`** — always returns `400 DataflowExecuteQueryError: Invalid query name` regardless of inner casing. Use a top-level `QueryName` (or `queryName` — the field is case-insensitive); pick exactly one query per call.
+- **Using `GET` for `getDefinition`** — it's a POST endpoint; `GET` returns 405.
+- **Constructing operation URLs manually** — always follow the `Location` header from a 202 response.
+- **Duplicate `displayName` values** — not enforced but causes confusion.
+- **Binding connections by display name** — connection IDs are the source of truth; names can change.
+- **Assuming all connections are accessible to all users.** Visibility is **per-caller**: `GET /v1/connections/{id}` may return 403/404 for callers without access. An empty `GET /v1/connections` is not proof a connection is absent.
+- **Hand-crafting connection request bodies without `supportedConnectionTypes`** — guessing produces `400 InvalidConnectionDetails` / `400 InvalidCredentialDetails`.
+- **Plaintext credentials in committed scripts** — prefer Key-Vault-backed `passwordReference` / `keyReference` / `tokenReference` / `servicePrincipalSecretReference`.
+- **Templating on-prem gateway connection bodies as plaintext** — `OnPremisesGateway` needs RSA-encrypted credentials per gateway member.
+- **Converting a published single-source dataflow to multi-source in place** — bindings drift into inconsistent state; create fresh and retire the old.
+- **Persisting un-previewed candidate M via `updateDefinition`** — `executeQuery` is significantly faster than the `updateDefinition`-then-debug-refresh loop. See [mashup-preview.md](references/mashup-preview.md).
+- **Unbounded preview against production-volume sources** — `executeQuery` returns the **full** evaluated dataset. Inject `Table.FirstN` / `TOP N` / date predicate into the preview-only document; strip before saving. See [mashup-preview.md § Hard avoid](references/mashup-preview.md#hard-avoid-unbounded-production-volume-preview).
+- **Confusing `executeQuery` with `EvaluateQuery`.** `EvaluateQuery` requires a prior successful refresh; `executeQuery` + `customMashupDocument` does not. Use `executeQuery` for the authoring preview loop.
+- **Inline `--body` on Windows/PowerShell** — `cmd.exe` mangles quotes; always use `--body "@$env:TEMP\<name>.json"`.
 
 ### PREFER
 
-- **`az rest` over raw `curl`** — handles token acquisition and refresh automatically.
-- **`getDefinition` before `updateDefinition`** — read-modify-write prevents accidental data loss.
-- **Validate M code before creating dataflow** — syntax errors won't surface until refresh. **Use `executeQuery` with `customMashupDocument`** as the validation mechanism: see [mashup-preview-cli.md](references/mashup-preview-cli.md) and [dataflows-consumption-cli § Query Evaluation](../dataflows-consumption-cli/SKILL.md#query-evaluation).
-- **Preview with a bound `Table.FirstN` (or source-side `TOP N`)** — `executeQuery` returns the full evaluated dataset; cap preview cost explicitly. Strip the cap before saving the production mashup.
-- **Validate all connections before refresh** — extract each `connectionId` (`DatasourceId`) from `queryMetadata.json`, then `GET /v1/connections/{id}` per binding to confirm existence and inspect `connectivityType`; for unknown IDs (e.g., dataflows authored by other users), fall back to `GET /v1/connections` + filter. Optionally `POST /v1/connections/{id}/testConnection` to catch rotated/expired credentials before the refresh job surfaces them as a generic `EntityUserFailure`.
+- **One-shot `updateDefinition` carrying real M + `connections[]`** over a bootstrap-bind + save pair — saves an HTTP round trip; both are functionally equivalent. Use the two-step form for didactic walk-throughs or when the bootstrap M needs to differ from the production M (e.g., the bootstrap branch in [mashup-preview.md](references/mashup-preview.md#bootstrap-branch--new-dataflow--new-credentialed-source)).
+- **`az rest` over raw `curl`** — handles token acquisition and refresh automatically. Fall back to `curl` only when you need to capture response headers (e.g., 202 LRO `Location`) — `az rest` cannot.
+- **`getDefinition` before `updateDefinition`** — read-modify-write prevents accidental data loss; `updateDefinition` is a full replacement.
+- **`?updateMetadata=true` on `updateDefinition`** — ensures `.platform` changes (display name) are applied.
 - **`jq` for JSON manipulation** — build definition payloads programmatically.
-- **`"Automatic"` for parameter type in job execution** — lets engine infer from definition.
-- **`?updateMetadata=true`** on `updateDefinition` — ensures `.platform` changes (display name) are applied.
-- **Env vars** (`WS_ID`, `DF_ID`, `API`, `RESOURCE`) for script reuse.
-- **Batch connection validation** — write a loop to validate all referenced connections in one pass before refresh.
+- **`"Automatic"` for parameter type in job execution** — lets the engine infer from definition.
+- **Env vars (`WS_ID`, `DF_ID`, `API`, `RESOURCE`)** for script reuse.
+- **Batch connection validation** — loop over `queryMetadata.json connections[]` and `GET /v1/connections/{id}` in one pass before refresh; optionally `POST /v1/connections/{id}/testConnection` to catch rotated credentials.
 
 ### TROUBLESHOOTING
 
 | Symptom | Fix |
 |---|---|
-| 401 Unauthorized | Verify `az login` is active; check `--resource "https://api.fabric.microsoft.com"` |
-| 405 Method Not Allowed on getDefinition | Use POST, not GET — `getDefinition` follows LRO pattern |
-| updateDefinition silently drops queries | Send all 3 parts (queryMetadata.json, mashup.pq, .platform) |
-| Refresh fails with "Connection not found" | Extract `connectionId` from `queryMetadata.json`; list all connections with `GET /v1/connections`; filter to confirm the ID exists |
-| Connection ID not found | Connection does not exist or is inaccessible in this tenant; list all connections with `GET /v1/connections` and verify the ID exists |
-| formatVersion mismatch error | Set `formatVersion` to `"202502"` in queryMetadata.json |
-| Fast copy not engaged | Add `[StagingDefinition = [Kind = "FastCopy"]]` before `section` in mashup.pq |
-| LRO polling returns 404 | Use `Location` header URL — don't construct operation URLs manually |
-| Multiple connections with same display name | Use `GET /v1/connections | jq '.value[] | select(.displayName=="X")'` to list all; manually select the correct one by ID |
-| 429 Too Many Requests | Respect `Retry-After` header; implement exponential backoff |
-| base64 decode produces garbage | Ensure no trailing newlines; use `base64 -w0` (Linux) for encoding |
-| 400 InvalidConnectionDetails on POST /v1/connections | Wrong `type`, `creationMethod`, or parameter names — re-run `GET /v1/connections/supportedConnectionTypes` and copy parameter names exactly |
-| Inline `--body "<json>"` returns 400 / empty body / JSON escape errors on Windows | `cmd.exe` arg parser mangles quotes when launching `az.exe`. Write the body to `$env:TEMP\body.json` (UTF-8, no BOM) and pass `--body "@$env:TEMP\body.json"`. See [authoring-script-templates.md § PowerShell — Create Dataflow with Definition](references/authoring-script-templates.md#powershell--create-dataflow-with-definition). |
-| 400 InvalidCredentialDetails on POST /v1/connections | `credentialType` not in that connection type's `supportedCredentialTypes`, or required fields missing (e.g. ServicePrincipal without `tenantId`) |
-| 400 IncorrectCredentials at create time | Test connection failed — verify credentials by hand against the source, or set `skipTestConnection: true` if supported |
-| 409 DuplicateConnectionName | A connection with that `displayName` already exists — list-and-reuse, or rename with an environment suffix |
-| Refresh fails with `EntityUserFailure` / "Something went wrong" and no detail | (1) Confirm `updateDefinition` was called after create (Fabric's create endpoint drops parts of the definition); (2) check the connection's credential type — `OAuth2` + `singleSignOnType: None` often fails under tenant Conditional Access for unattended refresh; prefer `WorkspaceIdentity` / `ServicePrincipal`; (3) `executeQuery` against the dataflow to isolate M+source from the load pipeline; (4) `GET https://api.powerbi.com/v1.0/myorg/groups/{ws}/dataflows/{df}/transactions` (PBI v1.0, resource `https://analysis.windows.net/powerbi/api`) sometimes returns richer per-entity errors than the Fabric jobs endpoint. |
-| connections[] missing after updateDefinition | Read-modify-write rebuilt `queryMetadata.json` from a snapshot without bindings — re-bind and updateDefinition again before refresh |
-| Refresh reports "connection not found" after create+bind | Wrong ID format embedded in `queryMetadata.json` — REST `id` is plain GUID; `queryMetadata` `connectionId` is the stringified composite `{"ClusterId":"…","DatasourceId":"…"}` |
-| 404 fetching `ClusterId` from `api.fabric.microsoft.com/v2/power-gateway/datasources/{id}` | That endpoint is Fabric-audience-incompatible for ShareableCloud connections. Use the Power BI control-plane endpoint `GET https://api.powerbi.com/v2.0/myorg/me/gatewayClusterDatasources/{connId}` with `--resource "https://analysis.windows.net/powerbi/api"`; the field is `clusterId` (camelCase). |
+| 401 Unauthorized | Verify `az login` is active; check `--resource "https://api.fabric.microsoft.com"` (or `https://analysis.windows.net/powerbi/api` **no trailing slash** for PBI v2). |
+| 405 Method Not Allowed on `getDefinition` | Use POST, not GET. |
+| `updateDefinition` silently drops queries | Send all 3 parts (`mashup.pq`, `queryMetadata.json`, `.platform`). |
+| `executeQuery` → 400 `DataflowExecuteQueryError: Invalid query name` | Body uses the `{"queries":[…]}` array shape — that always fails. Switch to a top-level `{"QueryName":"<shared>"}` (PascalCase canonical; the field is case-insensitive on the wire). |
+| `executeQuery` → 400 `DataflowExecuteQueryError: ErrorCode: QueryNotFound` | The value of `QueryName` doesn't match any `shared` member of the persisted M or supplied `customMashupDocument`. List queries via `getDefinition` → decode `mashup.pq`. |
+| `GET /items/{id}/connections` returns 0 after a successful bind | That endpoint reflects refresh-materialized state, not the definition. Verify via `getDefinition` → decode `queryMetadata.json.connections[]`. |
+| 404 / `PowerBIEntityNotFound` fetching `ClusterId` from `gatewayClusterDatasources/{id}` | Per-id route does not resolve cloud connections. Use list + filter: `GET .../gatewayClusterDatasources --query "value[?id=='$CONN_ID'] \| [0].clusterId"`, audience `https://analysis.windows.net/powerbi/api` (no slash). Newly-created connections may need 5-15 s to surface — retry. See [connection-management.md § Resolving ClusterId](references/connection-management.md#resolving-clusterid-power-bi-v2). |
+| Refresh fails on first run after `updateDefinition` (stale data, missing changes) | Body must include `{"executionData":{"executeOption":"ApplyChangesIfNeeded"}}` on the first refresh after any definition change. |
+| Refresh fails with "Connection not found" | Extract `connectionId` (composite) from `queryMetadata.json`, parse `DatasourceId`, confirm via `GET /v1/connections/{id}`. |
+| `connections[]` missing after `updateDefinition` | Read-modify-write rebuilt `queryMetadata.json` from a snapshot without bindings. Re-bind and `updateDefinition` again before refresh. |
+| Refresh reports "connection not found" after create+bind | Wrong ID format in `queryMetadata.json`. REST `id` is plain GUID; `connectionId` is the stringified composite `{"ClusterId":"…","DatasourceId":"…"}`. |
+| `formatVersion` mismatch error | Set `formatVersion: "202502"` in `queryMetadata.json`. |
+| Fast copy not engaged | Add `[StagingDefinition = [Kind = "FastCopy"]]` before `section` in `mashup.pq`. |
+| LRO polling returns 404 | Use the `Location` header URL — don't construct operation URLs manually. |
+| 429 Too Many Requests | Respect `Retry-After`; exponential backoff. |
+| Base64 decode produces garbage | Strip trailing newlines; use `base64 -w0` (Linux). |
+| Inline `--body "<json>"` returns 400 / empty body on Windows | `cmd.exe` arg parser mangles quotes when launching `az.exe`. Write to `$env:TEMP\body.json` (UTF-8, no BOM) and pass `--body "@$env:TEMP\body.json"`. See [authoring-script-templates.md § PowerShell — Create Dataflow with Definition](references/authoring-script-templates.md#powershell--create-dataflow-with-definition). |
+| Refresh fails with `EntityUserFailure` / "Something went wrong" and no detail | (1) Confirm `updateDefinition` was called after create; (2) check credential type — `OAuth2`+`singleSignOnType: None` often fails under tenant Conditional Access for unattended refresh; prefer `WorkspaceIdentity`/`ServicePrincipal`; (3) `executeQuery` against the dataflow to isolate M+source; (4) `GET https://api.powerbi.com/v1.0/myorg/groups/{ws}/dataflows/{df}/transactions` (PBI v1.0) sometimes returns richer per-entity errors. |
 
 ---
 
@@ -311,69 +338,150 @@ For connection discovery: [authoring-cli-quickref.md § Connection Discovery and
 
 > **Platform note** — examples below are bash. On Windows / PowerShell the bash patterns (`MASHUP='...'` heredoc, `echo -n | base64 -w0`, `tr -d '\r' | grep -i location | awk`) cause real escaping pain and refresh-pattern flakes. **PowerShell variants** are linked from the two highest-friction examples (Create and Refresh) below. For full PowerShell templates (Create, Refresh, Validate Connections, Bind Connection, Create Cloud Connection): [authoring-script-templates.md § PowerShell](references/authoring-script-templates.md). On PowerShell, prefer `--body "@$env:TEMP\body.json"` and write the body via `[IO.File]::WriteAllText($path, $body, [System.Text.UTF8Encoding]::new($false))` over `Out-File` (which writes a UTF-8 BOM on Windows PowerShell 5.1 and breaks `az.exe` body parsing) and over inline `--body "{...}"` (which `cmd.exe` mangles).
 
-### Example 1: Create a Dataflow Gen2 with Inline Definition
+### Example 1: Create a Dataflow Gen2 from Scratch
+
+**Prompt**: "Create a new Dataflow Gen2 that reads a public CSV via the Web connector, and verify it."
+
+**Agent response** — runnable bash implementation of [Workflow A](#a-create-a-new-dataflow-end-to-end). PowerShell variant: [authoring-script-templates.md § End-to-End Smoke Test](references/authoring-script-templates.md#end-to-end-smoke-test).
 
 ```bash
-# 1. Prepare mashup.pq
-MASHUP='section Section1;
-shared Output = let
-    Source = #table(type table [Name = text, Value = number],
-        {{"Alpha", 100}, {"Beta", 200}, {"Gamma", 300}})
-in Source;'
+# Prereqs: az login, jq, base64, uuidgen. Workspace must support Dataflow Gen2.
+WS_ID="<workspaceId>"
+DF_NAME="my-titanic-df"
+CONN_NAME="my-titanic-web-conn"
+URL="https://raw.githubusercontent.com/datasciencedojo/datasets/master/titanic.csv"
+RES="https://api.fabric.microsoft.com"; API="$RES/v1"
+PBI="https://analysis.windows.net/powerbi/api"   # NO trailing slash
 
-# 2. Prepare queryMetadata.json (top-level `name` must match displayName)
-QUERY_META='{
-  "formatVersion": "202502",
-  "name": "MyDataflow",
-  "queriesMetadata": {
-    "Output": { "queryId": "00000000-0000-0000-0000-000000000001",
-                "queryName": "Output" }
+# Step 1: List existing connections, try to reuse by name.
+CONN_ID=$(az rest --method get --resource "$RES" --url "$API/connections" \
+  --query "value[?displayName=='$CONN_NAME'] | [0].id" -o tsv)
+
+# Step 2: Create if missing (Web + Anonymous; see connection-management.md for other shapes).
+if [ -z "$CONN_ID" ] || [ "$CONN_ID" = "null" ]; then
+  BODY_FILE=$(mktemp --suffix=.json 2>/dev/null || mktemp)  # GNU + BSD/macOS compatible
+  cat > "$BODY_FILE" <<EOF
+{
+  "displayName": "$CONN_NAME",
+  "connectivityType": "ShareableCloud",
+  "connectionDetails": {
+    "type": "Web", "creationMethod": "Web",
+    "parameters": [{"name": "url", "dataType": "Text", "value": "$URL"}]
+  },
+  "privacyLevel": "Organizational",
+  "credentialDetails": {
+    "singleSignOnType": "None", "connectionEncryption": "NotEncrypted",
+    "skipTestConnection": false,
+    "credentials": {"credentialType": "Anonymous"}
   }
-}'
+}
+EOF
+  CONN_ID=$(az rest --method post --resource "$RES" --url "$API/connections" \
+    --headers "Content-Type=application/json" --body "@$BODY_FILE" --query id -o tsv)
+  rm -f "$BODY_FILE"
+fi
 
-# 3. Prepare .platform
-PLATFORM='{"$schema":"https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json","metadata":{"type":"Dataflow","displayName":"MyDataflow"},"config":{"version":"2.0","logicalId":"00000000-0000-0000-0000-000000000001"}}'
+# Step 3: Resolve ClusterId via list+filter; retry — PBI v2 lags by 5-15s on new conns.
+for i in 1 2 3 4 5 6 7 8; do
+  CLUSTER_ID=$(az rest --method get --resource "$PBI" \
+    --url "https://api.powerbi.com/v2.0/myorg/me/gatewayClusterDatasources" \
+    --query "value[?id=='$CONN_ID'] | [0].clusterId" -o tsv 2>/dev/null)
+  [ -n "$CLUSTER_ID" ] && [ "$CLUSTER_ID" != "null" ] && break
+  sleep $((i*3))
+done
+# Fail-fast: an empty ClusterId silently corrupts the composite connectionId and the
+# resulting updateDefinition / refresh failures are hard to debug. Stop here instead.
+if [ -z "$CLUSTER_ID" ] || [ "$CLUSTER_ID" = "null" ]; then
+  echo "FAIL: ClusterId not resolved for $CONN_ID after retries. Verify the connection is visible at PBI v2 (api.powerbi.com/v2.0/myorg/me/gatewayClusterDatasources)." >&2
+  exit 1
+fi
 
-# 4. Base64-encode all parts
+# Step 4: Create empty dataflow shell (sync 201).
+SHELL_BODY=$(mktemp --suffix=.json 2>/dev/null || mktemp)
+printf '{"displayName":"%s"}' "$DF_NAME" > "$SHELL_BODY"
+DF_ID=$(az rest --method post --resource "$RES" \
+  --url "$API/workspaces/$WS_ID/dataflows" \
+  --headers "Content-Type=application/json" \
+  --body "@$SHELL_BODY" --query id -o tsv)
+rm -f "$SHELL_BODY"
+
+# Step 5: One-shot updateDefinition — real M + composite-bound connections[] + .platform.
+MASHUP='section Section1;
+shared Titanic = let
+    Source = Csv.Document(Web.Contents("'"$URL"'"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true])
+in Headers;'
+
+COMPOSITE_ID="{\"ClusterId\":\"$CLUSTER_ID\",\"DatasourceId\":\"$CONN_ID\"}"
+QUERY_META=$(jq -n --arg name "$DF_NAME" --arg cid "$COMPOSITE_ID" --arg url "$URL" --arg qid "$(uuidgen)" '{
+  formatVersion: "202502",
+  name: $name,
+  queriesMetadata: { Titanic: { queryId: $qid, queryName: "Titanic" } },
+  connections: [ { connectionId: $cid, kind: "Web", path: $url } ]
+}')
+PLATFORM=$(jq -n --arg name "$DF_NAME" --arg lid "$(uuidgen)" '{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  metadata: { type: "Dataflow", displayName: $name },
+  config: { version: "2.0", logicalId: $lid }
+}')
+
 MASHUP_B64=$(echo -n "$MASHUP" | base64 -w0)
 META_B64=$(echo -n "$QUERY_META" | base64 -w0)
 PLAT_B64=$(echo -n "$PLATFORM" | base64 -w0)
 
-# 5. Create the dataflow — write the JSON body to a temp file and use --body "@file"
-# (inline --body "{...}" with embedded base64 payloads is brittle on Windows and
-#  large bodies overflow some shells' argv limits; the @file pattern is portable.)
-BODY_FILE=$(mktemp --suffix=.json 2>/dev/null || mktemp)
+BODY_FILE=$(mktemp --suffix=.json 2>/dev/null || mktemp)  # GNU + BSD/macOS compatible
 cat > "$BODY_FILE" <<EOF
-{
-  "displayName": "MyDataflow",
-  "definition": {
-    "parts": [
-      {"path": "mashup.pq",          "payload": "${MASHUP_B64}", "payloadType": "InlineBase64"},
-      {"path": "queryMetadata.json", "payload": "${META_B64}",   "payloadType": "InlineBase64"},
-      {"path": ".platform",          "payload": "${PLAT_B64}",   "payloadType": "InlineBase64"}
-    ]
-  }
-}
+{"definition":{"parts":[
+  {"path":"mashup.pq",          "payload":"${MASHUP_B64}", "payloadType":"InlineBase64"},
+  {"path":"queryMetadata.json", "payload":"${META_B64}",   "payloadType":"InlineBase64"},
+  {"path":".platform",          "payload":"${PLAT_B64}",   "payloadType":"InlineBase64"}
+]}}
 EOF
-trap 'rm -f "$BODY_FILE"' EXIT
+az rest --method post --resource "$RES" \
+  --url "$API/workspaces/$WS_ID/dataflows/$DF_ID/updateDefinition?updateMetadata=true" \
+  --headers "Content-Type=application/json" --body "@$BODY_FILE"
+rm -f "$BODY_FILE"
 
-az rest --method post \
-  --url "https://api.fabric.microsoft.com/v1/workspaces/${WS_ID}/dataflows" \
-  --resource "https://api.fabric.microsoft.com" \
+# Step 6: Verify connections[] persisted via getDefinition (NOT /items/{id}/connections).
+# Assumes the sync 200 fast-path (typical, ~1s). If the call ever returns 202 LRO,
+# az rest can't expose the Location header — switch to the curl + poll pattern from
+# Example 3 / authoring-script-templates.md and decode the polled 200 body instead.
+PERSISTED=$(az rest --method post --resource "$RES" \
+  --url "$API/workspaces/$WS_ID/dataflows/$DF_ID/getDefinition" \
+  --headers "Content-Length=0" \
+  | jq -r '.definition.parts[] | select(.path=="queryMetadata.json") | .payload' | base64 -d \
+  | jq -r '.connections | length')
+[ "${PERSISTED:-0}" -gt 0 ] && echo "OK: connections[] persisted." || { echo "FAIL: bind missing (or getDefinition returned a 202 LRO body — see note above)." >&2; exit 1; }
+
+# Step 7 (optional): Validate the M evaluates — top-level QueryName, PascalCase.
+EQ_BODY=$(mktemp --suffix=.json 2>/dev/null || mktemp)
+printf '{"QueryName":"Titanic"}' > "$EQ_BODY"
+az rest --method post --resource "$RES" \
+  --url "$API/workspaces/$WS_ID/dataflows/$DF_ID/executeQuery" \
   --headers "Content-Type=application/json" \
-  --body "@${BODY_FILE}"
-```
+  --body "@$EQ_BODY" --output-file /tmp/titanic.arrow
+rm -f "$EQ_BODY"
+# Apache Arrow stream — embedded {"Error":"..."} means failure even on HTTP 200.
+grep -q '"Error":"' /tmp/titanic.arrow && { echo "executeQuery surfaced an error." >&2; exit 1; }
 
-**PowerShell variant**: see [references/authoring-script-templates.md § PowerShell — Create Dataflow with Definition](references/authoring-script-templates.md#powershell--create-dataflow-with-definition) for the canonical template (Windows-friendly: `[IO.File]::WriteAllText` no-BOM body file, GUID-suffixed temp path, `try/finally` cleanup, LRO branch for the 202 async case).
+# Step 8 (optional): Trigger refresh with ApplyChangesIfNeeded on first run — see Example 2.
+```
 
 ### Example 2: Trigger a Refresh Job
 
+**Prompt**: "Trigger a refresh on this dataflow and poll until it completes."
+
+**Agent response**:
+
 ```bash
-# Trigger refresh (returns 202 + Location header for polling)
-# jobType MUST be "Refresh" for dataflows — "Pipeline" returns 400 InvalidJobType.
+# Trigger refresh (returns 202 + Location header for polling).
+# jobType MUST be "Refresh"; "Pipeline" returns 400 InvalidJobType.
+# On the first refresh after any updateDefinition, body MUST include executeOption=ApplyChangesIfNeeded
+# (otherwise Fabric refreshes the previously-applied definition).
 # Acquire $TOKEN per common/COMMON-CLI.md § Token-in-Variable Pattern (resource = https://api.fabric.microsoft.com).
 LOCATION=$(curl -sS -X POST \
-  -H "Authorization: Bearer $TOKEN" -H "Content-Length: 0" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  --data '{"executionData":{"executeOption":"ApplyChangesIfNeeded"}}' \
   "https://api.fabric.microsoft.com/v1/workspaces/${WS_ID}/dataflows/${DF_ID}/jobs/instances?jobType=Refresh" \
   -o /dev/null -D - | tr -d '\r' | grep -i "^location:" | awk '{print $2}')
 
@@ -391,25 +499,23 @@ done
 
 ```powershell
 # Notes:
-# - $resp.Headers["Location"] returns the header value as string (or string[] on some PS
-#   versions) — never use $Resp.Headers.Location[0], which returns the first character
-#   when Location is a plain string on Windows PS 5.1.
-# - Don't use -SkipHttpErrorCheck (PS 7+ only). Wrap Invoke-WebRequest in try/catch on 5.1.
-# - Fabric refresh job status enum (verified live 2026-05-13): NotStarted / InProgress /
-#   Completed / Failed / Cancelled. Note: this is the JOB enum and is distinct from the
-#   LRO operation enum (Running / Succeeded / Failed / Cancelled) returned by long-running
-#   endpoints like getDefinition / updateDefinition. Refresh "success" = "Completed", not
-#   "Succeeded".
+# - $Resp.Headers["Location"] returns string or string[] depending on PS version — never
+#   use .Location[0] (returns first character on Windows PS 5.1 plain-string case).
+# - Wrap Invoke-WebRequest in try/catch on 5.1 (-SkipHttpErrorCheck is PS 7+).
+# - Fabric refresh job status enum: NotStarted / InProgress / Completed / Failed / Cancelled.
+#   This is distinct from the LRO operation enum (Running / Succeeded / Failed / Cancelled).
+#   Refresh "success" = "Completed", not "Succeeded".
 # Acquire $Token per common/COMMON-CLI.md § Token-in-Variable Pattern (resource = https://api.fabric.microsoft.com).
 try {
   $Resp = Invoke-WebRequest -Method POST -UseBasicParsing `
     -Uri "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/dataflows/$DF_ID/jobs/instances?jobType=Refresh" `
-    -Headers @{ Authorization = "Bearer $Token"; "Content-Length" = "0" }
+    -Headers @{ Authorization = "Bearer $Token"; "Content-Type" = "application/json" } `
+    -Body '{"executionData":{"executeOption":"ApplyChangesIfNeeded"}}'
 } catch {
   Write-Error "Refresh trigger failed: $($_.Exception.Message)"; exit 1
 }
 $Location = $Resp.Headers["Location"]
-if ($Location -is [array]) { $Location = $Location[0] }   # 202 Accepted -> Location for polling
+if ($Location -is [array]) { $Location = $Location[0] }
 
 while ($true) {
   $Status = az rest --method get --url $Location `
@@ -420,16 +526,20 @@ while ($true) {
 }
 ```
 
-### Example 3: Update a Dataflow Definition
+### Example 3: Modify an Existing Dataflow's Definition
+
+**Prompt**: "Update the mashup of an existing dataflow with a modified query."
+
+**Agent response** — read-modify-write loop. `getDefinition` returns sync 200 in the typical case; this template handles the 202 + LRO branch as well.
 
 ```bash
-# Get current definition. getDefinition is an LRO — handle 200 sync and 202 + Location.
-# See references/authoring-script-templates.md § Fabric LRO Polling Pattern for the contract.
 RESOURCE="https://api.fabric.microsoft.com"
 # Acquire $TOKEN per common/COMMON-CLI.md § Token-in-Variable Pattern (resource = $RESOURCE).
+
+# 1. Read current definition (sync 200 or 202 LRO — handle both).
 HDR=$(mktemp); BODY=$(mktemp)
 CODE=$(curl -sS -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Length: 0" \
-  "https://api.fabric.microsoft.com/v1/workspaces/${WS_ID}/dataflows/${DF_ID}/getDefinition" \
+  "$RESOURCE/v1/workspaces/${WS_ID}/dataflows/${DF_ID}/getDefinition" \
   -D "$HDR" -o "$BODY" -w "%{http_code}")
 if [ "$CODE" = "202" ]; then
   LOC=$(tr -d '\r' < "$HDR" | grep -i "^location:" | awk '{print $2}')
@@ -447,65 +557,46 @@ else
 fi
 rm -f "$HDR" "$BODY"
 
-# Decode, modify, re-encode, then updateDefinition with all 3 parts
-az rest --method post \
-  --url "https://api.fabric.microsoft.com/v1/workspaces/${WS_ID}/dataflows/${DF_ID}/updateDefinition" \
-  --resource "https://api.fabric.microsoft.com" \
-  --headers "Content-Type=application/json" \
-  --body "{\"definition\": {\"parts\": [ ... ]}}"
+# 2. Decode each part, modify mashup.pq, re-encode all 3.
+MASHUP=$(echo "$DEF" | jq -r '.definition.parts[] | select(.path=="mashup.pq")          | .payload' | base64 -d)
+META=$(  echo "$DEF" | jq -r '.definition.parts[] | select(.path=="queryMetadata.json") | .payload' | base64 -d)
+PLAT=$(  echo "$DEF" | jq -r '.definition.parts[] | select(.path==".platform")          | .payload' | base64 -d)
+
+NEW_MASHUP=$(echo "$MASHUP" | sed 's/old-pattern/new-pattern/')   # edit M here
+
+MASHUP_B64=$(echo -n "$NEW_MASHUP" | base64 -w0)
+META_B64=$(echo -n "$META"        | base64 -w0)
+PLAT_B64=$(echo -n "$PLAT"        | base64 -w0)
+
+# 3. Build the updateDefinition body in a temp file (full replacement — all 3 parts).
+BODY_FILE=$(mktemp --suffix=.json 2>/dev/null || mktemp)  # GNU + BSD/macOS compatible
+cat > "$BODY_FILE" <<EOF
+{"definition":{"parts":[
+  {"path":"mashup.pq",          "payload":"${MASHUP_B64}", "payloadType":"InlineBase64"},
+  {"path":"queryMetadata.json", "payload":"${META_B64}",   "payloadType":"InlineBase64"},
+  {"path":".platform",          "payload":"${PLAT_B64}",   "payloadType":"InlineBase64"}
+]}}
+EOF
+az rest --method post --resource "$RESOURCE" \
+  --url "$RESOURCE/v1/workspaces/${WS_ID}/dataflows/${DF_ID}/updateDefinition?updateMetadata=true" \
+  --headers "Content-Type=application/json" --body "@$BODY_FILE"
+rm -f "$BODY_FILE"
 ```
 
-### Example 4: Bind Connections to a Dataflow
+> Binding a new connection? Example 1 (steps 1-5) is the canonical bind+save flow. Bind-only walk-throughs live in [authoring-cli-quickref.md § Connection Binding Quick Patterns](references/authoring-cli-quickref.md#connection-binding-quick-patterns) and [authoring-script-templates.md § Connection Binding Templates](references/authoring-script-templates.md#connection-binding-templates).
 
-See [authoring-cli-quickref.md § Connection Binding Quick Patterns](references/authoring-cli-quickref.md#connection-binding-quick-patterns) and [authoring-script-templates.md § Connection Binding Templates](references/authoring-script-templates.md#connection-binding-templates) for the full end-to-end workflow.
+---
 
-Quick steps:
+## Output Expectations
 
-```bash
-# Step 1: Get current definition (LRO-aware — handle 200 sync and 202 + Location).
-# See references/authoring-script-templates.md § Fabric LRO Polling Pattern for the contract.
-RESOURCE="https://api.fabric.microsoft.com"
-# Acquire $TOKEN per common/COMMON-CLI.md § Token-in-Variable Pattern (resource = $RESOURCE).
-HDR=$(mktemp); BODY=$(mktemp)
-CODE=$(curl -sS -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Length: 0" \
-  "$RESOURCE/v1/workspaces/$WS_ID/dataflows/$DF_ID/getDefinition" \
-  -D "$HDR" -o "$BODY" -w "%{http_code}")
-if [ "$CODE" = "202" ]; then
-  LOCATION=$(tr -d '\r' < "$HDR" | grep -i "^location:" | awk '{print $2}')
-  RETRY=$(tr -d '\r' < "$HDR" | grep -i "^retry-after:" | awk '{print $2}'); RETRY=${RETRY:-5}
-  while :; do
-    sleep "$RETRY"
-    OP=$(az rest --method get --resource "$RESOURCE" --url "$LOCATION")
-    case "$(echo "$OP" | jq -r '.status // empty')" in
-      Succeeded) DEF=$(az rest --method get --resource "$RESOURCE" --url "${LOCATION%/}/result"); break ;;
-      Failed|Cancelled) echo "ERROR: getDefinition $(echo "$OP" | jq -r '.status')" >&2; exit 1 ;;
-    esac
-  done
-else
-  DEF=$(cat "$BODY")
-fi
-rm -f "$HDR" "$BODY"
+When this skill completes a task, the agent should return:
 
-# Step 2: Extract queryMetadata.json
-QUERY_META=$(echo "$DEF" | jq -r '.definition.parts[] | select(.path=="queryMetadata.json") | .payload' | base64 --decode)
-
-# Step 3: Get ClusterId for connection (Power BI audience; field is `clusterId`)
-CONN_ID="<connectionId>"
-CLUSTER_ID=$(az rest --method get \
-  --resource "https://analysis.windows.net/powerbi/api" \
-  --url "https://api.powerbi.com/v2.0/myorg/me/gatewayClusterDatasources/$CONN_ID" \
-  --query "clusterId" --output tsv)
-
-# Step 4: Add connection to queryMetadata.json
-UPDATED_META=$(echo "$QUERY_META" | jq \
-  --arg cid "$CONN_ID" \
-  --arg clid "$CLUSTER_ID" \
-  '.connections += [{
-    "connectionId": "{\"ClusterId\": \"" + $clid + "\", \"DatasourceId\": \"" + $cid + "\"}",
-    "kind": "Sql",
-    "path": "[dbo]"
-  }]')
-
-# Step 5: Update definition with all 3 parts (complete workflow in COMMON-CLI.md)
-```
+| Field | Convention |
+|---|---|
+| **Verbosity** | Concise summary (3–10 lines) of what was created/modified. |
+| **Default format** | Markdown for status reports; fenced JSON code block for single-resource responses; markdown table for list responses. |
+| **Side-effect disclosure** | Explicitly report IDs created/modified/deleted and the target workspace ID. Never imply success without an ID. |
+| **Verification** | Re-`GET` the affected resource (dataflow, connection, job instance) and surface its state (e.g., `provisionState`, `status`, `Completed`) before declaring done. |
+| **Error surfacing** | If any step returned a non-2xx status, an LRO `Failed`/`Cancelled`, or an Arrow-stream `{"Error":"..."}`, propagate the raw error verbatim and stop. |
+| **Preview rendering (Workflow C)** | After `executeQuery`, render `head(10)` of the result as a markdown table in chat alongside the saved Arrow file — even when the embedded-error check passes. Catches silent-success bugs (filter dropped all rows, wrong column, off-by-one, wrong cast) that the embedded-error detector cannot see. Snippet + suppression rules: [dataflows-consumption-cli § Example 5b](../dataflows-consumption-cli/SKILL.md#example-5b-render-query-results-as-a-markdown-table). |
 

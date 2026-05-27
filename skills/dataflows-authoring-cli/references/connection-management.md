@@ -1,6 +1,6 @@
-# Connection Creation via CLI
+# Connection Management via CLI
 
-Operational guide for **programmatically creating Fabric data source connections** using `az rest` against the Fabric REST API. Pairs with the existing **bind connection to dataflow** workflows under [authoring-cli-quickref.md § Connection Binding Quick Patterns](authoring-cli-quickref.md#connection-binding-quick-patterns) and connection discovery/validation under [authoring-cli-quickref.md § Connection Discovery and Validation](authoring-cli-quickref.md#connection-discovery-and-validation).
+Operational guide for the **full Fabric data source connection lifecycle** — discover, create, list, find, inspect, test, and bind to dataflows — using `az rest` against the Fabric REST API. Pairs with the existing **bind connection to dataflow** workflows under [authoring-cli-quickref.md § Connection Binding Quick Patterns](authoring-cli-quickref.md#connection-binding-quick-patterns) and connection discovery/validation under [authoring-cli-quickref.md § Connection Discovery and Validation](authoring-cli-quickref.md#connection-discovery-and-validation).
 
 > **Scope.** This reference covers `GET /v1/connections`, `GET /v1/connections/{id}`, `GET /v1/connections/supportedConnectionTypes`, `POST /v1/connections`, `POST /v1/connections/{id}/testConnection`, and the discover → inspect → create → bind → test → refresh flow needed when a Dataflow Gen2 references a connection that does not yet exist. Sharing, role assignments, `PATCH`, and `DELETE` of connections are related lifecycle tasks but are **out of scope** here.
 >
@@ -19,6 +19,7 @@ Operational guide for **programmatically creating Fabric data source connections
 |---|---|
 | [Decision Tree](#decision-tree) | When to call which API in what order |
 | [Required Permissions](#required-permissions) | Scopes for read / create / gateway operations |
+| [Concept Model](#concept-model) | The type system underlying every connection: `connectivityType`, `credentialType`, encryption, privacy |
 | [Step 1 — List Supported Connection Types](#step-1--list-supported-connection-types) | Always call this **before** create, never guess parameters |
 | [Step 2 — Create Connection (Cloud)](#step-2--create-connection-cloud) | `POST /v1/connections` for `ShareableCloud` |
 | [Credential Type Schemas](#credential-type-schemas) | Schema-accurate body shapes per credential type |
@@ -82,6 +83,22 @@ Additional caller requirements:
 
 For `az login` recipes and token audience rules, see [COMMON-CLI.md § Authentication Recipes](../../../common/COMMON-CLI.md#authentication-recipes) and [COMMON-CORE.md § Authentication & Token Acquisition](../../../common/COMMON-CORE.md#authentication--token-acquisition).
 
+## Concept Model
+
+A Fabric connection is a credential-bearing object that data sources reference for authenticated access. Every connection is defined along the following dimensions — getting any of them wrong is the most common cause of `InvalidInput` on `POST`:
+
+| Dimension | Values | Notes |
+|---|---|---|
+| `connectivityType` | `ShareableCloud` · `PersonalCloud` · `OnPremisesGateway` · `OnPremisesGatewayPersonal` · `VirtualNetworkGateway` | Drives routing and which credential-details schema applies. `ShareableCloud` / `PersonalCloud` are cloud-only (no `gatewayId`). The three gateway variants require `gatewayId`. |
+| `connectionDetails.type` | `SQL`, `AzureBlobs`, `Lakehouse`, `Web`, `Dataverse`, … | The connector kind. Discover the full set via [Step 1](#step-1--list-supported-connection-types). The M `kind` recorded in `queryMetadata.json` may differ in casing — see [Connection Type Examples](#connection-type-examples). |
+| `connectionDetails.creationMethod` | per-type; often equal to `type` | Some types expose multiple creation methods (`Web` has several). Read each method's `parameters[]` from Step 1 — never guess. |
+| `credentialType` | `Anonymous`, `Basic`, `Key`, `KeyPair`, `ServicePrincipal`, `SharedAccessSignature`, `WorkspaceIdentity`, `Windows`, `WindowsWithoutImpersonation` | `OAuth2` may appear in a connector's `supportedCredentialTypes` but **cannot be created via this API** — see [Credential Type Schemas](#credential-type-schemas). |
+| `privacyLevel` | `None`, `Public`, `Organizational`, `Private` | Default: `Organizational`. Affects multi-source folding (whether queries from different sources can be combined). |
+| `connectionEncryption` | `NotEncrypted`, `Encrypted`, `Any` | Per-connector support varies — confirm via Step 1's `supportedConnectionEncryptionTypes`. |
+| `skipTestConnection` | `bool` | `false` (default) runs a test at create time; failure surfaces as `IncorrectCredentials`. Set `true` to defer validation to first use (rare). |
+
+A cloud connection identity has **two IDs**: the plain Fabric GUID (`.id` from the POST/GET response) and a Power BI gateway `ClusterId`. They're embedded differently depending on context — see [Connection ID Format Cheat Sheet](#connection-id-format-cheat-sheet).
+
 ## Step 1 — List Supported Connection Types
 
 `GET /v1/connections/supportedConnectionTypes` returns, per type:
@@ -112,9 +129,11 @@ az rest --method get \
   --url "$API/connections/supportedConnectionTypes?gatewayId=$GW_ID&showAllCreationMethods=true"
 ```
 
-Pagination: response includes `continuationToken` + `continuationUri`; reuse the `continuationToken` query parameter to fetch the next page.
+Pagination: response includes `continuationToken` + `continuationUri`; reuse the `continuationToken` query parameter to fetch the next page. Page until `continuationToken` is `null` — stopping early hides connector types that may only appear on later pages.
 
 **`showAllCreationMethods=false` (default)** returns only the recommended creation methods for each type. Set to `true` if you need a less-common method.
+
+> **⚠ Send `dataType` correctly per parameter.** Each parameter's `dataType` (`Text`, `Boolean`, `Number`, `Date`, `DateTime`, `DateTimeZone`, `Duration`, …) is part of the connector's contract. The Fabric `POST /v1/connections` endpoint is **lenient** about type coercion at create time — most connectors accept `dataType: "Text"` for a numeric / boolean param and the create returns `201`. **The failures surface later**: at refresh / `executeQuery` time the engine binds parameters by declared type, and a string passed where a Boolean / Number was expected produces silent NULL substitution or `EntityUserFailure`. Read `creationMethods[].parameters[].dataType` from this Step 1 response and pass it back exactly — that is the only forward-compatible behavior.
 
 > **Casing matters.** REST `connectionDetails.type` is `SQL`. The corresponding M connector kind in `queryMetadata.json connections[].kind` is **`Sql`** (camel case). Do not assume 1-to-1 casing between the REST type and the dataflow definition.
 
@@ -224,6 +243,10 @@ az rest --method post \
 
 > **Plaintext fallback.** Replace `passwordReference` with `"password": "$SQL_PASSWORD"` only for local testing. **Never** commit plaintext credentials. Inject via `read -s` or env from a secret store.
 
+> **⚠ Unknown credential keys are silently dropped.** Fabric does **not** return `400` for unknown keys inside `credentialDetails.credentials` — it discards them and proceeds with the recognized fields that remain. A typo like `passWord` instead of `password` produces a `201 Created` with no usable credential, and the first refresh then fails with a generic `IncorrectCredentials`. **Validate your request body's credential keys against the discovered schema from Step 1 before POSTing.**
+
+> **Caching guidance.** `supportedConnectionTypes` is stable per tenant — cache aggressively (24h+). `gatewayClusterDatasources` updates whenever a connection is created — cache ~5 min per process. The `/v1/connections` list changes whenever anyone with overlapping visibility creates a connection — cache short (<1m) or not at all if precision matters.
+
 ## Credential Type Schemas
 
 The full union accepted by **`CreateCredentialDetails.credentials`** for `ShareableCloud` and `VirtualNetworkGateway` connections. Always check the type's `supportedCredentialTypes` from Step 1 first — not every type accepts every credential.
@@ -239,7 +262,22 @@ The full union accepted by **`CreateCredentialDetails.credentials`** for `Sharea
 | `WorkspaceIdentity` | `credentialType` only (no other fields) | — |
 | `Windows` / `WindowsWithoutImpersonation` | On-prem gateway only | — |
 
-> **OAuth2 is not creatable via `POST /v1/connections`.** It can appear in `supportedCredentialTypes` for some types but the Create Connection schema does not define an OAuth2 credentials body. Use an existing OAuth2-backed connection that was authored interactively, or pick a different credential type if present in `supportedCredentialTypes`.
+> **OAuth2 is not creatable via `POST /v1/connections`.** It can appear in `supportedCredentialTypes` for some connector types, but the Create Connection schema does not define an OAuth2 credentials body. Live-verified — the API rejects any `OAuth2` payload with:
+>
+> ```jsonc
+> 400 InvalidInput
+> {
+>   "errorCode": "InvalidInput",
+>   "message": "The request has an invalid input",
+>   "moreDetails": [{
+>     "errorCode": "InvalidParameter",
+>     "message": "The CredentialType input is not supported for this API"
+>   }],
+>   "isRetriable": false
+> }
+> ```
+>
+> Use an existing OAuth2-backed connection that was authored interactively in the portal/UI, or pick a different credential type from the connector's `supportedCredentialTypes`.
 
 ### Key Vault reference shape (`KeyVaultSecretReference`)
 
@@ -345,7 +383,15 @@ az rest --method get \
 
 After create (or before binding a connection whose credentials may have rotated), call `POST /v1/connections/{id}/testConnection` as a pre-bind sanity check. This catches `IncorrectCredentials`, offline gateways, and network-path issues *before* they surface as a generic `EntityUserFailure` on the next refresh.
 
-This endpoint is **LRO** — a successful test may return either `200 OK` (synchronous, with `ConnectionStatusResponse`) or `202 Accepted` (with `Location` + `Retry-After` headers).
+This endpoint is **LRO** — a successful test may return either `200 OK` (synchronous, with `ConnectionStatusResponse`) or `202 Accepted` with the following headers (live-verified):
+
+| Header | Purpose |
+|---|---|
+| `Location` | Absolute URL of the LRO operation resource; `GET` it to poll `status`. |
+| `Retry-After` | Server-recommended polling interval (seconds; typically `5`). |
+| `x-ms-operation-id` | Operation GUID — also the suffix of the `Location` URL. Use this to correlate logs across the request and any retries. |
+
+Body of the `202` is `null`; all state lives on the LRO resource at `Location`. Final `ConnectionStatusResponse` payload is at `${Location}/result` once `status` is terminal.
 
 ```bash
 # az rest cannot capture response headers — use curl for the initial call so we can read Location.
@@ -400,14 +446,37 @@ Three different ID forms appear in this flow. Confusing them is the most common 
 |---|---|---|
 | `POST /v1/connections` response | `id` | Plain GUID, e.g. `eeec9a3a-6ef5-4e2b-bb6a-0060bd2f0172` |
 | `GET /v1/connections` response | `value[].id` | Plain GUID |
+| `GET /v1/connections/{id}` response | `id` | Plain GUID |
 | `queryMetadata.json connections[].connectionId` (dataflow definition) | `connectionId` | **Stringified composite JSON**, e.g. `"{\"ClusterId\":\"<guid>\",\"DatasourceId\":\"<guid>\"}"` |
-| `GET https://api.powerbi.com/v2.0/myorg/me/gatewayClusterDatasources/{connId}` response | `clusterId` | Plain GUID — the **ClusterId** to embed in the composite above. Power BI control-plane endpoint; requires the `https://analysis.windows.net/powerbi/api` token audience. |
-| Plain `DatasourceId` for ad-hoc utilities / portal links | the original connection's `id` | Plain GUID |
+| Power BI v2 `gatewayClusterDatasources` response | `clusterId` (camelCase) | Plain GUID — the **ClusterId** to embed in the composite above. See [Resolving ClusterId](#resolving-clusterid-power-bi-v2) below. |
 
 Rule of thumb:
-- **REST `POST` / `GET` operations on `/v1/connections/...`** want the plain GUID.
-- **Dataflow definition `queryMetadata.json`** wants the stringified composite.
-- Get the **ClusterId** from `GET https://api.powerbi.com/v2.0/myorg/me/gatewayClusterDatasources/<plain-guid>` → `clusterId`. This is the **Power BI** control-plane endpoint, not a Fabric endpoint — pass `--resource "https://analysis.windows.net/powerbi/api"` to `az rest`, otherwise you get `404` from the Fabric audience.
+- **REST `POST` / `GET` / `PATCH` / `DELETE` operations on `/v1/connections/...`** want the **plain GUID** (the `.id` from any of the above responses).
+- **Dataflow definition `queryMetadata.json connections[].connectionId`** wants the **stringified composite** `{"ClusterId":"…","DatasourceId":"…"}`.
+
+### Resolving ClusterId (Power BI v2)
+
+The `ClusterId` value embedded in the composite comes from the **Power BI v2 control-plane endpoint** `myorg/me/gatewayClusterDatasources`. Use the **list-and-filter** pattern — list the user's gateway-cluster datasources, then filter the response by the connection's plain GUID (`value[?id=='{connId}'].clusterId`):
+
+| URL | Returns | Notes |
+|---|---|---|
+| `GET https://api.powerbi.com/v2.0/myorg/me/gatewayClusterDatasources` | `{ value: [...] }` — flat, paginated array of cluster + datasource records, each with `clusterId`, `id`, `datasourceReference`, … | Canonical pattern. Filter by `id == <connectionId>` to obtain `clusterId`. Newly-created connections may take a few seconds to surface here — retry the list call if the filter returns empty. |
+
+> **Don't use the per-id route.** `GET .../gatewayClusterDatasources/{datasourceId}` returns `PowerBIEntityNotFound` for cloud connections (verified live against `connectivityType: ShareableCloud` + Web). Use list+filter only.
+
+> **Token audience.** The list endpoint accepts the Power BI audience (`https://analysis.windows.net/powerbi/api` — **no** trailing slash; the slashed form fails AADSTS500011). The Fabric token (`https://api.fabric.microsoft.com/`) is also accepted in current tenants — for scripts that already hold a Fabric token, no separate token acquisition is needed.
+
+```bash
+PBI_RESOURCE="https://analysis.windows.net/powerbi/api"
+CONN_ID="<datasourceId>"
+
+CLUSTER_ID=$(az rest --method get \
+  --resource "$PBI_RESOURCE" \
+  --url "https://api.powerbi.com/v2.0/myorg/me/gatewayClusterDatasources" \
+  --query "value[?id=='$CONN_ID'] | [0].clusterId" --output tsv)
+```
+
+> **Empty result after retries.** If the filter still returns empty after ~30s of retries, the connection is not visible to PBI v2 — that's a connection-lifecycle problem (e.g., orphaned record after a failed create), not a ClusterId-lookup problem. Verify the connection exists via `GET /v1/connections/{id}`; if Fabric shows it but PBI v2 doesn't, recreate the connection.
 
 ### Picking between PersonalCloud and OnPremisesGateway when both exist
 
@@ -540,6 +609,7 @@ For Dataflow Gen2 use, prefer either `ShareableCloud` (when the source is reacha
 | `409 DuplicateConnectionName` | A connection with that `displayName` already exists in the tenant. | List existing → reuse `id` **or** rename. |
 | `400 InvalidConnectionDetails` | Wrong `type`, missing/extra `parameters`, or wrong `creationMethod`. | Re-run `GET /v1/connections/supportedConnectionTypes`; copy parameter names exactly. |
 | `400 InvalidCredentialDetails` | `credentialType` not in `supportedCredentialTypes` for that connection type, or required fields missing (e.g., SP without `tenantId`). | Verify schema in [Credential Type Schemas](#credential-type-schemas); re-check `supportedConnectionTypes`. |
+| `400 InvalidInput` — *"The CredentialType input is not supported for this API"* | Tried to create with `credentialType: OAuth2` (or another non-API-creatable type) via `POST /v1/connections`. | OAuth2 connections must be authored interactively in the portal — see [Out of Scope](#out-of-scope). Pick a different credential type from the source's `supportedCredentialTypes`. |
 | `400 IncorrectCredentials` | Test connection failed at create time. | Verify credentials by hand against the source; **or** set `skipTestConnection: true` if the type supports it. |
 | `400 CreateGatewayConnectionFailed` | `connectivityType` is gateway-bound but `gatewayId` is wrong, the caller lacks gateway permission, or (on-prem) `encryptedCredentials` is malformed. | Confirm `gatewayId` exists; check caller's gateway role; for on-prem, regenerate RSA-encrypted credentials. |
 | `403 Forbidden` on `POST` | Caller lacks `Connection.ReadWrite.All`, or service principal not enabled by tenant admin. | Check delegated scope or grant admin enablement. |
@@ -549,13 +619,13 @@ For Dataflow Gen2 use, prefer either `ShareableCloud` (when the source is reacha
 
 ## Out of Scope
 
-The following are related lifecycle tasks not covered here:
+The following endpoints and flows are **live-confirmed to exist** at the API level, but their lifecycle, governance, and integration surfaces differ from the discover → create → bind path covered here:
 
-- **Update a connection** (`PATCH /v1/connections/{id}`) — change credentials, displayName, privacy level.
-- **Delete a connection** (`DELETE /v1/connections/{id}`).
+- **Update a connection** (`PATCH /v1/connections/{id}`) — rotate credentials, change `displayName`, adjust `privacyLevel`. Endpoint exists (returns typed `InvalidInput` on bad payload, not `405`).
+- **Delete a connection** (`DELETE /v1/connections/{id}`) — destructive; not idempotent across active bindings. Endpoint exists (returns `EntityNotFound` on missing id, not `405`).
 - **Connection sharing / role assignments** — granting other principals access to use the connection.
-- **OAuth2 connection authoring** — interactive only; create via portal/UI, then list-and-bind.
-- **On-premises gateway credential encryption** — see Microsoft's *Configure credentials programmatically* guide.
+- **OAuth2 connection authoring** — interactive only (portal / UI); the API rejects `OAuth2` in `POST /v1/connections` with `InvalidInput` (see [Troubleshooting](#troubleshooting)).
+- **On-premises gateway credential encryption** — see Microsoft's [*Configure credentials programmatically*](https://learn.microsoft.com/en-us/power-bi/developer/embedded/configure-credentials) for the RSA encryption format.
 - **Creating gateways** — VNet/on-prem gateway provisioning is an admin/network task, not a dataflows authoring task.
 
 For dataflow → connection **binding** (where you already have a connection ID), see:
